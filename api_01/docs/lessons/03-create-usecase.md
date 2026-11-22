@@ -4,35 +4,86 @@
 
 Pré-requisito: [O contrato de persistência](02-repository-contract.md).
 
+Vamos escrever a operação que cria uma tarefa e pede para salvá-la. Primeiro vamos montar a operação. Depois, vamos testá-la com um repositório em memória.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.
+
 ## Objetivo
 
-- Gerar o identificador como texto
-- Injetar um repositório genérico
-- Testar sucesso, validação e falha
+- Gerar um identificador ao criar a tarefa
+- Montar o caso de uso que usa a trait TaskRepository
+- Testar criação, entradas inválidas e falha de gravação
 
-## Construção
-
-O caso de uso gera um UUID, transforma-o em `String`, constrói uma tarefa válida e solicita o salvamento. Primeiro provamos esse comportamento sem banco real.
+## 1. Prepare o identificador
 
 ```bash
 cargo add uuid@1 --features v4
-cargo add tokio@1 --dev --features macros,rt
 mkdir -p src/features/task/app/usecases
 ```
 
-UUID entra agora porque precisamos gerar IDs. Tokio entra somente em desenvolvimento para executar os testes async. Não adicionamos Axum ou Turso.
+A biblioteca `uuid` fornece `Uuid::new_v4()`, que vai gerar o identificador da tarefa. A pasta `usecases` será onde escrevemos essa operação.
 
-`CreateTask<R>` guarda um repositório de tipo `R`. A restrição `R: TaskRepository` permite chamar os métodos do contrato. `Task::new(...)?` impede que dados inválidos sejam enviados ao repositório; `save(...).await?` devolve uma falha de persistência. O caso de uso só entrega a tarefa quando o salvamento foi bem-sucedido.
+## 2. Crie o caso de uso
 
-O repositório em memória existe somente nos testes. `Mutex<Vec<Task>>` permite alterar o vetor através de `&self`; a trava termina quando o guard sai de escopo. Não há `.await` enquanto essa trava é mantida no método fake. Um indicador permite simular a falha, sem banco nem mock library.
+**Arquivo** `src/features/task/app/usecases/create_task.rs`
 
-Os quatro testes novos verificam criação, nome inválido, descrição inválida e propagação da mensagem de falha. Os arquivos já usam a inicialização aceita pelo Clippy; a sintaxe `..Default::default()` será retomada na aula de revisão.
+```rust
+use uuid::Uuid;
 
-## Arquivos deste checkpoint
+use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
+pub struct CreateTask<R> {
+    repository: R,
+}
 
-### [Cargo.toml](../../Cargo.toml)
+impl<R: TaskRepository> CreateTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, name: String, description: Option<String>) -> Result<Task, String> {
+        let id = Uuid::new_v4().to_string();
+
+        let task = Task::new(id, name, description)?;
+
+        self.repository.save(&task).await?;
+
+        Ok(task)
+    }
+}
+```
+
+Em `CreateTask<R>`, `R` é o tipo de repositório escolhido quando chamamos `new`. A restrição `R: TaskRepository` garante que o tipo sabe salvar a tarefa.
+
+Em `execute`, geramos o identificador, chamamos `Task::new` e pedimos ao repositório que grave a tarefa. O primeiro `?` devolve um erro de validação. O `?` depois de `.await` devolve uma falha de gravação. Só chegamos a `Ok(task)` quando as duas etapas dão certo.
+
+**Arquivo** `src/features/task/app/usecases/mod.rs`
+
+```rust
+pub mod create_task;
+```
+
+Este módulo inclui o caso de uso que acabamos de criar.
+
+### `src/features/task/app/mod.rs`
+
+<!-- file: src/features/task/app/mod.rs -->
+```rust
+pub mod interfaces;
+pub mod usecases;
+```
+
+Agora os módulos da aplicação incluem tanto o contrato quanto o caso de uso.
+
+## 3. Acrescente e rode os testes
+
+```bash
+cargo add tokio@1 --dev --features macros,rt
+```
+
+Vamos executar funções de teste assíncronas. `--dev` registra o Tokio entre as dependências dos testes. `macros` fornece `#[tokio::test]` e `rt` habilita o runtime que executa essas funções.
+
+### `Cargo.toml`
 
 <!-- file: Cargo.toml -->
 ```toml
@@ -48,15 +99,50 @@ uuid = { version = "1", features = ["v4"] }
 tokio = { version = "1", features = ["macros", "rt"] }
 ```
 
-### [src/features/task/app/mod.rs](../../src/features/task/app/mod.rs)
+Confira as seções do manifesto. A aplicação usa `uuid` e os testes usam também o Tokio.
 
-<!-- file: src/features/task/app/mod.rs -->
+### `src/features/task/app/usecases/test_repository.rs`
+
+<!-- file: src/features/task/app/usecases/test_repository.rs -->
 ```rust
-pub mod interfaces;
-pub mod usecases;
+use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
+use std::sync::Mutex;
+#[derive(Default)]
+pub(super) struct InMemoryTaskRepository {
+    pub(super) tasks: Mutex<Vec<Task>>,
+    pub(super) fail_on_save: bool,
+}
+
+impl TaskRepository for InMemoryTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        if self.fail_on_save {
+            return Err("falha simulada ao salvar a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+
+        tasks.push(task.clone());
+
+        Ok(())
+    }
+}
 ```
 
-### [src/features/task/app/usecases/create_task.rs](../../src/features/task/app/usecases/create_task.rs)
+Este repositório guarda tarefas em um vetor. Já vimos `Clone` na entidade: aqui, `task.clone()` coloca uma cópia no vetor mesmo que `save` tenha recebido só uma referência. O `Mutex` permite alterar o vetor por meio de `&self` enquanto o método mantém a trava. O campo `fail_on_save` ajuda a simular um erro de gravação.
+
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+`#[cfg(test)]` carrega o repositório em memória quando compilamos os testes.
+
+### `src/features/task/app/usecases/create_task.rs`
 
 <!-- file: src/features/task/app/usecases/create_task.rs -->
 ```rust
@@ -157,50 +243,42 @@ mod tests {
 }
 ```
 
-### [src/features/task/app/usecases/mod.rs](../../src/features/task/app/usecases/mod.rs)
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-### [src/features/task/app/usecases/test_repository.rs](../../src/features/task/app/usecases/test_repository.rs)
-
-<!-- file: src/features/task/app/usecases/test_repository.rs -->
-```rust
-use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
-use std::sync::Mutex;
-#[derive(Default)]
-pub(super) struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
-}
-
-impl TaskRepository for InMemoryTaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String> {
-        if self.fail_on_save {
-            return Err("falha simulada ao salvar a tarefa".to_string());
-        }
-
-        let mut tasks = self.tasks.lock().unwrap();
-
-        tasks.push(task.clone());
-
-        Ok(())
-    }
-}
-```
-
-## Verificar antes de avançar
+Os quatro testes novos conferem a tarefa salva, a rejeição de nomes e descrições inválidos e a mensagem devolvida quando a gravação falha.
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **13 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+Procure **13 testes aprovados**. Os 9 primeiros continuam conferindo o domínio. Os 4 novos exercitam a criação.
+
+## 4. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── mod.rs
+    │   │       │       └── test_repository.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       └── mod.rs
+    │   └── main.rs
+    └── target/
+```
 
 Próxima aula: [Persistir tarefas com Turso local](04-turso.md).

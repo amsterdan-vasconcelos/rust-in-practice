@@ -4,27 +4,46 @@
 
 Pré-requisito: [Persistir tarefas com Turso local](04-turso.md).
 
+O caso de uso e o repositório já existem. Vamos juntar os dois em um serviço que a camada HTTP poderá receber na próxima aula.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.
+
 ## Objetivo
 
-- Escolher o repositório concreto na infraestrutura
-- Entender o tipo genérico preenchido
-- Testar o fluxo integrado
+- Montar o caso de uso com TursoTaskRepository
+- Entender por que a montagem pode ser síncrona
+- Verificar que a tarefa criada pelo serviço chega ao banco
 
-## Construção
+## 1. Monte o serviço de tarefas
 
-Temos contrato, caso de uso e adaptador. Agora conectamos essas peças sem inserir a escolha do banco na aplicação.
+**Arquivo** `src/features/task/infra/services.rs`
 
-O ponto de composição é `features/task/infra/services.rs`. `TaskServices::new` recebe um banco aberto, constrói `TursoTaskRepository`, entrega-o a `CreateTask` e guarda o caso de uso pronto. O tipo genérico fica preenchido como `CreateTask<TursoTaskRepository>`.
+```rust
+use toasty::Db;
 
-O construtor é síncrono: ele monta valores; não consulta o banco. A operação async continua em `execute`. Usamos `pub` na montagem para simplificar a aula, como no restante da interface interna desta versão.
+use crate::features::task::{
+    app::usecases::create_task::CreateTask,
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
 
-O teste de serviços usa o caso de uso montado e consulta o banco pelo ID devolvido. Ele verifica o encaixe das camadas, complementando os testes isolados da aplicação e do SQL. Não há dependência nova nesta aula.
+pub struct TaskServices {
+    pub create: CreateTask<TursoTaskRepository>,
+}
+impl TaskServices {
+    pub fn new(database: Db) -> Self {
+        let repository = TursoTaskRepository::new(database);
+        Self {
+            create: CreateTask::new(repository),
+        }
+    }
+}
+```
 
-## Arquivos deste checkpoint
+`TaskServices::new` recebe o banco aberto, cria o repositório do Turso e o entrega a `CreateTask::new`. Por isso o campo tem o tipo `CreateTask<TursoTaskRepository>`.
 
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
+O construtor monta valores. A gravação assíncrona continua em `execute`, quando chamarmos o caso de uso.
 
-### [src/features/task/infra/mod.rs](../../src/features/task/infra/mod.rs)
+### `src/features/task/infra/mod.rs`
 
 <!-- file: src/features/task/infra/mod.rs -->
 ```rust
@@ -32,7 +51,11 @@ pub mod services;
 pub mod turso;
 ```
 
-### [src/features/task/infra/services.rs](../../src/features/task/infra/services.rs)
+O `pub mod services;` permite importar o grupo de serviços a partir de outra parte da API.
+
+## 2. Acrescente e rode os testes
+
+### `src/features/task/infra/services.rs`
 
 <!-- file: src/features/task/infra/services.rs -->
 ```rust
@@ -94,13 +117,60 @@ mod tests {
 }
 ```
 
-## Verificar antes de avançar
+O teste passa um banco em memória ao serviço, chama `create.execute` e consulta a tabela pelo ID retornado. Assim, ele verifica se o caso de uso e o repositório foram conectados corretamente.
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **18 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+A suíte agora tem **18 testes aprovados**. O novo teste verifica a montagem do serviço com o banco.
+
+## 3. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── mod.rs
+    │   │       │       └── test_repository.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── mod.rs
+    │   │       │   ├── services.rs
+    │   │       │   └── turso/
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   └── support.rs
+    │   │       │       └── turso_task_repository.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+```
 
 Próxima aula: [Expor POST /tasks com Axum puro](06-http-create.md).

@@ -4,36 +4,41 @@
 
 Pré-requisito: [Excluir tarefas com DELETE /tasks/{id}](09-delete.md).
 
+O CRUD está completo. Nesta aula, vamos conferir como ficaram os módulos e rodar as ferramentas de qualidade da API 01.
+
+Todos os caminhos e comandos abaixo partem de `api_01`.
+
 ## Objetivo
 
-- Conferir módulos e testes por operação
-- Interpretar sugestões do Clippy
-- Fixar a primeira API como curso independente
+- Localizar o router e os testes de cada operação
+- Entender duas sugestões do Clippy usadas na trilha
+- Conferir formatação, avisos e testes da API completa
 
-## Construção
+## 1. Leia a organização do HTTP
 
-A funcionalidade termina na aula anterior. Esta aula fecha a versão com leitura dos módulos, separação de testes e análise de qualidade.
+**Trecho de `src/app/mod.rs`**
 
-A organização final usa `src/app/mod.rs` para declarar router e testes, `src/app/router.rs` para a composição e `src/app/tests/mod.rs` para declarar os arquivos de teste. Não deixe `app.rs` junto com `app/mod.rs`, nem `tests.rs` junto com `tests/mod.rs` representando o mesmo módulo.
+```rust
+pub mod router;
 
-```bash
-cargo fmt --check
-cargo clippy --all-targets
-cargo test
+#[cfg(test)]
+mod tests;
 ```
 
-`fmt` confere a escrita; Clippy analisa padrões de código; os testes verificam comportamentos. `--all-targets` inclui a análise dos testes, sem executá-los. Use `cargo test` para a execução.
+O `router.rs` monta as rotas. O `#[cfg(test)]` carrega `app/tests/mod.rs` quando compilamos os testes. Dentro dessa pasta, cada operação tem seu próprio arquivo e `support.rs` concentra as funções compartilhadas.
 
-As versões de código mostradas nas aulas já incluem as cinco simplificações feitas no fechamento: quatro repositórios fake inicializados com o campo de falha no próprio literal e um `Option::map` no teste do Turso. Por isso, quem seguiu os blocos completos não precisa reintroduzir o código anterior para encontrar avisos.
+Essa estrutura já foi montada durante as aulas. Use os trechos desta revisão para acompanhar a leitura dos arquivos que você tem.
 
-Antes:
+## 2. Entenda duas sugestões do Clippy
+
+**Antes**
 
 ```rust
 let mut repository = InMemoryTaskRepository::default();
 repository.fail_on_save = true;
 ```
 
-Depois:
+**Depois**
 
 ```rust
 let repository = InMemoryTaskRepository {
@@ -42,17 +47,103 @@ let repository = InMemoryTaskRepository {
 };
 ```
 
-`..Default::default()` preenche o vetor e os demais indicadores com os padrões. Não exige `mut` nesse binding. Na descrição opcional, o match que converte Some e preserva None pode ser escrito como `description.map(|text| text.to_string())`.
+Na segunda versão, inicializamos o campo que queremos mudar no próprio literal. `..Default::default()` preenche os demais campos com seus valores padrão. Essa é a forma usada nos testes da trilha.
 
-Confira o [contrato HTTP](../http-api.md), os [57 testes](../testing.md) e as [decisões desta versão](../decisions.md). A API 01 está concluída. A API 02 será construída do zero conforme o [guia da próxima trilha](../api-02.md).
+**Conversão de uma descrição opcional**
 
-## Verificar antes de avançar
+```rust
+let description = description.map(|text| text.to_string());
+```
+
+`map` chama a função quando existe texto, transforma o `&str` em `String` e mantém o valor dentro de `Some`. Se o valor inicial for `None`, o resultado também é `None`.
+
+## 3. Confira o projeto
 
 ```bash
 cargo fmt --check
+cargo clippy --all-targets
 cargo test
 ```
 
-Resultado esperado: **57 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+`cargo fmt --check` confere a formatação. O Clippy aponta padrões que podem ser melhorados. Com `--all-targets`, ele revisa também os arquivos de teste. `cargo test` executa esses testes.
+
+A suíte completa deve ter **57 testes aprovados**. Você também pode consultar o [contrato HTTP](../http-api.md) para experimentar as rotas com o servidor local.
+
+## 4. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── app/
+    │   │   ├── mod.rs
+    │   │   ├── router.rs
+    │   │   └── tests/
+    │   │       ├── create_task.rs
+    │   │       ├── delete_task.rs
+    │   │       ├── list_tasks.rs
+    │   │       ├── mod.rs
+    │   │       ├── support.rs
+    │   │       └── update_task.rs
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── delete_task.rs
+    │   │       │       ├── list_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── test_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── http/
+    │   │       │   │   ├── create_task.rs
+    │   │       │   │   ├── delete_task.rs
+    │   │       │   │   ├── list_tasks.rs
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   ├── routes.rs
+    │   │       │   │   ├── task_response.rs
+    │   │       │   │   └── update_task.rs
+    │   │       │   ├── mod.rs
+    │   │       │   ├── services.rs
+    │   │       │   └── turso/
+    │   │       │       ├── delete_task.rs
+    │   │       │       ├── find_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── deletes.rs
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── queries.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   ├── support.rs
+    │   │       │       │   └── updates.rs
+    │   │       │       ├── turso_task_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+```
+
+Se você já iniciou o servidor, a pasta `api_01` também pode conter `tasks.db` e arquivos auxiliares do banco.
 
 Próxima decisão: [iniciar a trilha independente da API 02](../api-02.md).

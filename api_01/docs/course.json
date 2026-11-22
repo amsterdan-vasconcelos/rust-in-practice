@@ -17,15 +17,15 @@
       "id": "00-project",
       "slug": "00-project",
       "order": 0,
-      "title": "Criar o projeto e entender o Cargo",
+      "title": "Criar o primeiro projeto Rust",
       "document": "lessons/00-project.md",
       "prerequisites": [],
       "expected_tests": 0,
       "dependencies_added": [],
       "learning_objectives": [
-        "Criar uma crate binária",
-        "Localizar Cargo.toml",
-        "Executar e testar sem dependências"
+        "Criar a pasta do curso e a pasta da API 01",
+        "Iniciar um projeto Rust com o Cargo",
+        "Entender os arquivos criados e rodar o programa"
       ],
       "files": [
         "Cargo.toml",
@@ -44,9 +44,9 @@
       "expected_tests": 9,
       "dependencies_added": [],
       "learning_objectives": [
-        "Separar regras de negócio",
-        "Usar String, Option e Result",
-        "Testar limites e normalização"
+        "Representar uma tarefa com identificador, nome e descrição opcional",
+        "Validar o nome e a descrição antes de criar a tarefa",
+        "Rodar e entender os primeiros testes do projeto"
       ],
       "files": [
         "src/features/mod.rs",
@@ -68,9 +68,9 @@
       "expected_tests": 9,
       "dependencies_added": [],
       "learning_objectives": [
-        "Declarar uma trait com save",
-        "Distinguir contrato de implementação",
-        "Ler empréstimos e uma assinatura async"
+        "Declarar como a aplicação pede para salvar uma tarefa",
+        "Entender as referências da assinatura e o retorno da operação",
+        "Conectar a pasta da aplicação aos módulos da feature"
       ],
       "files": [
         "src/features/task/app/interfaces/mod.rs",
@@ -94,9 +94,9 @@
         "tokio (dev)"
       ],
       "learning_objectives": [
-        "Gerar o identificador como texto",
-        "Injetar um repositório genérico",
-        "Testar sucesso, validação e falha"
+        "Gerar um identificador ao criar a tarefa",
+        "Montar o caso de uso que usa a trait TaskRepository",
+        "Testar criação, entradas inválidas e falha de gravação"
       ],
       "files": [
         "Cargo.toml",
@@ -120,9 +120,9 @@
         "toasty (driver turso)"
       ],
       "learning_objectives": [
-        "Criar o esquema SQL",
-        "Implementar save no adaptador",
-        "Testar persistência real e NULL"
+        "Criar a tabela que vai guardar as tarefas",
+        "Implementar o salvamento no Turso",
+        "Conferir a gravação em um banco isolado nos testes"
       ],
       "files": [
         "Cargo.toml",
@@ -154,9 +154,9 @@
       "expected_tests": 18,
       "dependencies_added": [],
       "learning_objectives": [
-        "Escolher o repositório concreto na infraestrutura",
-        "Entender o tipo genérico preenchido",
-        "Testar o fluxo integrado"
+        "Montar o caso de uso com TursoTaskRepository",
+        "Entender por que a montagem pode ser síncrona",
+        "Verificar que a tarefa criada pelo serviço chega ao banco"
       ],
       "files": [
         "src/features/task/infra/mod.rs",
@@ -181,9 +181,9 @@
         "serde_json (dev)"
       ],
       "learning_objectives": [
-        "Extrair JSON e compartilhar serviços com State",
-        "Separar request, entidade e response",
-        "Testar rejeições nativas e persistência pelo HTTP"
+        "Ler JSON com os extratores nativos do Axum",
+        "Entregar os serviços às rotas com State e Arc",
+        "Montar a rota de criação e conferir sua resposta"
       ],
       "files": [
         "Cargo.toml",
@@ -212,9 +212,9 @@
       "expected_tests": 34,
       "dependencies_added": [],
       "learning_objectives": [
-        "Ampliar a trait e as duas implementações juntas",
-        "Consultar e ordenar registros",
-        "Converter coleções para respostas JSON"
+        "Pedir ao repositório a lista de tarefas",
+        "Ler os registros do Turso em ordem e reconstruir as tarefas",
+        "Devolver uma lista JSON pela rota GET /tasks"
       ],
       "files": [
         "src/app/tests/list_tasks.rs",
@@ -247,9 +247,9 @@
       "expected_tests": 48,
       "dependencies_added": [],
       "learning_objectives": [
-        "Ler o ID com Path<String>",
-        "Distinguir ausência de falha",
-        "Preservar o ID e substituir os dados"
+        "Usar o ID recebido na URL para localizar a tarefa",
+        "Distinguir tarefa ausente de falha de gravação",
+        "Substituir nome e descrição mantendo o identificador"
       ],
       "files": [
         "src/app/tests/mod.rs",
@@ -281,9 +281,9 @@
       "expected_tests": 57,
       "dependencies_added": [],
       "learning_objectives": [
-        "Excluir pelo ID",
-        "Distinguir DeleteTaskOutcome::NotFound de Err",
-        "Responder 204 sem corpo e 404 na ausência"
+        "Pedir ao repositório a exclusão pelo ID",
+        "Distinguir exclusão, ausência e falha técnica",
+        "Devolver o status correto e verificar que a resposta de sucesso vem vazia"
       ],
       "files": [
         "src/app/tests/delete_task.rs",
@@ -315,9 +315,9 @@
       "expected_tests": 57,
       "dependencies_added": [],
       "learning_objectives": [
-        "Conferir módulos e testes por operação",
-        "Interpretar sugestões do Clippy",
-        "Fixar a primeira API como curso independente"
+        "Localizar o router e os testes de cada operação",
+        "Entender duas sugestões do Clippy usadas na trilha",
+        "Conferir formatação, avisos e testes da API completa"
       ],
       "files": []
     }

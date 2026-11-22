@@ -4,36 +4,25 @@
 
 Pré-requisito: [Entidade Task, strings e validações](01-domain.md).
 
+A tarefa já sabe quais dados são válidos. Agora a aplicação precisa de uma forma de pedir que a tarefa seja salva. Vamos escrever esse contrato usando só Rust.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado.
+
 ## Objetivo
 
-- Declarar uma trait com save
-- Distinguir contrato de implementação
-- Ler empréstimos e uma assinatura async
+- Declarar como a aplicação pede para salvar uma tarefa
+- Entender as referências da assinatura e o retorno da operação
+- Conectar a pasta da aplicação aos módulos da feature
 
-## Construção
-
-A aplicação declara o comportamento de que precisa, antes de escolher como persistir. O contrato inicial só possui `save`; não antecipamos métodos das próximas operações.
+## 1. Declare o contrato
 
 ```bash
 mkdir -p src/features/task/app/interfaces
 ```
 
-`save(&self, task: &Task)` recebe empréstimos do repositório e da tarefa. `Result<(), String>` representa sucesso sem outro dado ou uma mensagem de erro. O `async fn` permite uma implementação que aguarde entrada/saída. Declarar esse contrato não exige Tokio.
+Essa pasta guarda as interfaces da aplicação. Vamos começar pelo contrato de que precisamos agora, o de salvar uma tarefa.
 
-A interface sozinha não acrescenta comportamento executável. Por isso o número de testes permanece nove. A trait depende da entidade do domínio; o domínio não depende da trait nem da infraestrutura.
-
-## Arquivos deste checkpoint
-
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
-
-### [src/features/task/app/interfaces/mod.rs](../../src/features/task/app/interfaces/mod.rs)
-
-<!-- file: src/features/task/app/interfaces/mod.rs -->
-```rust
-pub mod task_repository;
-```
-
-### [src/features/task/app/interfaces/task_repository.rs](../../src/features/task/app/interfaces/task_repository.rs)
+### `src/features/task/app/interfaces/task_repository.rs`
 
 <!-- file: src/features/task/app/interfaces/task_repository.rs -->
 ```rust
@@ -44,14 +33,34 @@ pub trait TaskRepository {
 }
 ```
 
-### [src/features/task/app/mod.rs](../../src/features/task/app/mod.rs)
+Uma trait descreve operações que um tipo deve oferecer. Qualquer repositório que implementar `TaskRepository` precisa fornecer `save`.
+
+- `&self` empresta o repositório para a chamada.
+- `&Task` empresta a tarefa. Quem chamou continua com ela depois da gravação.
+- `Ok(())` confirma a gravação. `Err(String)` traz a mensagem de falha.
+- `async fn` permite que uma implementação espere uma operação, por exemplo, uma gravação no banco. Nesta aula, estamos só declarando a assinatura.
+
+## 2. Conecte os módulos
+
+### `src/features/task/app/interfaces/mod.rs`
+
+<!-- file: src/features/task/app/interfaces/mod.rs -->
+```rust
+pub mod task_repository;
+```
+
+O `mod` declara o arquivo `task_repository.rs`. O `pub` permite que os outros módulos usem a trait por esse caminho.
+
+### `src/features/task/app/mod.rs`
 
 <!-- file: src/features/task/app/mod.rs -->
 ```rust
 pub mod interfaces;
 ```
 
-### [src/features/task/mod.rs](../../src/features/task/mod.rs)
+O módulo `app` reúne as partes da aplicação. Ele começa com a pasta `interfaces`.
+
+### `src/features/task/mod.rs`
 
 <!-- file: src/features/task/mod.rs -->
 ```rust
@@ -59,13 +68,40 @@ pub mod app;
 pub mod domain;
 ```
 
-## Verificar antes de avançar
+A feature agora tem aplicação e domínio. A interface usa `Task`, que continua definida em `domain`.
+
+## 3. Confira o projeto
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **9 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+A trait só acrescentou uma assinatura. Os **9 testes do domínio** continuam sendo toda a suíte deste ponto.
+
+## 4. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   └── mod.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       └── mod.rs
+    │   └── main.rs
+    └── target/
+```
 
 Próxima aula: [Criar tarefas antes de escolher o banco](03-create-usecase.md).

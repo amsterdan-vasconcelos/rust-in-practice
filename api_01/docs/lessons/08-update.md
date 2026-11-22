@@ -4,41 +4,725 @@
 
 Pré-requisito: [Consultar tarefas com GET /tasks](07-list.md).
 
+Agora vamos mudar o nome e a descrição de uma tarefa que já existe. O cliente envia o ID na URL e os novos dados no corpo de `PUT /tasks/{id}`.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.
+
 ## Objetivo
 
-- Ler o ID com Path<String>
-- Distinguir ausência de falha
-- Preservar o ID e substituir os dados
+- Usar o ID recebido na URL para localizar a tarefa
+- Distinguir tarefa ausente de falha de gravação
+- Substituir nome e descrição mantendo o identificador
 
-## Construção
+## 1. Escreva a operação na aplicação
 
-Vamos implementar `PUT /tasks/{id}` como substituição dos campos editáveis, não atualização parcial. O nome é obrigatório. Descrição omitida ou null remove a descrição anterior. O ID recebido é preservado; não geramos outro UUID.
+### `src/features/task/app/interfaces/task_repository.rs`
 
-A trait ganha `update(&Task) -> Result<UpdateTaskOutcome, String>`. O enum distingue `Updated` de `NotFound`, a partir da quantidade de linhas afetadas. O caso de uso constrói a entidade validada e devolve `Ok(Some(task))`, `Ok(None)` para ausência ou `Err(message)` para falha.
-
-O handler usa `Path<String>` nativo. Ele extrai texto, sem validar o formato UUID. O handler transforma a ausência em 404 usando `ok_or`; falha de persistência vira 500. A validação dos dados precede a atualização, inclusive para um ID inexistente.
-
-O SQL é um único UPDATE parametrizado por ID, preservando as demais tarefas. O teste repete a mesma atualização e confirma que ela continua encontrando a tarefa, sem inserir registros.
-
-Os quatorze testes novos cobrem cinco cenários da aplicação, quatro da operação SQL e cinco do HTTP. Os testes SQL ficam em tests/updates.rs, e o HTTP mantém seu módulo próprio em app/tests/. Não instalamos dependências.
-
-Atualização e remoção de descrição têm cenários próprios. Use mais de uma tarefa para conferir que um UPDATE incorreto sem WHERE não passaria no teste. Os testes SQL ficam em tests/updates.rs, separados do código da operação.
-
-## Arquivos deste checkpoint
-
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
-
-### [src/app/tests/mod.rs](../../src/app/tests/mod.rs)
-
-<!-- file: src/app/tests/mod.rs -->
+<!-- file: src/features/task/app/interfaces/task_repository.rs -->
 ```rust
-mod create_task;
-mod list_tasks;
-mod support;
+use crate::features::task::domain::task::Task;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum UpdateTaskOutcome {
+    Updated,
+    NotFound,
+}
+
+pub trait TaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String>;
+    async fn find_all(&self) -> Result<Vec<Task>, String>;
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String>;
+}
+```
+
+`update` recebe a tarefa com os novos dados. O resultado `Updated` significa que o registro foi encontrado e atualizado. `NotFound` significa que o ID estava ausente. `Err` ainda representa falha.
+
+**Arquivo** `src/features/task/app/usecases/update_task.rs`
+
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+};
+
+pub struct UpdateTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> UpdateTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        id: String,
+        name: String,
+        description: Option<String>,
+    ) -> Result<Option<Task>, String> {
+        let task = Task::new(id, name, description)?;
+
+        match self.repository.update(&task).await? {
+            UpdateTaskOutcome::Updated => Ok(Some(task)),
+            UpdateTaskOutcome::NotFound => Ok(None),
+        }
+    }
+}
+```
+
+O caso de uso passa o ID recebido a `Task::new` para validar os novos dados. Se o repositório atualizar a tarefa, devolve `Ok(Some(task))`. Se o ID estiver ausente, devolve `Ok(None)`. Um erro de validação ou persistência sai como `Err`.
+
+**Arquivo** `src/features/task/app/usecases/mod.rs`
+
+```rust
+pub mod create_task;
+pub mod list_tasks;
+pub mod update_task;
+```
+
+Declare o novo caso de uso em `usecases`. Os módulos das outras operações continuam disponíveis.
+
+## 2. Implemente a operação no banco
+
+### `src/features/task/infra/turso/update_task.rs`
+
+<!-- file: src/features/task/infra/turso/update_task.rs -->
+```rust
+use toasty::Db;
+
+use crate::features::task::{
+    app::interfaces::task_repository::UpdateTaskOutcome, domain::task::Task,
+};
+
+pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome, String> {
+    let mut database = database.clone();
+    let affected =
+        toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
+            .bind(task.name.as_str())
+            .bind_typed(task.description.clone(), toasty::schema::db::Type::Text)
+            .bind(task.id.as_str())
+            .exec(&mut database)
+            .await
+            .map_err(|_| "não foi possível atualizar a tarefa".to_string())?;
+
+    Ok(if affected > 0 {
+        UpdateTaskOutcome::Updated
+    } else {
+        UpdateTaskOutcome::NotFound
+    })
+}
+```
+
+Os três `bind` preenchem o nome, a descrição e o ID na ordem de `?1`, `?2` e `?3`. `bind_typed` indica que a descrição é texto mesmo quando seu valor vai ser `NULL`.
+
+O `WHERE id = ?3` limita a atualização à tarefa desejada. Se nenhuma linha for afetada, o resultado é `NotFound`.
+
+### `src/features/task/infra/turso/turso_task_repository.rs`
+
+<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+    infra::turso::{find_tasks::find_tasks, save_task::save_task, update_task::update_task},
+};
+
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct TursoTaskRepository {
+    database: Db,
+}
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        save_task(&self.database, task).await
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        find_tasks(&self.database).await
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        update_task(&self.database, task).await
+    }
+}
+```
+
+O adaptador implementa o novo método chamando `update_task`. Os métodos de criação e consulta continuam no mesmo repositório.
+
+**Arquivo** `src/features/task/infra/turso/mod.rs`
+
+```rust
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
 mod update_task;
 ```
 
-### [src/app/tests/update_task.rs](../../src/app/tests/update_task.rs)
+O novo arquivo de persistência fica dentro do adaptador Turso.
+
+## 3. Conecte o serviço e exponha a rota
+
+**Arquivo** `src/features/task/infra/services.rs`
+
+```rust
+use toasty::Db;
+
+use crate::features::task::{
+    app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+pub struct TaskServices {
+    pub create: CreateTask<TursoTaskRepository>,
+    pub list: ListTasks<TursoTaskRepository>,
+    pub update: UpdateTask<TursoTaskRepository>,
+}
+impl TaskServices {
+    pub fn new(database: Db) -> Self {
+        let repository = TursoTaskRepository::new(database);
+        Self {
+            create: CreateTask::new(repository.clone()),
+            list: ListTasks::new(repository.clone()),
+            update: UpdateTask::new(repository),
+        }
+    }
+}
+```
+
+Acrescente `update` aos serviços. Ele recebe um repositório que acessa o mesmo banco usado pelas outras operações.
+
+### `src/features/task/infra/http/update_task.rs`
+
+<!-- file: src/features/task/infra/http/update_task.rs -->
+```rust
+use std::sync::Arc;
+
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+};
+use serde::Deserialize;
+
+use crate::features::task::{
+    domain::task::{validate_description, validate_name},
+    infra::{http::task_response::TaskResponse, services::TaskServices},
+};
+
+#[derive(Deserialize)]
+pub struct UpdateTaskRequest {
+    name: String,
+    description: Option<String>,
+}
+
+pub async fn update_task(
+    State(services): State<Arc<TaskServices>>,
+    Path(id): Path<String>,
+    Json(request): Json<UpdateTaskRequest>,
+) -> Result<Json<TaskResponse>, (StatusCode, String)> {
+    let name = validate_name(request.name).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
+
+    let description = match request.description {
+        Some(text) => {
+            Some(validate_description(text).map_err(|message| (StatusCode::BAD_REQUEST, message))?)
+        }
+        None => None,
+    };
+
+    let task = services
+        .update
+        .execute(id, name, description)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "não foi possível atualizar a tarefa".to_string(),
+            )
+        })?
+        .ok_or((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))?;
+
+    Ok(Json(task.into()))
+}
+```
+
+`Path<String>` retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar `null`, o novo valor será `None` e a descrição anterior será removida.
+
+Depois de validar a entrada e executar a atualização, `ok_or` transforma `None` em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.
+
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
+```rust
+pub mod create_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
+```
+
+Acrescente o novo handler aos módulos HTTP da feature.
+
+### `src/features/task/infra/http/routes.rs`
+
+<!-- file: src/features/task/infra/http/routes.rs -->
+```rust
+use crate::features::task::infra::{
+    http::{create_task::create_task, list_tasks::list_tasks, update_task::update_task},
+    services::TaskServices,
+};
+
+use axum::{
+    Router,
+    routing::{post, put},
+};
+use std::sync::Arc;
+pub fn router() -> Router<Arc<TaskServices>> {
+    Router::new()
+        .route("/tasks", post(create_task).get(list_tasks))
+        .route("/tasks/{id}", put(update_task))
+}
+```
+
+`put(update_task)` registra o método PUT no caminho de uma tarefa específica, `/tasks/{id}`.
+
+## 4. Acrescente e rode os testes
+
+### `src/features/task/app/usecases/test_repository.rs`
+
+<!-- file: src/features/task/app/usecases/test_repository.rs -->
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+};
+use std::sync::Mutex;
+#[derive(Default)]
+pub(super) struct InMemoryTaskRepository {
+    pub(super) tasks: Mutex<Vec<Task>>,
+    pub(super) fail_on_save: bool,
+    pub(super) fail_on_find: bool,
+    pub(super) fail_on_update: bool,
+}
+
+impl TaskRepository for InMemoryTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        if self.fail_on_save {
+            return Err("falha simulada ao salvar a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+
+        tasks.push(task.clone());
+
+        Ok(())
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        if self.fail_on_find {
+            return Err("falha simulada ao listar tarefas".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap().clone();
+
+        tasks.sort_by_key(|task| (task.name.clone(), task.id.clone()));
+
+        Ok(tasks)
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        if self.fail_on_update {
+            return Err("falha simulada ao atualizar a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+
+        for index in 0..tasks.len() {
+            if tasks[index].id == task.id {
+                tasks[index] = task.clone();
+
+                return Ok(UpdateTaskOutcome::Updated);
+            }
+        }
+
+        Ok(UpdateTaskOutcome::NotFound)
+    }
+}
+```
+
+A busca pelo ID encontra a posição que devemos atualizar no vetor. O fake usa as mesmas variantes de resultado do contrato e permite simular erro.
+
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+O módulo de testes da aplicação continua carregando o repositório em memória.
+
+### `src/features/task/app/usecases/update_task.rs`
+
+<!-- file: src/features/task/app/usecases/update_task.rs -->
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+};
+
+pub struct UpdateTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> UpdateTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        id: String,
+        name: String,
+        description: Option<String>,
+    ) -> Result<Option<Task>, String> {
+        let task = Task::new(id, name, description)?;
+
+        match self.repository.update(&task).await? {
+            UpdateTaskOutcome::Updated => Ok(Some(task)),
+            UpdateTaskOutcome::NotFound => Ok(None),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::test_repository::InMemoryTaskRepository;
+    use super::*;
+
+    async fn prepared_usecase() -> UpdateTask<InMemoryTaskRepository> {
+        let repository = InMemoryTaskRepository::default();
+
+        let task = Task::new(
+            "1".to_string(),
+            "Original".to_string(),
+            Some("Descrição".to_string()),
+        )
+        .unwrap();
+
+        repository.save(&task).await.unwrap();
+
+        UpdateTask::new(repository)
+    }
+
+    async fn check_update(description: Option<String>) {
+        let usecase = prepared_usecase().await;
+        let other = Task::new(
+            "2".to_string(),
+            "Outra".to_string(),
+            Some("Preservar".to_string()),
+        )
+        .unwrap();
+        usecase.repository.save(&other).await.unwrap();
+        let task = usecase
+            .execute(
+                "1".to_string(),
+                "  Revisar Rust  ".to_string(),
+                description.clone(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(task.id, "1");
+        assert_eq!(task.name, "Revisar Rust");
+        assert_eq!(task.description, description);
+        let stored = usecase.repository.find_all().await.unwrap();
+        assert_eq!(stored.len(), 2);
+        let updated = stored.iter().find(|item| item.id == "1").unwrap();
+        assert_eq!(updated.name, task.name);
+        assert_eq!(updated.description, description);
+        let preserved = stored.iter().find(|item| item.id == other.id).unwrap();
+        assert_eq!(preserved.name, other.name);
+        assert_eq!(preserved.description, other.description);
+    }
+
+    #[tokio::test]
+    async fn updates_only_requested_task_and_preserves_identity() {
+        check_update(Some("Nova descrição".to_string())).await;
+    }
+
+    #[tokio::test]
+    async fn removes_previous_description() {
+        check_update(None).await;
+    }
+
+    #[tokio::test]
+    async fn returns_none_without_inserting_missing_task() {
+        let usecase = prepared_usecase().await;
+
+        let result = usecase
+            .execute("missing".to_string(), "Nome".to_string(), None)
+            .await
+            .unwrap();
+
+        assert!(result.is_none());
+        assert_eq!(usecase.repository.find_all().await.unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn invalid_fields_leave_task_unchanged() {
+        let usecase = prepared_usecase().await;
+
+        for (name, description) in [
+            ("   ".to_string(), None),
+            ("Nome".to_string(), Some("a".repeat(5_001))),
+        ] {
+            let result = usecase.execute("1".to_string(), name, description).await;
+
+            assert!(result.is_err());
+        }
+
+        let stored = usecase.repository.find_all().await.unwrap();
+
+        assert_eq!(stored[0].name, "Original");
+        assert_eq!(stored[0].description, Some("Descrição".to_string()));
+    }
+
+    #[tokio::test]
+    async fn returns_repository_failure() {
+        let original = Task::new(
+            "1".to_string(),
+            "Original".to_string(),
+            Some("Descrição".to_string()),
+        )
+        .unwrap();
+        let repository = InMemoryTaskRepository {
+            tasks: std::sync::Mutex::new(vec![original.clone()]),
+            fail_on_update: true,
+            ..Default::default()
+        };
+
+        let usecase = UpdateTask::new(repository);
+        let result = usecase
+            .execute("1".to_string(), "Nome".to_string(), None)
+            .await;
+
+        assert_eq!(result.unwrap_err(), "falha simulada ao atualizar a tarefa");
+        let stored = usecase.repository.tasks.lock().unwrap();
+        assert_eq!(stored.len(), 1);
+        assert_eq!(stored[0].name, original.name);
+        assert_eq!(stored[0].description, original.description);
+    }
+}
+```
+
+**Aplicação · 5 testes novos.** Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.
+
+### `src/features/task/infra/turso/tests/updates.rs`
+
+<!-- file: src/features/task/infra/turso/tests/updates.rs -->
+```rust
+use super::support::test_database;
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+async fn check_update(description: Option<String>) {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+
+    for id in ["1", "2"] {
+        let task = Task::new(
+            id.to_string(),
+            "Original".to_string(),
+            Some("Descrição".to_string()),
+        )
+        .unwrap();
+
+        repository.save(&task).await.unwrap();
+    }
+
+    let task = Task::new("1".to_string(), "Novo".to_string(), description.clone()).unwrap();
+
+    assert_eq!(
+        repository.update(&task).await.unwrap(),
+        UpdateTaskOutcome::Updated
+    );
+    assert_eq!(
+        repository.update(&task).await.unwrap(),
+        UpdateTaskOutcome::Updated
+    );
+
+    let tasks = repository.find_all().await.unwrap();
+
+    assert_eq!(tasks.len(), 2);
+
+    let updated = tasks.iter().find(|task| task.id == "1").unwrap();
+
+    assert_eq!(updated.name, "Novo");
+    assert_eq!(updated.description, description);
+
+    let other = tasks.iter().find(|task| task.id == "2").unwrap();
+
+    assert_eq!(other.name, "Original");
+    assert_eq!(other.description, Some("Descrição".to_string()));
+}
+
+#[tokio::test]
+async fn updates_only_requested_task_and_supports_repeated_put() {
+    check_update(Some("Nova descrição".to_string())).await;
+}
+
+#[tokio::test]
+async fn removes_previous_description() {
+    check_update(None).await;
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found_without_inserting() {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+
+    let task = Task::new("missing".to_string(), "Nome".to_string(), None).unwrap();
+
+    assert_eq!(
+        repository.update(&task).await.unwrap(),
+        UpdateTaskOutcome::NotFound
+    );
+    assert!(repository.find_all().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn returns_update_failure() {
+    let mut database = test_database().await;
+
+    toasty::sql::statement("DROP TABLE tasks")
+        .exec(&mut database)
+        .await
+        .unwrap();
+
+    let repository = TursoTaskRepository::new(database);
+
+    let task = Task::new("1".to_string(), "Nome".to_string(), None).unwrap();
+
+    assert_eq!(
+        repository.update(&task).await.unwrap_err(),
+        "não foi possível atualizar a tarefa"
+    );
+}
+```
+
+**Turso · 4 testes novos.** As verificações conferem atualização seletiva, repetição do PUT, remoção da descrição, ID ausente e falha técnica.
+
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod queries;
+mod saves;
+mod support;
+mod updates;
+```
+
+Acrescente o arquivo da operação à suíte do adaptador.
+
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
+```rust
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
+```
+
+O módulo `tests` carrega a suíte do Turso quando rodamos os testes.
+
+### `src/features/task/infra/services.rs`
+
+<!-- file: src/features/task/infra/services.rs -->
+```rust
+use toasty::Db;
+
+use crate::features::task::{
+    app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+pub struct TaskServices {
+    pub create: CreateTask<TursoTaskRepository>,
+    pub list: ListTasks<TursoTaskRepository>,
+    pub update: UpdateTask<TursoTaskRepository>,
+}
+impl TaskServices {
+    pub fn new(database: Db) -> Self {
+        let repository = TursoTaskRepository::new(database);
+        Self {
+            create: CreateTask::new(repository.clone()),
+            list: ListTasks::new(repository.clone()),
+            update: UpdateTask::new(repository),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::turso::database::open_database;
+
+    #[tokio::test]
+    async fn creates_and_persists_task_through_services() {
+        let database = open_database(":memory:")
+            .await
+            .expect("o banco deveria abrir");
+
+        let services = TaskServices::new(database.clone());
+
+        let task = services
+            .create
+            .execute(
+                "  Estudar Rust  ".to_string(),
+                Some("Ler sobre ownership".to_string()),
+            )
+            .await
+            .expect("a tarefa deveria ser criada");
+
+        assert_eq!(task.name, "Estudar Rust");
+
+        let mut database = database;
+        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(task.id.as_str())
+            .exec(&mut database)
+            .await
+            .expect("a consulta deveria funcionar");
+
+        assert_eq!(rows.len(), 1);
+        let fields = rows[0].as_record_unwrap();
+        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
+        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+    }
+}
+```
+
+Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.
+
+### `src/app/tests/update_task.rs`
 
 <!-- file: src/app/tests/update_task.rs -->
 ```rust
@@ -215,597 +899,96 @@ async fn persistence_failure_returns_internal_server_error() {
 }
 ```
 
-### [src/features/task/app/interfaces/task_repository.rs](../../src/features/task/app/interfaces/task_repository.rs)
+**HTTP · 5 testes novos.** Os cenários verificam a resposta atualizada, descrição omitida ou nula, ID ausente, dados inválidos e erro de banco.
 
-<!-- file: src/features/task/app/interfaces/task_repository.rs -->
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
 ```rust
-use crate::features::task::domain::task::Task;
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum UpdateTaskOutcome {
-    Updated,
-    NotFound,
-}
-
-pub trait TaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String>;
-    async fn find_all(&self) -> Result<Vec<Task>, String>;
-    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String>;
-}
-```
-
-### [src/features/task/app/usecases/mod.rs](../../src/features/task/app/usecases/mod.rs)
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-### [src/features/task/app/usecases/test_repository.rs](../../src/features/task/app/usecases/test_repository.rs)
-
-<!-- file: src/features/task/app/usecases/test_repository.rs -->
-```rust
-use crate::features::task::{
-    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
-    domain::task::Task,
-};
-use std::sync::Mutex;
-#[derive(Default)]
-pub(super) struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
-    pub(super) fail_on_find: bool,
-    pub(super) fail_on_update: bool,
-}
-
-impl TaskRepository for InMemoryTaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String> {
-        if self.fail_on_save {
-            return Err("falha simulada ao salvar a tarefa".to_string());
-        }
-
-        let mut tasks = self.tasks.lock().unwrap();
-
-        tasks.push(task.clone());
-
-        Ok(())
-    }
-
-    async fn find_all(&self) -> Result<Vec<Task>, String> {
-        if self.fail_on_find {
-            return Err("falha simulada ao listar tarefas".to_string());
-        }
-
-        let mut tasks = self.tasks.lock().unwrap().clone();
-
-        tasks.sort_by_key(|task| (task.name.clone(), task.id.clone()));
-
-        Ok(tasks)
-    }
-
-    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
-        if self.fail_on_update {
-            return Err("falha simulada ao atualizar a tarefa".to_string());
-        }
-
-        let mut tasks = self.tasks.lock().unwrap();
-
-        for index in 0..tasks.len() {
-            if tasks[index].id == task.id {
-                tasks[index] = task.clone();
-
-                return Ok(UpdateTaskOutcome::Updated);
-            }
-        }
-
-        Ok(UpdateTaskOutcome::NotFound)
-    }
-}
-```
-
-### [src/features/task/app/usecases/update_task.rs](../../src/features/task/app/usecases/update_task.rs)
-
-<!-- file: src/features/task/app/usecases/update_task.rs -->
-```rust
-use crate::features::task::{
-    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
-    domain::task::Task,
-};
-
-pub struct UpdateTask<R> {
-    repository: R,
-}
-
-impl<R: TaskRepository> UpdateTask<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        id: String,
-        name: String,
-        description: Option<String>,
-    ) -> Result<Option<Task>, String> {
-        let task = Task::new(id, name, description)?;
-
-        match self.repository.update(&task).await? {
-            UpdateTaskOutcome::Updated => Ok(Some(task)),
-            UpdateTaskOutcome::NotFound => Ok(None),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
-
-    async fn prepared_usecase() -> UpdateTask<InMemoryTaskRepository> {
-        let repository = InMemoryTaskRepository::default();
-
-        let task = Task::new(
-            "1".to_string(),
-            "Original".to_string(),
-            Some("Descrição".to_string()),
-        )
-        .unwrap();
-
-        repository.save(&task).await.unwrap();
-
-        UpdateTask::new(repository)
-    }
-
-    async fn check_update(description: Option<String>) {
-        let usecase = prepared_usecase().await;
-        let other = Task::new(
-            "2".to_string(),
-            "Outra".to_string(),
-            Some("Preservar".to_string()),
-        )
-        .unwrap();
-        usecase.repository.save(&other).await.unwrap();
-        let task = usecase
-            .execute(
-                "1".to_string(),
-                "  Revisar Rust  ".to_string(),
-                description.clone(),
-            )
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(task.id, "1");
-        assert_eq!(task.name, "Revisar Rust");
-        assert_eq!(task.description, description);
-        let stored = usecase.repository.find_all().await.unwrap();
-        assert_eq!(stored.len(), 2);
-        let updated = stored.iter().find(|item| item.id == "1").unwrap();
-        assert_eq!(updated.name, task.name);
-        assert_eq!(updated.description, description);
-        let preserved = stored.iter().find(|item| item.id == other.id).unwrap();
-        assert_eq!(preserved.name, other.name);
-        assert_eq!(preserved.description, other.description);
-    }
-
-    #[tokio::test]
-    async fn updates_only_requested_task_and_preserves_identity() {
-        check_update(Some("Nova descrição".to_string())).await;
-    }
-
-    #[tokio::test]
-    async fn removes_previous_description() {
-        check_update(None).await;
-    }
-
-    #[tokio::test]
-    async fn returns_none_without_inserting_missing_task() {
-        let usecase = prepared_usecase().await;
-
-        let result = usecase
-            .execute("missing".to_string(), "Nome".to_string(), None)
-            .await
-            .unwrap();
-
-        assert!(result.is_none());
-        assert_eq!(usecase.repository.find_all().await.unwrap().len(), 1);
-    }
-
-    #[tokio::test]
-    async fn invalid_fields_leave_task_unchanged() {
-        let usecase = prepared_usecase().await;
-
-        for (name, description) in [
-            ("   ".to_string(), None),
-            ("Nome".to_string(), Some("a".repeat(5_001))),
-        ] {
-            let result = usecase.execute("1".to_string(), name, description).await;
-
-            assert!(result.is_err());
-        }
-
-        let stored = usecase.repository.find_all().await.unwrap();
-
-        assert_eq!(stored[0].name, "Original");
-        assert_eq!(stored[0].description, Some("Descrição".to_string()));
-    }
-
-    #[tokio::test]
-    async fn returns_repository_failure() {
-        let original = Task::new(
-            "1".to_string(),
-            "Original".to_string(),
-            Some("Descrição".to_string()),
-        )
-        .unwrap();
-        let repository = InMemoryTaskRepository {
-            tasks: std::sync::Mutex::new(vec![original.clone()]),
-            fail_on_update: true,
-            ..Default::default()
-        };
-
-        let usecase = UpdateTask::new(repository);
-        let result = usecase
-            .execute("1".to_string(), "Nome".to_string(), None)
-            .await;
-
-        assert_eq!(result.unwrap_err(), "falha simulada ao atualizar a tarefa");
-        let stored = usecase.repository.tasks.lock().unwrap();
-        assert_eq!(stored.len(), 1);
-        assert_eq!(stored[0].name, original.name);
-        assert_eq!(stored[0].description, original.description);
-    }
-}
-```
-
-### [src/features/task/infra/http/mod.rs](../../src/features/task/infra/http/mod.rs)
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-pub mod update_task;
-```
-
-### [src/features/task/infra/http/routes.rs](../../src/features/task/infra/http/routes.rs)
-
-<!-- file: src/features/task/infra/http/routes.rs -->
-```rust
-use crate::features::task::infra::{
-    http::{create_task::create_task, list_tasks::list_tasks, update_task::update_task},
-    services::TaskServices,
-};
-
-use axum::{
-    Router,
-    routing::{post, put},
-};
-use std::sync::Arc;
-pub fn router() -> Router<Arc<TaskServices>> {
-    Router::new()
-        .route("/tasks", post(create_task).get(list_tasks))
-        .route("/tasks/{id}", put(update_task))
-}
-```
-
-### [src/features/task/infra/http/update_task.rs](../../src/features/task/infra/http/update_task.rs)
-
-<!-- file: src/features/task/infra/http/update_task.rs -->
-```rust
-use std::sync::Arc;
-
-use axum::{
-    Json,
-    extract::{Path, State},
-    http::StatusCode,
-};
-use serde::Deserialize;
-
-use crate::features::task::{
-    domain::task::{validate_description, validate_name},
-    infra::{http::task_response::TaskResponse, services::TaskServices},
-};
-
-#[derive(Deserialize)]
-pub struct UpdateTaskRequest {
-    name: String,
-    description: Option<String>,
-}
-
-pub async fn update_task(
-    State(services): State<Arc<TaskServices>>,
-    Path(id): Path<String>,
-    Json(request): Json<UpdateTaskRequest>,
-) -> Result<Json<TaskResponse>, (StatusCode, String)> {
-    let name = validate_name(request.name).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
-
-    let description = match request.description {
-        Some(text) => {
-            Some(validate_description(text).map_err(|message| (StatusCode::BAD_REQUEST, message))?)
-        }
-        None => None,
-    };
-
-    let task = services
-        .update
-        .execute(id, name, description)
-        .await
-        .map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "não foi possível atualizar a tarefa".to_string(),
-            )
-        })?
-        .ok_or((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))?;
-
-    Ok(Json(task.into()))
-}
-```
-
-### [src/features/task/infra/services.rs](../../src/features/task/infra/services.rs)
-
-<!-- file: src/features/task/infra/services.rs -->
-```rust
-use toasty::Db;
-
-use crate::features::task::{
-    app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
-    infra::turso::turso_task_repository::TursoTaskRepository,
-};
-
-pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-}
-impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
-        Self {
-            create: CreateTask::new(repository.clone()),
-            list: ListTasks::new(repository.clone()),
-            update: UpdateTask::new(repository),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::infra::turso::database::open_database;
-
-    #[tokio::test]
-    async fn creates_and_persists_task_through_services() {
-        let database = open_database(":memory:")
-            .await
-            .expect("o banco deveria abrir");
-
-        let services = TaskServices::new(database.clone());
-
-        let task = services
-            .create
-            .execute(
-                "  Estudar Rust  ".to_string(),
-                Some("Ler sobre ownership".to_string()),
-            )
-            .await
-            .expect("a tarefa deveria ser criada");
-
-        assert_eq!(task.name, "Estudar Rust");
-
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
-
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
-    }
-}
-```
-
-### [src/features/task/infra/turso/mod.rs](../../src/features/task/infra/turso/mod.rs)
-
-<!-- file: src/features/task/infra/turso/mod.rs -->
-```rust
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
-
-#[cfg(test)]
-mod tests;
-```
-
-### [src/features/task/infra/turso/tests/mod.rs](../../src/features/task/infra/turso/tests/mod.rs)
-
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
-```rust
-mod queries;
-mod saves;
+mod create_task;
+mod list_tasks;
 mod support;
-mod updates;
+mod update_task;
 ```
 
-### [src/features/task/infra/turso/tests/updates.rs](../../src/features/task/infra/turso/tests/updates.rs)
-
-<!-- file: src/features/task/infra/turso/tests/updates.rs -->
-```rust
-use super::support::test_database;
-use crate::features::task::{
-    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
-    domain::task::Task,
-    infra::turso::turso_task_repository::TursoTaskRepository,
-};
-
-async fn check_update(description: Option<String>) {
-    let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
-
-    for id in ["1", "2"] {
-        let task = Task::new(
-            id.to_string(),
-            "Original".to_string(),
-            Some("Descrição".to_string()),
-        )
-        .unwrap();
-
-        repository.save(&task).await.unwrap();
-    }
-
-    let task = Task::new("1".to_string(), "Novo".to_string(), description.clone()).unwrap();
-
-    assert_eq!(
-        repository.update(&task).await.unwrap(),
-        UpdateTaskOutcome::Updated
-    );
-    assert_eq!(
-        repository.update(&task).await.unwrap(),
-        UpdateTaskOutcome::Updated
-    );
-
-    let tasks = repository.find_all().await.unwrap();
-
-    assert_eq!(tasks.len(), 2);
-
-    let updated = tasks.iter().find(|task| task.id == "1").unwrap();
-
-    assert_eq!(updated.name, "Novo");
-    assert_eq!(updated.description, description);
-
-    let other = tasks.iter().find(|task| task.id == "2").unwrap();
-
-    assert_eq!(other.name, "Original");
-    assert_eq!(other.description, Some("Descrição".to_string()));
-}
-
-#[tokio::test]
-async fn updates_only_requested_task_and_supports_repeated_put() {
-    check_update(Some("Nova descrição".to_string())).await;
-}
-
-#[tokio::test]
-async fn removes_previous_description() {
-    check_update(None).await;
-}
-
-#[tokio::test]
-async fn missing_task_returns_not_found_without_inserting() {
-    let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
-
-    let task = Task::new("missing".to_string(), "Nome".to_string(), None).unwrap();
-
-    assert_eq!(
-        repository.update(&task).await.unwrap(),
-        UpdateTaskOutcome::NotFound
-    );
-    assert!(repository.find_all().await.unwrap().is_empty());
-}
-
-#[tokio::test]
-async fn returns_update_failure() {
-    let mut database = test_database().await;
-
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database)
-        .await
-        .unwrap();
-
-    let repository = TursoTaskRepository::new(database);
-
-    let task = Task::new("1".to_string(), "Nome".to_string(), None).unwrap();
-
-    assert_eq!(
-        repository.update(&task).await.unwrap_err(),
-        "não foi possível atualizar a tarefa"
-    );
-}
-```
-
-### [src/features/task/infra/turso/turso_task_repository.rs](../../src/features/task/infra/turso/turso_task_repository.rs)
-
-<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
-```rust
-use crate::features::task::{
-    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
-    domain::task::Task,
-    infra::turso::{find_tasks::find_tasks, save_task::save_task, update_task::update_task},
-};
-
-use toasty::Db;
-
-#[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
-}
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
-        Self { database }
-    }
-}
-impl TaskRepository for TursoTaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String> {
-        save_task(&self.database, task).await
-    }
-
-    async fn find_all(&self) -> Result<Vec<Task>, String> {
-        find_tasks(&self.database).await
-    }
-
-    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
-        update_task(&self.database, task).await
-    }
-}
-```
-
-### [src/features/task/infra/turso/update_task.rs](../../src/features/task/infra/turso/update_task.rs)
-
-<!-- file: src/features/task/infra/turso/update_task.rs -->
-```rust
-use toasty::Db;
-
-use crate::features::task::{
-    app::interfaces::task_repository::UpdateTaskOutcome, domain::task::Task,
-};
-
-pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome, String> {
-    let mut database = database.clone();
-    let affected =
-        toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
-            .bind(task.name.as_str())
-            .bind_typed(task.description.clone(), toasty::schema::db::Type::Text)
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .map_err(|_| "não foi possível atualizar a tarefa".to_string())?;
-
-    Ok(if affected > 0 {
-        UpdateTaskOutcome::Updated
-    } else {
-        UpdateTaskOutcome::NotFound
-    })
-}
-```
-
-## Verificar antes de avançar
+Acrescente os cenários da nova rota aos testes do router.
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **48 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+O resumo deve mostrar **48 testes aprovados**. Os testes com mais de uma tarefa conferem que o PUT preserva os outros registros.
+
+## 5. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── app/
+    │   │   ├── mod.rs
+    │   │   ├── router.rs
+    │   │   └── tests/
+    │   │       ├── create_task.rs
+    │   │       ├── list_tasks.rs
+    │   │       ├── mod.rs
+    │   │       ├── support.rs
+    │   │       └── update_task.rs
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── list_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── test_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── http/
+    │   │       │   │   ├── create_task.rs
+    │   │       │   │   ├── list_tasks.rs
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   ├── routes.rs
+    │   │       │   │   ├── task_response.rs
+    │   │       │   │   └── update_task.rs
+    │   │       │   ├── mod.rs
+    │   │       │   ├── services.rs
+    │   │       │   └── turso/
+    │   │       │       ├── find_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── queries.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   ├── support.rs
+    │   │       │       │   └── updates.rs
+    │   │       │       ├── turso_task_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+```
+
+Se você já iniciou o servidor, a pasta `api_01` também pode conter `tasks.db` e arquivos auxiliares do banco.
 
 Próxima aula: [Excluir tarefas com DELETE /tasks/{id}](09-delete.md).

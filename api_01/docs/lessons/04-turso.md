@@ -4,35 +4,26 @@
 
 Pré-requisito: [Criar tarefas antes de escolher o banco](03-create-usecase.md).
 
+O caso de uso já pede para gravar tarefas. Nesta aula, vamos dar a ele uma implementação que abre um banco Turso local e grava de verdade.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.
+
 ## Objetivo
 
-- Criar o esquema SQL
-- Implementar save no adaptador
-- Testar persistência real e NULL
+- Criar a tabela que vai guardar as tarefas
+- Implementar o salvamento no Turso
+- Conferir a gravação em um banco isolado nos testes
 
-## Construção
-
-Somente agora escolhemos a tecnologia de persistência. Turso é usado localmente, dentro do processo. Não há conta, URL remota, token ou CLI de banco para instalar.
+## 1. Instale o suporte ao banco
 
 ```bash
 cargo add toasty --git https://github.com/tokio-rs/toasty.git --rev 674e77a4547a353aee67f8635dd2f3f496d267c5 --no-default-features --features turso
-mkdir -p src/infra/turso
-mkdir -p src/features/task/infra/turso
+mkdir -p src/infra/turso src/features/task/infra/turso
 ```
 
-A infraestrutura geral abre o banco e executa o esquema inicial. A infraestrutura da feature implementa o contrato e conhece o SQL de tarefas. O `main` ainda não inicia servidor: os testes exercitam a implementação real.
+O Toasty é a biblioteca pela qual vamos acessar o Turso. `--rev` fixa a revisão usada pelo curso. A opção `--features turso` habilita o driver que roda o banco no próprio programa.
 
-`CREATE TABLE IF NOT EXISTS` permite abrir um banco novo ou já inicializado; não implementa migrações versionadas. `id` é chave primária e não pode ser NULL. `description` pode ser NULL. Os limites de texto do domínio não são CHECK constraints no SQL desta etapa.
-
-O adaptador recebe `toasty::Db`. O Toasty gerencia as conexões e gera o INSERT a partir de `TaskRow::create()`. `TaskRow` pertence à infraestrutura e mapeia para a tabela `tasks`. O campo opcional da descrição grava NULL quando ausente. Se abrir o banco ou criar a tabela falhar, `open_database` devolve uma `String` com a etapa, o caminho e a mensagem original do erro. As operações do repositório usam mensagens fixas.
-
-Os testes de gravação ficam em tests/saves.rs, declarados em tests/mod.rs; support.rs apenas abre o banco para cada cenário. Os quatro testes novos usam um banco real `:memory:` independente por teste. Eles verificam descrição preenchida, ausente, vazia e ID duplicado. Não usam o arquivo de banco da aplicação.
-
-## Arquivos deste checkpoint
-
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
-
-### [Cargo.toml](../../Cargo.toml)
+### `Cargo.toml`
 
 <!-- file: Cargo.toml -->
 ```toml
@@ -49,14 +40,24 @@ toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a35
 tokio = { version = "1", features = ["macros", "rt"] }
 ```
 
-### [src/features/task/infra/mod.rs](../../src/features/task/infra/mod.rs)
+Confira que o Toasty entrou nas dependências da aplicação. O Tokio continua disponível para os testes.
 
-<!-- file: src/features/task/infra/mod.rs -->
-```rust
-pub mod turso;
+## 2. Defina a tabela e abra o banco
+
+### `src/infra/turso/schema.sql`
+
+<!-- file: src/infra/turso/schema.sql -->
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT
+);
 ```
 
-### [Modelagem da tabela tasks](../../src/features/task/infra/turso/task_row.rs)
+Cada linha em `tasks` tem um ID, um nome e uma descrição opcional. `PRIMARY KEY` impede a repetição do ID. `NOT NULL` exige ID e nome, enquanto a descrição pode ficar em `NULL` no banco. `IF NOT EXISTS` permite executar a criação ao reabrir a base.
+
+### `src/features/task/infra/turso/task_row.rs`
 
 <!-- file: src/features/task/infra/turso/task_row.rs -->
 ```rust
@@ -70,19 +71,55 @@ pub(super) struct TaskRow {
 }
 ```
 
-### [src/features/task/infra/turso/mod.rs](../../src/features/task/infra/turso/mod.rs)
+`TaskRow` representa uma linha da tabela. `toasty::Model` gera as operações do modelo para o Toasty. `#[table]` indica a tabela e `#[key]` marca o ID como chave. `pub(super)` deixa o módulo pai acessar o modelo e seus campos.
 
-<!-- file: src/features/task/infra/turso/mod.rs -->
+### `src/infra/turso/database.rs`
+
+<!-- file: src/infra/turso/database.rs -->
 ```rust
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
+use toasty::{Db, sql};
 
-#[cfg(test)]
-mod tests;
+pub async fn open_database(path: &str) -> Result<Db, String> {
+    let mut database = Db::builder()
+        .models(toasty::models!(crate::*))
+        .connect(&format!("turso:{path}"))
+        .await
+        .map_err(|error| format!("não foi possível abrir o banco {path}: {error}"))?;
+
+    sql::statement(include_str!("schema.sql"))
+        .exec(&mut database)
+        .await
+        .map_err(|error| {
+            format!("não foi possível criar a tabela de tarefas em {path}: {error}")
+        })?;
+
+    Ok(database)
+}
 ```
 
-### [src/features/task/infra/turso/save_task.rs](../../src/features/task/infra/turso/save_task.rs)
+`open_database` registra os modelos, abre o banco pelo caminho informado e executa o SQL incluído por `include_str!`. Se abrir o banco ou criar a tabela falhar, a mensagem contém o caminho e a causa original.
+
+### `src/infra/turso/mod.rs`
+
+<!-- file: src/infra/turso/mod.rs -->
+```rust
+pub mod database;
+```
+
+Este é o caminho pelo qual a aplicação vai importar `open_database`.
+
+### `src/infra/mod.rs`
+
+<!-- file: src/infra/mod.rs -->
+```rust
+pub mod turso;
+```
+
+A infraestrutura compartilhada passa a declarar o módulo `turso`.
+
+## 3. Implemente o salvamento
+
+### `src/features/task/infra/turso/save_task.rs`
 
 <!-- file: src/features/task/infra/turso/save_task.rs -->
 ```rust
@@ -111,15 +148,105 @@ pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> 
 }
 ```
 
-### [src/features/task/infra/turso/tests/mod.rs](../../src/features/task/infra/turso/tests/mod.rs)
+`TaskRow::create()` monta o INSERT. Quando existe descrição, o código fornece esse texto. Quando ela está ausente, o banco guarda `NULL`. Clonar o `Db` dá outro acesso ao mesmo banco.
 
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+### `src/features/task/infra/turso/turso_task_repository.rs`
+
+<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
 ```rust
-mod saves;
-mod support;
+use crate::features::task::{
+    app::interfaces::task_repository::TaskRepository, domain::task::Task,
+    infra::turso::save_task::save_task,
+};
+
+use toasty::Db;
+
+pub struct TursoTaskRepository {
+    database: Db,
+}
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        save_task(&self.database, task).await
+    }
+}
 ```
 
-### [src/features/task/infra/turso/tests/saves.rs](../../src/features/task/infra/turso/tests/saves.rs)
+O adaptador guarda o `Db` e implementa a trait da aplicação. Quando recebe `save`, delega a gravação para a função que acabamos de escrever.
+
+**Arquivo** `src/features/task/infra/turso/mod.rs`
+
+```rust
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+```
+
+O módulo expõe o repositório e declara os arquivos usados pela sua implementação.
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod turso;
+```
+
+A infraestrutura da feature passa a conter o adaptador Turso.
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+pub mod infra;
+```
+
+A feature ganha o módulo `infra` ao lado de `domain` e `app`.
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+mod infra;
+
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+`mod infra;` conecta a infraestrutura comum. O programa de exemplo ainda imprime a mensagem da primeira aula.
+
+## 4. Acrescente e rode os testes
+
+```bash
+mkdir -p src/features/task/infra/turso/tests
+```
+
+Os testes de persistência vão ficar junto do adaptador, em arquivos por operação.
+
+### `src/features/task/infra/turso/tests/support.rs`
+
+<!-- file: src/features/task/infra/turso/tests/support.rs -->
+```rust
+use crate::infra::turso::database::open_database;
+use toasty::Db;
+
+pub(super) async fn test_database() -> Db {
+    open_database(":memory:")
+        .await
+        .expect("o banco de teste deveria abrir")
+}
+```
+
+`:memory:` abre um banco em memória para cada cenário.
+
+### `src/features/task/infra/turso/tests/saves.rs`
 
 <!-- file: src/features/task/infra/turso/tests/saves.rs -->
 ```rust
@@ -192,123 +319,83 @@ async fn rejects_duplicate_id() {
 }
 ```
 
-### [src/features/task/infra/turso/tests/support.rs](../../src/features/task/infra/turso/tests/support.rs)
+Os testes gravam pelo repositório e leem as colunas para conferir descrição preenchida, vazia ou ausente. O último cenário prova que repetir um ID gera erro.
 
-<!-- file: src/features/task/infra/turso/tests/support.rs -->
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
 ```rust
-use crate::infra::turso::database::open_database;
-use toasty::Db;
-
-pub(super) async fn test_database() -> Db {
-    open_database(":memory:")
-        .await
-        .expect("o banco de teste deveria abrir")
-}
+mod saves;
+mod support;
 ```
 
-### [src/features/task/infra/turso/turso_task_repository.rs](../../src/features/task/infra/turso/turso_task_repository.rs)
+Declare os testes de salvamento e o arquivo de apoio.
 
-<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
 ```rust
-use crate::features::task::{
-    app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::turso::save_task::save_task,
-};
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
 
-use toasty::Db;
-
-pub struct TursoTaskRepository {
-    database: Db,
-}
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
-        Self { database }
-    }
-}
-impl TaskRepository for TursoTaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String> {
-        save_task(&self.database, task).await
-    }
-}
+#[cfg(test)]
+mod tests;
 ```
 
-### [src/features/task/mod.rs](../../src/features/task/mod.rs)
-
-<!-- file: src/features/task/mod.rs -->
-```rust
-pub mod app;
-pub mod domain;
-pub mod infra;
-```
-
-### [src/infra/mod.rs](../../src/infra/mod.rs)
-
-<!-- file: src/infra/mod.rs -->
-```rust
-pub mod turso;
-```
-
-### [src/infra/turso/database.rs](../../src/infra/turso/database.rs)
-
-<!-- file: src/infra/turso/database.rs -->
-```rust
-use toasty::{Db, sql};
-
-pub async fn open_database(path: &str) -> Result<Db, String> {
-    let mut database = Db::builder()
-        .models(toasty::models!(crate::*))
-        .connect(&format!("turso:{path}"))
-        .await
-        .map_err(|error| format!("não foi possível abrir o banco {path}: {error}"))?;
-
-    sql::statement(include_str!("schema.sql"))
-        .exec(&mut database)
-        .await
-        .map_err(|error| {
-            format!("não foi possível criar a tabela de tarefas em {path}: {error}")
-        })?;
-
-    Ok(database)
-}
-```
-
-### [src/infra/turso/mod.rs](../../src/infra/turso/mod.rs)
-
-<!-- file: src/infra/turso/mod.rs -->
-```rust
-pub mod database;
-```
-
-### [src/infra/turso/schema.sql](../../src/infra/turso/schema.sql)
-
-<!-- file: src/infra/turso/schema.sql -->
-```sql
-CREATE TABLE IF NOT EXISTS tasks (
-    id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL,
-    description TEXT
-);
-```
-
-### [src/main.rs](../../src/main.rs)
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-mod infra;
-
-fn main() {
-    println!("Hello, world!");
-}
-```
-
-## Verificar antes de avançar
+Carregue o módulo `tests` somente ao compilar os testes.
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **17 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+O resumo deve mostrar **17 testes aprovados**, incluindo as 4 verificações de gravação no Turso.
+
+## 5. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── mod.rs
+    │   │       │       └── test_repository.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── mod.rs
+    │   │       │   └── turso/
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   └── support.rs
+    │   │       │       └── turso_task_repository.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+```
 
 Próxima aula: [Montar os serviços da feature](05-services.md).

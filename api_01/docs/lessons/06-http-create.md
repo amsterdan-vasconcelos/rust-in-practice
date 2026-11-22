@@ -4,46 +4,229 @@
 
 Pré-requisito: [Montar os serviços da feature](05-services.md).
 
+Chegamos à primeira rota. Com `POST /tasks`, o cliente envia o nome e a descrição em JSON e recebe a tarefa criada.
+
+Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.
+
 ## Objetivo
 
-- Extrair JSON e compartilhar serviços com State
-- Separar request, entidade e response
-- Testar rejeições nativas e persistência pelo HTTP
+- Ler JSON com os extratores nativos do Axum
+- Entregar os serviços às rotas com State e Arc
+- Montar a rota de criação e conferir sua resposta
 
-## Construção
-
-A primeira borda HTTP aparece depois de domínio, aplicação e persistência estarem testados. Vamos expor somente `POST /tasks`.
+## 1. Prepare as dependências do servidor
 
 ```bash
 cargo add axum@0.8.9
 cargo add serde@1 --features derive
 cargo rm tokio --dev
 cargo add tokio@1 --features macros,rt-multi-thread,net
+mkdir -p src/features/task/infra/http src/app
+```
+
+Axum vai receber as requisições e Serde vai converter os dados JSON. O Tokio passa a ser uma dependência da aplicação porque agora o programa precisa de um runtime para escutar conexões.
+
+## 2. Escreva a resposta e o handler
+
+### `src/features/task/infra/http/task_response.rs`
+
+<!-- file: src/features/task/infra/http/task_response.rs -->
+```rust
+use serde::Serialize;
+
+use crate::features::task::domain::task::Task;
+
+#[derive(Serialize)]
+pub struct TaskResponse {
+    id: String,
+    name: String,
+    description: Option<String>,
+}
+
+impl From<Task> for TaskResponse {
+    fn from(task: Task) -> Self {
+        Self {
+            id: task.id,
+            name: task.name,
+            description: task.description,
+        }
+    }
+}
+```
+
+`#[derive(Serialize)]` permite produzir JSON a partir da resposta. `From<Task> for TaskResponse` define como os campos vão da entidade para a resposta. Por isso, no handler, podemos escrever `task.into()` quando o tipo esperado é `TaskResponse`.
+
+### `src/features/task/infra/http/create_task.rs`
+
+<!-- file: src/features/task/infra/http/create_task.rs -->
+```rust
+use std::sync::Arc;
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Deserialize;
+
+use crate::features::task::{
+    domain::task::{validate_description, validate_name},
+    infra::{http::task_response::TaskResponse, services::TaskServices},
+};
+
+#[derive(Deserialize)]
+pub struct CreateTaskRequest {
+    name: String,
+    description: Option<String>,
+}
+
+pub async fn create_task(
+    State(services): State<Arc<TaskServices>>,
+    Json(request): Json<CreateTaskRequest>,
+) -> Result<(StatusCode, Json<TaskResponse>), (StatusCode, String)> {
+    let name = validate_name(request.name).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
+
+    let description = match request.description {
+        Some(text) => {
+            Some(validate_description(text).map_err(|message| (StatusCode::BAD_REQUEST, message))?)
+        }
+        None => None,
+    };
+
+    let task = services
+        .create
+        .execute(name, description)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "não foi possível criar a tarefa".to_string(),
+            )
+        })?;
+
+    Ok((StatusCode::CREATED, Json(task.into())))
+}
+```
+
+`CreateTaskRequest` representa a entrada. `#[derive(Deserialize)]` permite preencher seus campos a partir do JSON enviado pelo cliente. O Axum chama o handler com os serviços em `State` e a entrada em `Json`. O argumento `Json` fica por último porque lê o corpo da requisição.
+
+O `Arc<TaskServices>` dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.
+
+## 3. Conecte a rota e ligue o servidor
+
+### `src/features/task/infra/http/routes.rs`
+
+<!-- file: src/features/task/infra/http/routes.rs -->
+```rust
+use crate::features::task::infra::{http::create_task::create_task, services::TaskServices};
+
+use axum::{Router, routing::post};
+use std::sync::Arc;
+pub fn router() -> Router<Arc<TaskServices>> {
+    Router::new().route("/tasks", post(create_task))
+}
+```
+
+`post(create_task)` diz ao Axum qual handler atende a `POST /tasks`. O tipo `Router<Arc<TaskServices>>` ainda pede que o estado seja fornecido.
+
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
+```rust
+pub mod create_task;
+pub mod routes;
+pub mod task_response;
+```
+
+Declare os arquivos que acabamos de criar na infraestrutura HTTP da feature.
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod http;
+pub mod services;
+pub mod turso;
+```
+
+A infraestrutura da feature passa a expor `http` ao lado de `services` e `turso`.
+
+### `src/app/router.rs`
+
+<!-- file: src/app/router.rs -->
+```rust
+use std::sync::Arc;
+
+use axum::Router;
+
+use crate::features::task::infra::{http::routes, services::TaskServices};
+
+pub fn router(services: Arc<TaskServices>) -> Router {
+    Router::new().merge(routes::router()).with_state(services)
+}
+```
+
+`merge` reúne as rotas da feature. `with_state(services)` fornece o estado que o handler recebe como `State`.
+
+**Arquivo** `src/app/mod.rs`
+
+```rust
+pub mod router;
+```
+
+O módulo `app` declara a montagem do router.
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod app;
+mod features;
+mod infra;
+
+use std::sync::Arc;
+
+use crate::features::task::infra::services::TaskServices;
+
+#[tokio::main]
+async fn main() -> Result<(), String> {
+    if std::env::args_os().nth(1).is_some() {
+        return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
+    }
+
+    let database = infra::turso::database::open_database("tasks.db").await?;
+
+    let services = Arc::new(TaskServices::new(database));
+    let router = app::router::router(services);
+
+    let address = "127.0.0.1:3000";
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .map_err(|error| {
+            format!("não foi possível abrir a porta do servidor em {address}: {error}")
+        })?;
+
+    println!("API disponível em http://{address}");
+
+    axum::serve(listener, router)
+        .await
+        .map_err(|error| format!("falha durante a execução do servidor: {error}"))?;
+
+    Ok(())
+}
+```
+
+O `main` abre `tasks.db`, cria os serviços e chama o router. Depois, `TcpListener::bind` abre o endereço local `127.0.0.1:3000` e `axum::serve` executa o servidor.
+
+A checagem de argumentos vem antes de abrir o banco. Se abrir a porta ou executar o servidor falhar, `map_err` inclui a mensagem do erro original na `String` retornada.
+
+## 4. Acrescente e rode os testes
+
+```bash
 cargo add tower@0.5 --dev --features util
 cargo add serde_json@1 --dev
-mkdir -p src/features/task/infra/http
 mkdir -p src/app/tests
 ```
 
-Tokio passa a ser dependência de produção para executar o servidor. Tower permite testar o router com `oneshot`, sem abrir porta. `serde_json` ajuda nas asserções dos testes.
+`tower` fornece `oneshot` para chamar o router diretamente nos testes. `serde_json` ajuda a preparar o JSON e a conferir o corpo das respostas.
 
-`CreateTaskRequest` recebe o JSON. `Task` é a entidade do domínio. `TaskResponse` representa o JSON de saída. Serde fica na infraestrutura HTTP. A conversão `From<Task> for TaskResponse` permite usar `task.into()`; o retorno do handler determina o destino.
-
-Usamos `State<Arc<TaskServices>>` diretamente, pois existe uma única feature. O Arc compartilha os mesmos serviços entre requisições; não precisa clonar os próprios casos de uso. `Router<Arc<TaskServices>>` ainda precisa receber esse estado, fornecido por `with_state` na composição.
-
-`Json` é o extractor nativo e fica por último nos argumentos, pois consome o corpo. Erros de sintaxe e de formato são rejeitados pelo próprio Axum. Não criamos ApiJson, IntoCommand, ApiError, normalizador de erros ou schema OpenAPI.
-
-O handler valida os dados para classificar entradas inválidas como 400. O construtor do domínio valida novamente ao executar o caso de uso. Essa repetição é deliberada: erros em strings não permitem distinguir categorias por tipo. Depois da validação HTTP, uma falha de execução vira 500 com mensagem genérica.
-
-A estrutura de `app` já é apresentada no formato final com `mod.rs`, `router.rs` e `tests/mod.rs`. A chamada usa `app::router::router(...)`. Os seis testes novos verificam criação/persistência, descrição ausente, campos inválidos, rejeições nativas, campos desconhecidos ignorados e falha do banco.
-
-Os helpers HTTP compartilham a montagem da requisição e a leitura de JSON, sem adicionar extratores customizados à aplicação. Um cenário confirma que campos desconhecidos são ignorados pelo Json/Serde nativo deste DTO.
-
-## Arquivos deste checkpoint
-
-Todos os caminhos são relativos à raiz da API 01. Substitua cada arquivo pelo bloco completo; arquivos não listados permanecem como na aula anterior.
-
-### [Cargo.toml](../../Cargo.toml)
+### `Cargo.toml`
 
 <!-- file: Cargo.toml -->
 ```toml
@@ -64,32 +247,87 @@ serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
 ```
 
-### [src/app/mod.rs](../../src/app/mod.rs)
+Confira que o Tokio está nas dependências do servidor e que Tower e `serde_json` entraram nas dependências de desenvolvimento.
 
-<!-- file: src/app/mod.rs -->
-```rust
-pub mod router;
+### `src/app/tests/support.rs`
 
-#[cfg(test)]
-mod tests;
-```
-
-### [src/app/router.rs](../../src/app/router.rs)
-
-<!-- file: src/app/router.rs -->
+<!-- file: src/app/tests/support.rs -->
 ```rust
 use std::sync::Arc;
 
-use axum::Router;
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode},
+    response::Response,
+};
+use serde_json::{Value, json};
+use tower::ServiceExt;
 
-use crate::features::task::infra::{http::routes, services::TaskServices};
+use crate::{features::task::infra::services::TaskServices, infra::turso::database::open_database};
 
-pub fn router(services: Arc<TaskServices>) -> Router {
-    Router::new().merge(routes::router()).with_state(services)
+pub(super) async fn test_app() -> (Router, toasty::Db) {
+    let database = open_database(":memory:").await.unwrap();
+    let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
+
+    (app, database)
+}
+
+pub(super) async fn request(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: &str,
+    content_type: &str,
+) -> Response {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+pub(super) async fn text_body(response: Response) -> String {
+    let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+pub(super) async fn task_count(database: &toasty::Db) -> i64 {
+    let mut database = database.clone();
+    let rows = toasty::sql::query("SELECT COUNT(*) FROM tasks")
+        .exec(&mut database)
+        .await
+        .unwrap();
+
+    let toasty::stmt::Value::I64(count) = rows[0].as_record_unwrap()[0] else {
+        panic!("a contagem deveria ser um inteiro");
+    };
+    count
+}
+
+pub(super) async fn json_body(response: Response) -> Value {
+    assert_eq!(response.headers()["content-type"], "application/json");
+    serde_json::from_str(&text_body(response).await).expect("a resposta deveria conter JSON válido")
+}
+
+pub(super) async fn create_task(app: &Router, name: &str, description: Option<&str>) -> Value {
+    let body = json!({"name": name, "description": description});
+    let response = request(app, "POST", "/tasks", &body.to_string(), "application/json").await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
 }
 ```
 
-### [src/app/tests/create_task.rs](../../src/app/tests/create_task.rs)
+As funções de apoio montam o router com um banco isolado em memória, enviam requisições e leem as respostas. Assim, cada teste pode focar no cenário que quer verificar.
+
+### `src/app/tests/create_task.rs`
 
 <!-- file: src/app/tests/create_task.rs -->
 ```rust
@@ -263,7 +501,9 @@ async fn native_json_ignores_unknown_fields() {
 }
 ```
 
-### [src/app/tests/mod.rs](../../src/app/tests/mod.rs)
+Os seis testes conferem o JSON de saída e os dados salvos, a descrição opcional, as entradas inválidas, as rejeições nativas do Axum, os campos extras e a falha no banco.
+
+### `src/app/tests/mod.rs`
 
 <!-- file: src/app/tests/mod.rs -->
 ```rust
@@ -271,238 +511,86 @@ mod create_task;
 mod support;
 ```
 
-### [src/app/tests/support.rs](../../src/app/tests/support.rs)
+Declare os cenários de criação e o módulo de apoio.
 
-<!-- file: src/app/tests/support.rs -->
+### `src/app/mod.rs`
+
+<!-- file: src/app/mod.rs -->
 ```rust
-use std::sync::Arc;
+pub mod router;
 
-use axum::{
-    Router,
-    body::{Body, to_bytes},
-    http::{Request, StatusCode},
-    response::Response,
-};
-use serde_json::{Value, json};
-use tower::ServiceExt;
-
-use crate::{features::task::infra::services::TaskServices, infra::turso::database::open_database};
-
-pub(super) async fn test_app() -> (Router, toasty::Db) {
-    let database = open_database(":memory:").await.unwrap();
-    let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
-
-    (app, database)
-}
-
-pub(super) async fn request(
-    app: &Router,
-    method: &str,
-    uri: &str,
-    body: &str,
-    content_type: &str,
-) -> Response {
-    app.clone()
-        .oneshot(
-            Request::builder()
-                .method(method)
-                .uri(uri)
-                .header("content-type", content_type)
-                .body(Body::from(body.to_owned()))
-                .unwrap(),
-        )
-        .await
-        .unwrap()
-}
-
-pub(super) async fn text_body(response: Response) -> String {
-    let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
-
-    String::from_utf8(bytes.to_vec()).unwrap()
-}
-
-pub(super) async fn task_count(database: &toasty::Db) -> i64 {
-    let mut database = database.clone();
-    let rows = toasty::sql::query("SELECT COUNT(*) FROM tasks")
-        .exec(&mut database)
-        .await
-        .unwrap();
-
-    let toasty::stmt::Value::I64(count) = rows[0].as_record_unwrap()[0] else {
-        panic!("a contagem deveria ser um inteiro");
-    };
-    count
-}
-
-pub(super) async fn json_body(response: Response) -> Value {
-    assert_eq!(response.headers()["content-type"], "application/json");
-    serde_json::from_str(&text_body(response).await).expect("a resposta deveria conter JSON válido")
-}
-
-pub(super) async fn create_task(app: &Router, name: &str, description: Option<&str>) -> Value {
-    let body = json!({"name": name, "description": description});
-    let response = request(app, "POST", "/tasks", &body.to_string(), "application/json").await;
-    assert_eq!(response.status(), StatusCode::CREATED);
-    json_body(response).await
-}
+#[cfg(test)]
+mod tests;
 ```
 
-### [src/features/task/infra/http/create_task.rs](../../src/features/task/infra/http/create_task.rs)
-
-<!-- file: src/features/task/infra/http/create_task.rs -->
-```rust
-use std::sync::Arc;
-
-use axum::{Json, extract::State, http::StatusCode};
-use serde::Deserialize;
-
-use crate::features::task::{
-    domain::task::{validate_description, validate_name},
-    infra::{http::task_response::TaskResponse, services::TaskServices},
-};
-
-#[derive(Deserialize)]
-pub struct CreateTaskRequest {
-    name: String,
-    description: Option<String>,
-}
-
-pub async fn create_task(
-    State(services): State<Arc<TaskServices>>,
-    Json(request): Json<CreateTaskRequest>,
-) -> Result<(StatusCode, Json<TaskResponse>), (StatusCode, String)> {
-    let name = validate_name(request.name).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
-
-    let description = match request.description {
-        Some(text) => {
-            Some(validate_description(text).map_err(|message| (StatusCode::BAD_REQUEST, message))?)
-        }
-        None => None,
-    };
-
-    let task = services
-        .create
-        .execute(name, description)
-        .await
-        .map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "não foi possível criar a tarefa".to_string(),
-            )
-        })?;
-
-    Ok((StatusCode::CREATED, Json(task.into())))
-}
-```
-
-### [src/features/task/infra/http/mod.rs](../../src/features/task/infra/http/mod.rs)
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod routes;
-pub mod task_response;
-```
-
-### [src/features/task/infra/http/routes.rs](../../src/features/task/infra/http/routes.rs)
-
-<!-- file: src/features/task/infra/http/routes.rs -->
-```rust
-use crate::features::task::infra::{http::create_task::create_task, services::TaskServices};
-
-use axum::{Router, routing::post};
-use std::sync::Arc;
-pub fn router() -> Router<Arc<TaskServices>> {
-    Router::new().route("/tasks", post(create_task))
-}
-```
-
-### [src/features/task/infra/http/task_response.rs](../../src/features/task/infra/http/task_response.rs)
-
-<!-- file: src/features/task/infra/http/task_response.rs -->
-```rust
-use serde::Serialize;
-
-use crate::features::task::domain::task::Task;
-
-#[derive(Serialize)]
-pub struct TaskResponse {
-    id: String,
-    name: String,
-    description: Option<String>,
-}
-
-impl From<Task> for TaskResponse {
-    fn from(task: Task) -> Self {
-        Self {
-            id: task.id,
-            name: task.name,
-            description: task.description,
-        }
-    }
-}
-```
-
-### [src/features/task/infra/mod.rs](../../src/features/task/infra/mod.rs)
-
-<!-- file: src/features/task/infra/mod.rs -->
-```rust
-pub mod http;
-pub mod services;
-pub mod turso;
-```
-
-### [src/main.rs](../../src/main.rs)
-
-O `main` rejeita argumentos extras antes de abrir o banco. Execute com
-`cargo run`, sem argumentos após `--`. Se abrir a porta ou executar o servidor
-falhar, `map_err` inclui a mensagem original do erro na `String` retornada.
-
-<!-- file: src/main.rs -->
-```rust
-mod app;
-mod features;
-mod infra;
-
-use std::sync::Arc;
-
-use crate::features::task::infra::services::TaskServices;
-
-#[tokio::main]
-async fn main() -> Result<(), String> {
-    if std::env::args_os().nth(1).is_some() {
-        return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
-    }
-
-    let database = infra::turso::database::open_database("tasks.db").await?;
-
-    let services = Arc::new(TaskServices::new(database));
-    let router = app::router::router(services);
-
-    let address = "127.0.0.1:3000";
-    let listener = tokio::net::TcpListener::bind(address)
-        .await
-        .map_err(|error| {
-            format!("não foi possível abrir a porta do servidor em {address}: {error}")
-        })?;
-
-    println!("API disponível em http://{address}");
-
-    axum::serve(listener, router)
-        .await
-        .map_err(|error| format!("falha durante a execução do servidor: {error}"))?;
-
-    Ok(())
-}
-```
-
-## Verificar antes de avançar
+O `#[cfg(test)]` carrega os testes do router só quando eles forem compilados.
 
 ```bash
-cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **24 testes passando**. Uma execução com zero testes não comprova esta etapa. Confira as declarações de módulos e os blocos `#[cfg(test)]`.
+O resumo deve mostrar **24 testes aprovados**. Para experimentar a rota em um servidor local, você pode iniciar a API com `cargo run`. Essa execução cria `tasks.db` na pasta do projeto.
+
+## 5. Confira sua árvore de arquivos
+
+Sua árvore de arquivos deve ficar assim.
+
+```text
+learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── app/
+    │   │   ├── mod.rs
+    │   │   ├── router.rs
+    │   │   └── tests/
+    │   │       ├── create_task.rs
+    │   │       ├── mod.rs
+    │   │       └── support.rs
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── mod.rs
+    │   │       │       └── test_repository.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── http/
+    │   │       │   │   ├── create_task.rs
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   ├── routes.rs
+    │   │       │   │   └── task_response.rs
+    │   │       │   ├── mod.rs
+    │   │       │   ├── services.rs
+    │   │       │   └── turso/
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   └── support.rs
+    │   │       │       └── turso_task_repository.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+```
+
+Se você já iniciou o servidor, a pasta `api_01` também pode conter `tasks.db` e arquivos auxiliares do banco.
 
 Próxima aula: [Consultar tarefas com GET /tasks](07-list.md).

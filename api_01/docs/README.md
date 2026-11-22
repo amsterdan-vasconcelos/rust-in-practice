@@ -16,7 +16,7 @@ Leia em ordem. Cada capítulo informa objetivo, pré-requisito, instalação nec
 
 | Aula | Conteúdo | Testes ao terminar | Dependências introduzidas |
 | --- | --- | --- | --- |
-| 00 | [Criar o projeto e entender o Cargo](lessons/00-project.md) | 0 | nenhuma |
+| 00 | [Criar o primeiro projeto Rust](lessons/00-project.md) | 0 | nenhuma |
 | 01 | [Entidade Task, strings e validações](lessons/01-domain.md) | 9 | nenhuma |
 | 02 | [O contrato de persistência](lessons/02-repository-contract.md) | 9 | nenhuma |
 | 03 | [Criar tarefas antes de escolher o banco](lessons/03-create-usecase.md) | 13 | uuid, tokio (dev) |

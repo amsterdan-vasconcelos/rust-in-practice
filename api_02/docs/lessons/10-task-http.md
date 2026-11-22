@@ -1,0 +1,1101 @@
+# 10 — HTTP de tarefas, cascata e paginação ponta a ponta
+
+[Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
+
+## Objetivos
+
+- Integrar comandos tipados aos extratores
+- Testar fluxo HTTP das duas features
+- Conferir limites, ordenação e exclusão em cascata
+
+## Construção e decisões
+
+AppState agora expõe lists e tasks com Arc. O router compõe list_routes::router() e task_routes::router(), preservando aliases para evitar conflitos entre funções homônimas. Os requests usam strings que viram tipos validados por IntoCommand; DTOs de resposta convertem os tipos novamente para o contrato JSON. O PUT substitui nome e descrição, preservando id e list_id. Omitir description remove o valor anterior. O teste de cascata fica em lists/deletes, e os testes de paginação compartilhada ficam em app/tests/pagination. A partir deste checkpoint, fontes e Cargo.toml correspondem exatamente à API 02 documentada.
+
+## Comandos
+
+Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+
+Nenhuma dependência nova nesta aula.
+
+## Arquivos completos
+
+Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+
+### `src/app/router.rs`
+
+<!-- file: src/app/router.rs -->
+```rust
+use axum::Router;
+
+use crate::{
+    app_state::AppState,
+    features::{
+        list::infra::http::routes as list_routes, task::infra::http::routes as task_routes,
+    },
+    infra::http::error::ApiError,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .merge(list_routes::router())
+        .merge(task_routes::router())
+        .route(
+            "/health",
+            axum::routing::get(|| async { "API funcionando" }),
+        )
+        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .with_state(state)
+}
+```
+
+### `src/app/tests/lists/deletes.rs`
+
+<!-- file: src/app/tests/lists/deletes.rs -->
+```rust
+use crate::app::tests::support::{
+    create_list_id, create_task, default_page, json_body, request, test_app,
+};
+use axum::{body::to_bytes, http::StatusCode};
+#[tokio::test]
+async fn deletes_list_and_returns_not_found_afterwards() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(
+        to_bytes(response.into_body(), 1024)
+            .await
+            .expect("o corpo da resposta de exclusão deveria ser legível")
+            .is_empty()
+    );
+    assert_eq!(
+        request(&app, "GET", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, "DELETE", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn deleting_list_removes_tasks_and_preserves_other_lists() {
+    let app = test_app().await;
+    let first = create_list_id(&app).await;
+    let second = create_list_id(&app).await;
+    let removed_task = create_task(&app, &first, "Estudar", None).await;
+    let preserved_task = create_task(&app, &second, "Estudar", None).await;
+    let response = request(&app, "DELETE", &format!("/lists/{first}"), "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+
+    assert_eq!(
+        request(&app, "GET", &format!("/lists/{first}"), "")
+            .await
+            .status(),
+        StatusCode::NOT_FOUND
+    );
+    let id = removed_task["id"]
+        .as_str()
+        .expect("a tarefa deveria ter um ID textual");
+    assert_eq!(
+        request(&app, "DELETE", &format!("/tasks/{id}"), "")
+            .await
+            .status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, "GET", &format!("/lists/{second}"), "")
+            .await
+            .status(),
+        StatusCode::OK
+    );
+
+    let response = request(&app, "GET", &format!("/lists/{second}/tasks"), "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        json_body(response).await,
+        default_page(serde_json::json!([preserved_task]))
+    );
+}
+```
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod errors;
+mod lists;
+mod pagination;
+mod support;
+mod tasks;
+```
+
+### `src/app/tests/pagination/mod.rs`
+
+<!-- file: src/app/tests/pagination/mod.rs -->
+```rust
+mod pages;
+mod support;
+mod validation;
+```
+
+### `src/app/tests/pagination/pages.rs`
+
+<!-- file: src/app/tests/pagination/pages.rs -->
+```rust
+use super::support::{item_ids, seeded_collections};
+use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn paginates_both_collections_in_name_and_id_order() {
+    let (app, ids) = seeded_collections(5).await;
+    for path in ["/lists".to_string(), format!("/lists/{}/tasks", ids[0])] {
+        for (offset, limit, expected, has_more) in [
+            (0, 2, &ids[0..2], true),
+            (2, 2, &ids[2..4], true),
+            (4, 2, &ids[4..5], false),
+            (3, 2, &ids[3..5], false),
+            (5, 2, &ids[5..], false),
+            (u32::MAX, 2, &ids[5..], false),
+        ] {
+            let uri = format!("{path}?limit={limit}&offset={offset}");
+            let response = request(&app, "GET", &uri, "").await;
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            let page = json_body(response).await;
+            assert_eq!(item_ids(&page), expected, "{uri}");
+            assert_eq!(
+                page["pagination"],
+                json!({"limit": limit, "offset": offset, "has_more": has_more})
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn defaults_and_maximum_limit_bound_responses() {
+    let (app, ids) = seeded_collections(105).await;
+    for path in ["/lists".to_string(), format!("/lists/{}/tasks", ids[0])] {
+        for (query, limit, offset, has_more) in [
+            ("", 50, 0, true),
+            ("?offset=5", 50, 5, true),
+            ("?limit=100", 100, 0, true),
+            ("?limit=100&offset=5", 100, 5, false),
+            ("?limit=1", 1, 0, true),
+        ] {
+            let uri = format!("{path}{query}");
+            let response = request(&app, "GET", &uri, "").await;
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            let page = json_body(response).await;
+            assert_eq!(item_ids(&page), ids[offset..offset + limit]);
+            assert_eq!(
+                page["pagination"],
+                json!({"limit": limit, "offset": offset, "has_more": has_more})
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn empty_pages_are_distinguished_from_missing_lists() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}/tasks?limit=2&offset=100");
+    let response = request(&app, "GET", &path, "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        json_body(response).await,
+        json!({"items": [], "pagination": {"limit": 2, "offset": 100, "has_more": false}})
+    );
+
+    assert_eq!(
+        request(&app, "DELETE", &format!("/lists/{id}"), "")
+            .await
+            .status(),
+        StatusCode::NO_CONTENT
+    );
+    let response = request(&app, "GET", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(json_body(response).await["code"], "not_found");
+}
+```
+
+### `src/app/tests/pagination/support.rs`
+
+<!-- file: src/app/tests/pagination/support.rs -->
+```rust
+use crate::{
+    app::router::router,
+    app_state::AppState,
+    features::{
+        list::{
+            app::interfaces::list_repository::ListRepository,
+            domain::{list::List, list_id::ListId, list_name::ListName},
+            infra::turso::turso_list_repository::TursoListRepository,
+        },
+        task::{
+            app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
+            domain::{task::Task, task_id::TaskId, task_name::TaskName},
+            infra::turso::turso_task_repository::TursoTaskRepository,
+        },
+    },
+    infra::turso::database::connection::open_database,
+};
+
+use axum::Router;
+use serde_json::Value;
+
+pub(super) async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
+    assert!(
+        count >= 2,
+        "a fixture de paginação precisa de pelo menos duas listas"
+    );
+    let database = open_database(":memory:")
+        .await
+        .expect("o banco deveria abrir");
+    let lists = TursoListRepository::new(database.clone());
+    let tasks = TursoTaskRepository::new(database.clone());
+    let ids: Vec<_> = (0..count)
+        .map(|i| format!("00000000-0000-4000-8000-{i:012x}"))
+        .collect();
+    for i in (0..count).rev() {
+        lists
+            .save(&List {
+                id: ids[i].parse::<ListId>().expect("o ID deveria ser válido"),
+                name: ListName::try_from(format!("Item {:03}", i / 2))
+                    .expect("o nome deveria ser válido"),
+            })
+            .await
+            .expect("a lista deveria ser salva");
+    }
+    for i in (0..count).rev() {
+        let outcome = tasks
+            .save(&Task {
+                id: ids[i].parse::<TaskId>().expect("o ID deveria ser válido"),
+                list_id: ids[0].parse().expect("o ID da lista deveria ser válido"),
+                name: TaskName::try_from(format!("Item {:03}", i / 2))
+                    .expect("o nome deveria ser válido"),
+                description: None,
+            })
+            .await
+            .expect("a tarefa deveria ser salva");
+        assert_eq!(outcome, SaveTaskOutcome::Created);
+    }
+    let outcome = tasks
+        .save(&Task {
+            id: TaskId::new(),
+            list_id: ids[1].parse().expect("o ID deveria ser válido"),
+            name: TaskName::try_from("AAA de outra lista".to_string())
+                .expect("o nome deveria ser válido"),
+            description: None,
+        })
+        .await
+        .expect("a tarefa de outra lista deveria ser salva");
+    assert_eq!(outcome, SaveTaskOutcome::Created);
+    (router(AppState::new(database)), ids)
+}
+
+pub(super) fn item_ids(page: &Value) -> Vec<String> {
+    page["items"]
+        .as_array()
+        .expect("items deveria ser um array")
+        .iter()
+        .map(|item| {
+            item["id"]
+                .as_str()
+                .expect("o ID deveria ser texto")
+                .to_string()
+        })
+        .collect()
+}
+```
+
+### `src/app/tests/pagination/validation.rs`
+
+<!-- file: src/app/tests/pagination/validation.rs -->
+```rust
+use crate::app::tests::support::{json_body, request, test_app};
+use axum::http::StatusCode;
+
+#[tokio::test]
+async fn rejects_invalid_queries_with_json_errors_before_handlers() {
+    let app = test_app().await;
+    let missing = uuid::Uuid::new_v4();
+    for path in ["/lists".to_string(), format!("/lists/{missing}/tasks")] {
+        for query in [
+            "limit=0",
+            "limit=101",
+            "limit=-1",
+            "limit=abc",
+            "limit=4294967296",
+            "offset=-1",
+            "offset=4294967296",
+            "offset=abc",
+            "offset=1.5",
+            "limit=",
+            "offset=",
+            "limit=1&limit=2",
+            "offset=1&offset=2",
+            "skip=1",
+        ] {
+            let uri = format!("{path}?{query}");
+            let response = request(&app, "GET", &uri, "").await;
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{uri}");
+            assert_eq!(json_body(response).await["code"], "invalid_request");
+        }
+    }
+}
+```
+
+### `src/app/tests/support.rs`
+
+<!-- file: src/app/tests/support.rs -->
+```rust
+use crate::{
+    app::router::router, app_state::AppState, infra::turso::database::connection::open_database,
+};
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, Response, StatusCode},
+};
+use serde_json::{Value, json};
+use toasty::Connection;
+use tower::ServiceExt;
+pub(super) async fn test_app() -> Router {
+    test_app_with_connection().await.0
+}
+
+pub(super) async fn test_app_with_connection() -> (Router, Connection) {
+    let database = open_database(":memory:")
+        .await
+        .expect("o banco deveria abrir");
+    let connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    (router(AppState::new(database)), connection)
+}
+
+pub(super) async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .expect("a requisição deveria ser válida"),
+        )
+        .await
+        .expect("o router deveria responder")
+}
+
+pub(super) async fn json_body(response: Response<Body>) -> Value {
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .expect("a resposta JSON deveria informar Content-Type");
+    assert_eq!(content_type, "application/json");
+    let bytes = to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("o corpo deveria ser legível");
+    serde_json::from_slice(&bytes).expect("a resposta deveria conter JSON")
+}
+
+pub(super) fn default_page(items: Value) -> Value {
+    json!({"items":items,"pagination":{"limit":50,"offset":0,"has_more":false}})
+}
+
+pub(super) async fn create_list(app: &Router, name: &str) -> Value {
+    let body = json!({"name": name});
+    let response = request(app, "POST", "/lists", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+
+pub(super) async fn create_list_id(app: &Router) -> String {
+    create_list(app, "Escola").await["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual")
+        .to_owned()
+}
+
+pub(super) async fn create_task(
+    app: &Router,
+    list_id: &str,
+    name: &str,
+    description: Option<&str>,
+) -> Value {
+    let body = json!({"list_id": list_id, "name": name, "description": description});
+    let response = request(app, "POST", "/tasks", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+```
+
+### `src/app/tests/tasks/creation.rs`
+
+<!-- file: src/app/tests/tasks/creation.rs -->
+```rust
+use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+async fn check_task_creation(description: Option<&str>) {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let mut body = json!({"list_id": list_id, "name": "  Estudar Rust  "});
+    if let Some(description) = description {
+        body["description"] = json!(description);
+    }
+    let response = request(&app, "POST", "/tasks", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let created = json_body(response).await;
+    assert_eq!(created["list_id"], list_id);
+    assert_eq!(created["name"], "Estudar Rust");
+    assert_eq!(created.get("description"), Some(&json!(description)));
+    created["id"]
+        .as_str()
+        .expect("a tarefa deveria ter um ID textual")
+        .parse::<uuid::Uuid>()
+        .expect("o ID da tarefa deveria ser um UUID válido");
+}
+
+#[tokio::test]
+async fn creates_task_with_description() {
+    check_task_creation(Some("Ler sobre ownership")).await;
+}
+
+#[tokio::test]
+async fn creates_task_without_description() {
+    check_task_creation(None).await;
+}
+
+#[tokio::test]
+async fn rejects_missing_list() {
+    let app = test_app().await;
+    let body = json!({"list_id": uuid::Uuid::new_v4().to_string(), "name": "Estudar"});
+    let response = request(&app, "POST", "/tasks", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(json_body(response).await["code"], "not_found");
+}
+
+#[tokio::test]
+async fn rejects_deleted_list() {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let response = request(&app, "DELETE", &format!("/lists/{list_id}"), "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+
+    let body = json!({"list_id": list_id, "name": "Estudar"});
+    let response = request(&app, "POST", "/tasks", &body.to_string()).await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    let error = json_body(response).await;
+    assert_eq!(error["code"], "not_found");
+    assert_eq!(error["message"], "lista não encontrada");
+}
+
+#[tokio::test]
+async fn rejects_invalid_list_id() {
+    let app = test_app().await;
+    let response = request(
+        &app,
+        "POST",
+        "/tasks",
+        r#"{"list_id":"invalid","name":"Estudar"}"#,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(json_body(response).await["code"], "invalid_request");
+}
+
+#[tokio::test]
+async fn rejects_empty_name() {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let body = json!({"list_id": list_id, "name": "   "});
+    let response = request(&app, "POST", "/tasks", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(json_body(response).await["code"], "invalid_request");
+}
+```
+
+### `src/app/tests/tasks/deletes.rs`
+
+<!-- file: src/app/tests/tasks/deletes.rs -->
+```rust
+use crate::app::tests::support::{
+    create_list_id, create_task, default_page, json_body, request, test_app,
+};
+use axum::{body::to_bytes, http::StatusCode};
+use serde_json::json;
+
+#[tokio::test]
+async fn deletes_only_requested_task_and_keeps_list() {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let first = create_task(&app, &list_id, "Primeira tarefa", None).await;
+    let second = create_task(&app, &list_id, "Segunda tarefa", None).await;
+    let id = first["id"].as_str().expect("a tarefa deveria ter um ID");
+    let path = format!("/tasks/{id}");
+
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    let body = to_bytes(response.into_body(), 1024)
+        .await
+        .expect("o corpo deveria ser legível");
+    assert!(body.is_empty());
+
+    let response = request(&app, "GET", &format!("/lists/{list_id}/tasks"), "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([second])));
+    assert_eq!(
+        request(&app, "GET", &format!("/lists/{list_id}"), "")
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        request(&app, "DELETE", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn returns_not_found_for_missing_task() {
+    let app = test_app().await;
+    let path = format!("/tasks/{}", uuid::Uuid::new_v4());
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(json_body(response).await["code"], "not_found");
+}
+
+#[tokio::test]
+async fn rejects_invalid_id() {
+    let app = test_app().await;
+    let response = request(&app, "DELETE", "/tasks/invalid", "").await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(json_body(response).await["code"], "invalid_request");
+}
+```
+
+### `src/app/tests/tasks/listing.rs`
+
+<!-- file: src/app/tests/tasks/listing.rs -->
+```rust
+use crate::app::tests::support::{
+    create_list_id, create_task, default_page, json_body, request, test_app,
+};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn returns_tasks_only_from_requested_list() {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let other_id = create_list_id(&app).await;
+    let task = create_task(&app, &list_id, "Estudar Rust", None).await;
+    create_task(&app, &other_id, "Outra tarefa", None).await;
+
+    let path = format!("/lists/{list_id}/tasks");
+    let response = request(&app, "GET", &path, "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([task])));
+}
+
+#[tokio::test]
+async fn returns_empty_for_existing_list_without_tasks() {
+    let app = test_app().await;
+    let list_id = create_list_id(&app).await;
+    let path = format!("/lists/{list_id}/tasks");
+    let response = request(&app, "GET", &path, "").await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([])));
+}
+
+#[tokio::test]
+async fn returns_not_found_for_missing_list() {
+    let app = test_app().await;
+    let path = format!("/lists/{}/tasks", uuid::Uuid::new_v4());
+    let response = request(&app, "GET", &path, "").await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(json_body(response).await["code"], "not_found");
+}
+
+#[tokio::test]
+async fn rejects_invalid_list_id() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/lists/invalid/tasks", "").await;
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(json_body(response).await["code"], "invalid_request");
+}
+```
+
+### `src/app/tests/tasks/mod.rs`
+
+<!-- file: src/app/tests/tasks/mod.rs -->
+```rust
+mod creation;
+mod deletes;
+mod listing;
+mod updates;
+```
+
+### `src/app/tests/tasks/updates.rs`
+
+<!-- file: src/app/tests/tasks/updates.rs -->
+```rust
+use crate::app::tests::support::{
+    create_list_id, create_task, default_page, json_body, request, test_app,
+};
+use axum::{Router, http::StatusCode};
+use serde_json::{Value, json};
+
+async fn original_task(app: &Router) -> Value {
+    let list_id = create_list_id(app).await;
+    create_task(app, &list_id, "Estudar", Some("Descrição anterior")).await
+}
+
+async fn check_update(body: Value, expected_description: Value) {
+    let app = test_app().await;
+    let original = original_task(&app).await;
+    let id = original["id"].as_str().expect("a tarefa deveria ter um ID");
+    let response = request(&app, "PUT", &format!("/tasks/{id}"), &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let updated = json_body(response).await;
+    assert_eq!(updated["id"], original["id"]);
+    assert_eq!(updated["list_id"], original["list_id"]);
+    assert_eq!(updated["name"], "Revisar Rust");
+    assert_eq!(updated.get("description"), Some(&expected_description));
+
+    let list_id = original["list_id"]
+        .as_str()
+        .expect("a tarefa deveria pertencer a uma lista");
+    let response = request(&app, "GET", &format!("/lists/{list_id}/tasks"), "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([updated])));
+}
+
+#[tokio::test]
+async fn updates_name_and_description() {
+    check_update(
+        json!({"name":" Revisar Rust ", "description":"Texto novo"}),
+        json!("Texto novo"),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn null_removes_description() {
+    check_update(
+        json!({"name":"Revisar Rust", "description":null}),
+        Value::Null,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn omitted_description_removes_previous_value() {
+    check_update(json!({"name":"Revisar Rust"}), Value::Null).await;
+}
+
+#[tokio::test]
+async fn returns_not_found_for_missing_task() {
+    let app = test_app().await;
+    let path = format!("/tasks/{}", uuid::Uuid::new_v4());
+    let response = request(&app, "PUT", &path, r#"{"name":"Revisar"}"#).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(json_body(response).await["code"], "not_found");
+}
+
+#[tokio::test]
+async fn rejects_invalid_task_id() {
+    let app = test_app().await;
+    let response = request(&app, "PUT", "/tasks/invalid", r#"{"name":"Revisar"}"#).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(json_body(response).await["code"], "invalid_request");
+}
+
+#[tokio::test]
+async fn rejects_empty_name_without_changing_task() {
+    let app = test_app().await;
+    let original = original_task(&app).await;
+    let id = original["id"].as_str().expect("a tarefa deveria ter um ID");
+    let response = request(&app, "PUT", &format!("/tasks/{id}"), r#"{"name":"   "}"#).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let list_id = original["list_id"]
+        .as_str()
+        .expect("a tarefa deveria pertencer a uma lista");
+    let response = request(&app, "GET", &format!("/lists/{list_id}/tasks"), "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([original])));
+}
+
+#[tokio::test]
+async fn rejects_misspelled_description_without_changing_task() {
+    let app = test_app().await;
+    let original = original_task(&app).await;
+    let id = original["id"].as_str().expect("a tarefa deveria ter um ID");
+    let response = request(
+        &app,
+        "PUT",
+        &format!("/tasks/{id}"),
+        r#"{"name":"Revisar","descripton":"Novo texto"}"#,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(json_body(response).await["code"], "invalid_json");
+
+    let list_id = original["list_id"]
+        .as_str()
+        .expect("a tarefa deveria pertencer a uma lista");
+    let response = request(&app, "GET", &format!("/lists/{list_id}/tasks"), "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([original])));
+}
+```
+
+### `src/app_state.rs`
+
+<!-- file: src/app_state.rs -->
+```rust
+use crate::features::{list::infra::services::ListServices, task::infra::services::TaskServices};
+use std::sync::Arc;
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub lists: Arc<ListServices>,
+    pub tasks: Arc<TaskServices>,
+}
+
+impl AppState {
+    pub fn new(database: Db) -> Self {
+        Self {
+            lists: Arc::new(ListServices::new(database.clone())),
+            tasks: Arc::new(TaskServices::new(database)),
+        }
+    }
+}
+```
+
+### `src/features/task/infra/http/create_task.rs`
+
+<!-- file: src/features/task/infra/http/create_task.rs -->
+```rust
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Deserialize;
+
+use super::task_response::TaskResponse;
+use crate::{
+    app_state::AppState,
+    features::{
+        list::domain::list_id::ListId,
+        task::{
+            app::usecases::create_task::CreateTaskCommand,
+            domain::{task_description::TaskDescription, task_name::TaskName},
+        },
+    },
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    },
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateTaskRequest {
+    list_id: String,
+    name: String,
+    description: Option<String>,
+}
+
+impl IntoCommand for CreateTaskRequest {
+    type Command = CreateTaskCommand;
+
+    fn into_command(self) -> Result<Self::Command, ApiError> {
+        let Ok(list_id) = self.list_id.parse::<ListId>() else {
+            return Err(ApiError::BadRequest("ID da lista inválido".to_string()));
+        };
+
+        Ok(CreateTaskCommand {
+            list_id,
+            name: TaskName::try_from(self.name)?,
+            description: self
+                .description
+                .map(TaskDescription::try_from)
+                .transpose()?,
+        })
+    }
+}
+
+pub async fn create_task(
+    State(state): State<AppState>,
+    ApiJson(command): ApiJson<CreateTaskRequest>,
+) -> Result<(StatusCode, Json<TaskResponse>), ApiError> {
+    let task = state.tasks.create.execute(command).await?;
+    Ok((StatusCode::CREATED, Json(task.into())))
+}
+```
+
+### `src/features/task/infra/http/delete_task.rs`
+
+<!-- file: src/features/task/infra/http/delete_task.rs -->
+```rust
+use axum::{extract::State, http::StatusCode};
+
+use crate::{
+    app_state::AppState,
+    features::task::{
+        app::interfaces::task_repository::DeleteTaskOutcome, domain::task_id::TaskId,
+    },
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+pub async fn delete_task(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<TaskId>,
+) -> Result<StatusCode, ApiError> {
+    let outcome = state.tasks.delete.execute(id).await?;
+
+    match outcome {
+        DeleteTaskOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteTaskOutcome::NotFound => Err(ApiError::NotFound("tarefa não encontrada".to_string())),
+    }
+}
+```
+
+### `src/features/task/infra/http/error.rs`
+
+<!-- file: src/features/task/infra/http/error.rs -->
+```rust
+use crate::{
+    features::task::{
+        app::{
+            interfaces::task_repository::TaskRepositoryError,
+            usecases::{create_task::CreateTaskError, list_tasks::ListTasksError},
+        },
+        domain::{task_description::TaskDescriptionError, task_name::TaskNameError},
+    },
+    infra::http::error::ApiError,
+};
+
+impl From<TaskDescriptionError> for ApiError {
+    fn from(error: TaskDescriptionError) -> Self {
+        Self::BadRequest(error.to_string())
+    }
+}
+
+impl From<TaskNameError> for ApiError {
+    fn from(error: TaskNameError) -> Self {
+        Self::BadRequest(error.to_string())
+    }
+}
+
+impl From<TaskRepositoryError> for ApiError {
+    fn from(error: TaskRepositoryError) -> Self {
+        match error {
+            TaskRepositoryError::Busy => Self::ServiceUnavailable,
+            _ => Self::Internal,
+        }
+    }
+}
+
+impl From<CreateTaskError> for ApiError {
+    fn from(error: CreateTaskError) -> Self {
+        match error {
+            CreateTaskError::ListNotFound => Self::NotFound("lista não encontrada".to_string()),
+            CreateTaskError::TaskRepository(error) => error.into(),
+        }
+    }
+}
+
+impl From<ListTasksError> for ApiError {
+    fn from(error: ListTasksError) -> Self {
+        match error {
+            ListTasksError::ListNotFound => Self::NotFound("lista não encontrada".to_string()),
+            ListTasksError::TaskRepository(error) => error.into(),
+        }
+    }
+}
+```
+
+### `src/features/task/infra/http/list_tasks.rs`
+
+<!-- file: src/features/task/infra/http/list_tasks.rs -->
+```rust
+use axum::{Json, extract::State};
+
+use super::task_response::TaskResponse;
+use crate::{
+    app_state::AppState,
+    features::list::domain::list_id::ListId,
+    infra::http::{
+        error::ApiError,
+        pagination::{ApiPagination, PageResponse},
+        path::ApiPath,
+    },
+};
+
+pub async fn list_tasks(
+    State(state): State<AppState>,
+    ApiPath(list_id): ApiPath<ListId>,
+    ApiPagination(pagination): ApiPagination,
+) -> Result<Json<PageResponse<TaskResponse>>, ApiError> {
+    let page = state.tasks.list.execute(list_id, pagination).await?;
+
+    Ok(Json(PageResponse::from_page(page)))
+}
+```
+
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
+```rust
+pub mod create_task;
+pub mod delete_task;
+mod error;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
+```
+
+### `src/features/task/infra/http/routes.rs`
+
+<!-- file: src/features/task/infra/http/routes.rs -->
+```rust
+use super::{create_task, delete_task, list_tasks, update_task};
+use crate::app_state::AppState;
+use axum::{
+    Router,
+    routing::{get, post, put},
+};
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/tasks", post(create_task::create_task))
+        .route(
+            "/tasks/{id}",
+            put(update_task::update_task).delete(delete_task::delete_task),
+        )
+        .route("/lists/{id}/tasks", get(list_tasks::list_tasks))
+}
+```
+
+### `src/features/task/infra/http/task_response.rs`
+
+<!-- file: src/features/task/infra/http/task_response.rs -->
+```rust
+use crate::features::task::domain::task::Task;
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct TaskResponse {
+    id: String,
+    list_id: String,
+    name: String,
+    description: Option<String>,
+}
+
+impl From<Task> for TaskResponse {
+    fn from(task: Task) -> Self {
+        Self {
+            id: task.id.to_string(),
+            list_id: task.list_id.to_string(),
+            name: task.name.into_inner(),
+            description: task.description.map(|description| description.into_inner()),
+        }
+    }
+}
+```
+
+### `src/features/task/infra/http/update_task.rs`
+
+<!-- file: src/features/task/infra/http/update_task.rs -->
+```rust
+use axum::{Json, extract::State};
+use serde::Deserialize;
+
+use super::task_response::TaskResponse;
+use crate::{
+    app_state::AppState,
+    features::task::{
+        app::usecases::update_task::UpdateTaskCommand,
+        domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+    },
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+        path::ApiPath,
+    },
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateTaskRequest {
+    name: String,
+    /// Ausente ou null remove a descrição existente.
+    description: Option<String>,
+}
+
+impl IntoCommand for UpdateTaskRequest {
+    type Command = UpdateTaskCommand;
+
+    fn into_command(self) -> Result<Self::Command, ApiError> {
+        Ok(UpdateTaskCommand {
+            name: TaskName::try_from(self.name)?,
+            description: self
+                .description
+                .map(TaskDescription::try_from)
+                .transpose()?,
+        })
+    }
+}
+
+pub async fn update_task(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<TaskId>,
+    ApiJson(command): ApiJson<UpdateTaskRequest>,
+) -> Result<Json<TaskResponse>, ApiError> {
+    let task = state
+        .tasks
+        .update
+        .execute(id, command)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("tarefa não encontrada".to_string()))?;
+
+    Ok(Json(task.into()))
+}
+```
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod http;
+pub mod services;
+pub mod turso;
+```
+
+## Verificação antes de avançar
+
+```bash
+cargo fmt --check
+cargo test
+```
+
+Resultado esperado: **128 testes aprovados**.
+
+## Exercício de compreensão
+
+Explique por que GET /tasks não existe nesta API e como uma tarefa é consultada por lista.

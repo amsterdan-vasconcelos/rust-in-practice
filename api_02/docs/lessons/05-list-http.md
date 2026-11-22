@@ -1,0 +1,1188 @@
+# 05 — HTTP de listas e adaptadores compartilhados
+
+[Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
+
+## Objetivos
+
+- Separar DTO, comando e entidade
+- Compor rotas e compartilhar estado com Arc
+- Padronizar extração, erros e respostas paginadas
+
+## Construção e decisões
+
+Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adapters e o envelope ApiError são introduzidos nesta API, pois a API 01 já mostrou a experiência nativa. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. Não publique os exemplos de tarefas antes da aula 10.
+
+## Comandos
+
+Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+
+```bash
+cargo rm --dev tokio
+cargo add tokio@1 --features macros,rt-multi-thread,net
+cargo add axum@0.8.9
+cargo add serde@1 --features derive
+cargo add tower@0.5 --dev --features util
+cargo add serde_json@1 --dev
+```
+
+As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
+
+## Arquivos completos
+
+Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+
+### `Cargo.toml`
+
+<!-- file: Cargo.toml -->
+```toml
+[package]
+name = "todo-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.9"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
+turso = "0.8.3"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+serde_json = "1"
+tower = { version = "0.5", features = ["util"] }
+```
+
+### `src/app/mod.rs`
+
+<!-- file: src/app/mod.rs -->
+```rust
+pub mod router;
+
+#[cfg(test)]
+mod tests;
+```
+
+### `src/app/router.rs`
+
+<!-- file: src/app/router.rs -->
+```rust
+use axum::Router;
+
+use crate::{
+    app_state::AppState, features::list::infra::http::routes as list_routes,
+    infra::http::error::ApiError,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .merge(list_routes::router())
+        .route(
+            "/health",
+            axum::routing::get(|| async { "API funcionando" }),
+        )
+        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .with_state(state)
+}
+```
+
+### `src/app/tests/errors.rs`
+
+<!-- file: src/app/tests/errors.rs -->
+```rust
+use axum::http::StatusCode;
+
+use crate::app::tests::support::{json_body, request, test_app};
+
+#[tokio::test]
+async fn unknown_route_returns_json_not_found() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/missing", "").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        json_body(response).await,
+        serde_json::json!({"code": "not_found", "message": "rota não encontrada"})
+    );
+}
+
+#[tokio::test]
+async fn unsupported_method_returns_json_error_and_allowed_methods() {
+    let app = test_app().await;
+    let response = request(&app, "PATCH", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    let allow = response
+        .headers()
+        .get("allow")
+        .expect("Allow deveria informar os métodos disponíveis")
+        .to_str()
+        .expect("Allow deveria conter texto");
+    for method in ["GET", "POST"] {
+        assert!(
+            allow.split(',').any(|value| value.trim() == method),
+            "Allow não contém {method}: {allow}"
+        );
+    }
+    assert_eq!(
+        json_body(response).await,
+        serde_json::json!({"code": "method_not_allowed", "message": "método não permitido"})
+    );
+}
+```
+
+### `src/app/tests/lists/creation.rs`
+
+<!-- file: src/app/tests/lists/creation.rs -->
+```rust
+use toasty::sql;
+
+use axum::http::StatusCode;
+use serde_json::json;
+
+use crate::app::tests::support::{default_page, json_body, request, test_app_with_connection};
+
+#[tokio::test]
+async fn creates_and_persists_list_with_trimmed_name_and_uuid() {
+    let (app, mut connection) = test_app_with_connection().await;
+    let response = request(&app, "POST", "/lists", r#"{"name":"  Compras  "}"#).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let created = json_body(response).await;
+    let id = created["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual");
+    uuid::Uuid::parse_str(id).expect("o ID retornado deveria ser um UUID válido");
+    assert_eq!(created["name"], "Compras");
+
+    let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+        .bind(id)
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    let row = rows
+        .first()
+        .expect("a lista criada deveria existir")
+        .as_record_unwrap();
+    assert_eq!(
+        row[0].as_str().expect("o nome deveria ser texto"),
+        "Compras"
+    );
+    assert_eq!(rows.len(), 1);
+}
+
+#[tokio::test]
+async fn invalid_requests_return_json_errors_without_creating_lists() {
+    let (app, mut connection) = test_app_with_connection().await;
+    for (body, expected_status, expected_code) in [
+        (
+            r#"{"name":"   "}"#,
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+        ),
+        (r#"{"name":"#, StatusCode::BAD_REQUEST, "invalid_json"),
+        (r#"{}"#, StatusCode::UNPROCESSABLE_ENTITY, "invalid_json"),
+        (
+            r#"{"name":123}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_json",
+        ),
+        (
+            r#"{"name":"Compras","extra":true}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_json",
+        ),
+    ] {
+        let response = request(&app, "POST", "/lists", body).await;
+        assert_eq!(response.status(), expected_status, "{body}");
+        let error = json_body(response).await;
+        assert_eq!(error["code"], expected_code, "{body}");
+        assert!(error["message"].is_string(), "{body}");
+    }
+
+    let rows = sql::query("SELECT COUNT(*) FROM lists")
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
+
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([])));
+}
+```
+
+### `src/app/tests/lists/deletes.rs`
+
+<!-- file: src/app/tests/lists/deletes.rs -->
+```rust
+use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use axum::{body::to_bytes, http::StatusCode};
+#[tokio::test]
+async fn deletes_list_and_returns_not_found_afterwards() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(
+        to_bytes(response.into_body(), 1024)
+            .await
+            .expect("o corpo da resposta de exclusão deveria ser legível")
+            .is_empty()
+    );
+    assert_eq!(
+        request(&app, "GET", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, "DELETE", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+}
+```
+
+### `src/app/tests/lists/listing.rs`
+
+<!-- file: src/app/tests/lists/listing.rs -->
+```rust
+use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn returns_empty_when_no_lists_exist() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([])));
+}
+
+#[tokio::test]
+async fn returns_created_list_by_id() {
+    let app = test_app().await;
+    let created = create_list(&app, "Compras").await;
+    let id = created["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual");
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "GET", &path, "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, created);
+}
+
+#[tokio::test]
+async fn rejects_invalid_list_id() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/lists/invalid", "").await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let error = json_body(response).await;
+    assert_eq!(error["code"], "invalid_request");
+    assert!(error["message"].is_string());
+}
+```
+
+### `src/app/tests/lists/mod.rs`
+
+<!-- file: src/app/tests/lists/mod.rs -->
+```rust
+mod creation;
+mod deletes;
+mod listing;
+mod updates;
+```
+
+### `src/app/tests/lists/updates.rs`
+
+<!-- file: src/app/tests/lists/updates.rs -->
+```rust
+use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn updates_list_and_exposes_updated_name_in_listing() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "PUT", &path, r#"{"name":"Escola"}"#).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let updated = json_body(response).await;
+    assert_eq!(updated, json!({"id": id, "name": "Escola"}));
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([updated])));
+}
+```
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod errors;
+mod lists;
+mod support;
+```
+
+### `src/app/tests/support.rs`
+
+<!-- file: src/app/tests/support.rs -->
+```rust
+use crate::{
+    app::router::router, app_state::AppState, infra::turso::database::connection::open_database,
+};
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, Response, StatusCode},
+};
+use serde_json::{Value, json};
+use toasty::Connection;
+use tower::ServiceExt;
+pub(super) async fn test_app() -> Router {
+    test_app_with_connection().await.0
+}
+
+pub(super) async fn test_app_with_connection() -> (Router, Connection) {
+    let database = open_database(":memory:")
+        .await
+        .expect("o banco deveria abrir");
+    let connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    (router(AppState::new(database)), connection)
+}
+
+pub(super) async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .expect("a requisição deveria ser válida"),
+        )
+        .await
+        .expect("o router deveria responder")
+}
+
+pub(super) async fn json_body(response: Response<Body>) -> Value {
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .expect("a resposta JSON deveria informar Content-Type");
+    assert_eq!(content_type, "application/json");
+    let bytes = to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("o corpo deveria ser legível");
+    serde_json::from_slice(&bytes).expect("a resposta deveria conter JSON")
+}
+
+pub(super) fn default_page(items: Value) -> Value {
+    json!({"items":items,"pagination":{"limit":50,"offset":0,"has_more":false}})
+}
+
+pub(super) async fn create_list(app: &Router, name: &str) -> Value {
+    let body = json!({"name": name});
+    let response = request(app, "POST", "/lists", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+
+pub(super) async fn create_list_id(app: &Router) -> String {
+    create_list(app, "Escola").await["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual")
+        .to_owned()
+}
+```
+
+### `src/app_state.rs`
+
+<!-- file: src/app_state.rs -->
+```rust
+use crate::features::list::infra::services::ListServices;
+use std::sync::Arc;
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub lists: Arc<ListServices>,
+}
+
+impl AppState {
+    pub fn new(database: Db) -> Self {
+        Self {
+            lists: Arc::new(ListServices::new(database)),
+        }
+    }
+}
+```
+
+### `src/features/list/infra/http/create_list.rs`
+
+<!-- file: src/features/list/infra/http/create_list.rs -->
+```rust
+use super::list_response::ListResponse;
+use crate::{
+    app_state::AppState,
+    features::list::domain::list_name::ListName,
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    },
+};
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateListRequest {
+    name: String,
+}
+
+impl IntoCommand for CreateListRequest {
+    type Command = ListName;
+
+    fn into_command(self) -> Result<ListName, ApiError> {
+        Ok(ListName::try_from(self.name)?)
+    }
+}
+
+pub async fn create_list(
+    State(state): State<AppState>,
+    ApiJson(name): ApiJson<CreateListRequest>,
+) -> Result<(StatusCode, Json<ListResponse>), ApiError> {
+    let list = state.lists.create.execute(name).await?;
+
+    Ok((StatusCode::CREATED, Json(list.into())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{body::Body, extract::FromRequest, http::Request};
+
+    #[tokio::test]
+    async fn validates_list_name_during_extraction() {
+        let request = Request::builder()
+            .header("content-type", "application/json")
+            .body(Body::from(r#"{"name":"   "}"#))
+            .expect("a requisição de teste deveria ser construída");
+
+        let result = ApiJson::<CreateListRequest>::from_request(request, &()).await;
+        assert!(matches!(result, Err(ApiError::BadRequest(_))));
+    }
+}
+```
+
+### `src/features/list/infra/http/delete_list.rs`
+
+<!-- file: src/features/list/infra/http/delete_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::{
+        app::interfaces::list_repository::DeleteListOutcome, domain::list_id::ListId,
+    },
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+use axum::{extract::State, http::StatusCode};
+
+pub async fn delete_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+) -> Result<StatusCode, ApiError> {
+    let outcome = state.lists.delete.execute(id).await?;
+
+    match outcome {
+        DeleteListOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteListOutcome::NotFound => Err(ApiError::NotFound("lista não encontrada".to_string())),
+    }
+}
+```
+
+### `src/features/list/infra/http/error.rs`
+
+<!-- file: src/features/list/infra/http/error.rs -->
+```rust
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::ListRepositoryError, domain::list_name::ListNameError,
+    },
+    infra::http::error::ApiError,
+};
+
+impl From<ListNameError> for ApiError {
+    fn from(error: ListNameError) -> Self {
+        Self::BadRequest(error.to_string())
+    }
+}
+
+impl From<ListRepositoryError> for ApiError {
+    fn from(error: ListRepositoryError) -> Self {
+        match error {
+            ListRepositoryError::Busy => Self::ServiceUnavailable,
+            _ => Self::Internal,
+        }
+    }
+}
+```
+
+### `src/features/list/infra/http/get_list.rs`
+
+<!-- file: src/features/list/infra/http/get_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::domain::list_id::ListId,
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+use axum::{Json, extract::State};
+
+use super::list_response::ListResponse;
+
+pub async fn get_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+) -> Result<Json<ListResponse>, ApiError> {
+    let list = state
+        .lists
+        .get
+        .execute(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
+
+    Ok(Json(list.into()))
+}
+```
+
+### `src/features/list/infra/http/list_lists.rs`
+
+<!-- file: src/features/list/infra/http/list_lists.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    infra::http::{
+        error::ApiError,
+        pagination::{ApiPagination, PageResponse},
+    },
+};
+
+use axum::{Json, extract::State};
+
+use super::list_response::ListResponse;
+
+pub async fn list_lists(
+    State(state): State<AppState>,
+    ApiPagination(pagination): ApiPagination,
+) -> Result<Json<PageResponse<ListResponse>>, ApiError> {
+    let page = state.lists.list.execute(pagination).await?;
+
+    Ok(Json(PageResponse::from_page(page)))
+}
+```
+
+### `src/features/list/infra/http/list_response.rs`
+
+<!-- file: src/features/list/infra/http/list_response.rs -->
+```rust
+use serde::Serialize;
+
+use crate::features::list::domain::list::List;
+
+#[derive(Serialize)]
+pub struct ListResponse {
+    id: String,
+    name: String,
+}
+
+impl From<List> for ListResponse {
+    fn from(list: List) -> Self {
+        Self {
+            id: list.id.to_string(),
+            name: list.name.into_inner(),
+        }
+    }
+}
+```
+
+### `src/features/list/infra/http/mod.rs`
+
+<!-- file: src/features/list/infra/http/mod.rs -->
+```rust
+pub mod create_list;
+pub mod delete_list;
+mod error;
+pub mod get_list;
+pub mod list_lists;
+pub mod list_response;
+pub mod routes;
+pub mod update_list;
+```
+
+### `src/features/list/infra/http/routes.rs`
+
+<!-- file: src/features/list/infra/http/routes.rs -->
+```rust
+use super::{create_list, delete_list, get_list, list_lists, update_list};
+use crate::app_state::AppState;
+use axum::{
+    Router,
+    routing::{get, post},
+};
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/lists",
+            post(create_list::create_list).get(list_lists::list_lists),
+        )
+        .route(
+            "/lists/{id}",
+            get(get_list::get_list)
+                .put(update_list::update_list)
+                .delete(delete_list::delete_list),
+        )
+}
+```
+
+### `src/features/list/infra/http/update_list.rs`
+
+<!-- file: src/features/list/infra/http/update_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::domain::{list_id::ListId, list_name::ListName},
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+        path::ApiPath,
+    },
+};
+
+use axum::{Json, extract::State};
+use serde::Deserialize;
+
+use super::list_response::ListResponse;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateListRequest {
+    name: String,
+}
+
+impl IntoCommand for UpdateListRequest {
+    type Command = ListName;
+
+    fn into_command(self) -> Result<ListName, ApiError> {
+        Ok(ListName::try_from(self.name)?)
+    }
+}
+
+pub async fn update_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+    ApiJson(name): ApiJson<UpdateListRequest>,
+) -> Result<Json<ListResponse>, ApiError> {
+    let list = state
+        .lists
+        .update
+        .execute(id, name)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
+
+    Ok(Json(list.into()))
+}
+```
+
+### `src/features/list/infra/mod.rs`
+
+<!-- file: src/features/list/infra/mod.rs -->
+```rust
+pub mod http;
+pub mod services;
+pub mod turso;
+```
+
+### `src/infra/http/error.rs`
+
+<!-- file: src/infra/http/error.rs -->
+```rust
+use axum::{
+    Json,
+    extract::rejection::JsonRejection,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use serde::Serialize;
+
+#[derive(Debug)]
+pub enum ApiError {
+    BadRequest(String),
+    NotFound(String),
+    MethodNotAllowed,
+    InvalidJson { status: StatusCode, message: String },
+    ServiceUnavailable,
+    Internal,
+}
+
+#[derive(Serialize)]
+pub struct ErrorResponse {
+    code: &'static str,
+    message: String,
+}
+
+impl From<JsonRejection> for ApiError {
+    fn from(error: JsonRejection) -> Self {
+        Self::InvalidJson {
+            status: error.status(),
+            message: error.body_text(),
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let code = match &self {
+            Self::BadRequest(_) => "invalid_request",
+            Self::InvalidJson { .. } => "invalid_json",
+            Self::NotFound(_) => "not_found",
+            Self::MethodNotAllowed => "method_not_allowed",
+            Self::ServiceUnavailable => "service_unavailable",
+            Self::Internal => "internal_error",
+        };
+        let (status, message) = match self {
+            Self::BadRequest(message) => (StatusCode::BAD_REQUEST, message),
+            Self::NotFound(message) => (StatusCode::NOT_FOUND, message),
+            Self::MethodNotAllowed => (
+                StatusCode::METHOD_NOT_ALLOWED,
+                "método não permitido".to_string(),
+            ),
+
+            Self::InvalidJson { status, message } => (status, message),
+
+            Self::ServiceUnavailable => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "serviço temporariamente indisponível".to_string(),
+            ),
+
+            Self::Internal => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "erro interno do servidor".to_string(),
+            ),
+        };
+
+        (status, Json(ErrorResponse { code, message })).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ApiError;
+    use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn errors_use_expected_status_code_message_and_json_content_type() {
+        for (error, expected_status, expected_code, expected_message) in [
+            (
+                ApiError::BadRequest("entrada inválida".to_string()),
+                StatusCode::BAD_REQUEST,
+                "invalid_request",
+                "entrada inválida",
+            ),
+            (
+                ApiError::NotFound("item não encontrado".to_string()),
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "item não encontrado",
+            ),
+            (
+                ApiError::MethodNotAllowed,
+                StatusCode::METHOD_NOT_ALLOWED,
+                "method_not_allowed",
+                "método não permitido",
+            ),
+            (
+                ApiError::InvalidJson {
+                    status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                    message: "JSON esperado".to_string(),
+                },
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "invalid_json",
+                "JSON esperado",
+            ),
+            (
+                ApiError::ServiceUnavailable,
+                StatusCode::SERVICE_UNAVAILABLE,
+                "service_unavailable",
+                "serviço temporariamente indisponível",
+            ),
+            (
+                ApiError::Internal,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal_error",
+                "erro interno do servidor",
+            ),
+        ] {
+            let response = error.into_response();
+            assert_eq!(response.status(), expected_status, "{expected_code}");
+            assert_eq!(response.headers()["content-type"], "application/json");
+            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(
+                body,
+                json!({"code": expected_code, "message": expected_message})
+            );
+        }
+    }
+}
+```
+
+### `src/infra/http/json.rs`
+
+<!-- file: src/infra/http/json.rs -->
+```rust
+use axum::{
+    Json,
+    extract::{FromRequest, Request},
+};
+use serde::de::DeserializeOwned;
+
+use super::error::ApiError;
+
+pub struct ApiJson<T: IntoCommand>(pub T::Command);
+
+pub trait IntoCommand {
+    type Command;
+
+    fn into_command(self) -> Result<Self::Command, ApiError>;
+}
+
+impl<S, T> FromRequest<S> for ApiJson<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned + IntoCommand,
+{
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let Json(value) = Json::<T>::from_request(request, state).await?;
+        Ok(Self(value.into_command()?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ApiJson, IntoCommand};
+    use crate::infra::http::error::ApiError;
+    use axum::{
+        body::Body,
+        extract::{FromRequest, Request},
+        http::StatusCode,
+    };
+    use serde::Deserialize;
+
+    #[derive(Deserialize)]
+    struct ExampleRequest {
+        name: String,
+    }
+
+    impl IntoCommand for ExampleRequest {
+        type Command = String;
+
+        fn into_command(self) -> Result<Self::Command, ApiError> {
+            let name = self.name.trim();
+            if name.is_empty() {
+                return Err(ApiError::BadRequest("nome obrigatório".to_string()));
+            }
+            Ok(name.to_string())
+        }
+    }
+
+    async fn extract(body: &str, content_type: &str) -> Result<ApiJson<ExampleRequest>, ApiError> {
+        let request = Request::builder()
+            .header("content-type", content_type)
+            .body(Body::from(body.to_owned()))
+            .unwrap();
+        ApiJson::<ExampleRequest>::from_request(request, &()).await
+    }
+
+    #[tokio::test]
+    async fn returns_converted_command_from_valid_json() {
+        let ApiJson(name) = extract(r#"{"name":"  Exemplo  "}"#, "application/json")
+            .await
+            .unwrap();
+        assert_eq!(name, "Exemplo");
+    }
+
+    #[tokio::test]
+    async fn preserves_command_validation_error() {
+        let result = extract(r#"{"name":"   "}"#, "application/json").await;
+        assert!(
+            matches!(result, Err(ApiError::BadRequest(message)) if message == "nome obrigatório")
+        );
+    }
+
+    #[tokio::test]
+    async fn preserves_json_rejection_statuses() {
+        for (body, content_type, expected_status) in [
+            (r#"{"name":"#, "application/json", StatusCode::BAD_REQUEST),
+            ("{}", "application/json", StatusCode::UNPROCESSABLE_ENTITY),
+            (
+                r#"{"name":"Exemplo"}"#,
+                "text/plain",
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            ),
+        ] {
+            let result = extract(body, content_type).await;
+            assert!(
+                matches!(result, Err(ApiError::InvalidJson { status, .. }) if status == expected_status),
+                "status incorreto para {content_type}: {body}"
+            );
+        }
+    }
+}
+```
+
+### `src/infra/http/mod.rs`
+
+<!-- file: src/infra/http/mod.rs -->
+```rust
+pub mod error;
+pub mod json;
+pub mod pagination;
+pub mod path;
+```
+
+### `src/infra/http/pagination.rs`
+
+<!-- file: src/infra/http/pagination.rs -->
+```rust
+use axum::extract::{FromRequestParts, Query};
+use axum::http::request::Parts;
+use serde::{Deserialize, Serialize};
+
+use super::error::ApiError;
+use crate::shared::pagination::{Page, Pagination};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PaginationQuery {
+    #[serde(default = "default_limit")]
+    limit: u32,
+    #[serde(default)]
+    offset: u32,
+}
+
+fn default_limit() -> u32 {
+    Pagination::DEFAULT_LIMIT
+}
+
+pub struct ApiPagination(pub Pagination);
+
+impl<S: Send + Sync> FromRequestParts<S> for ApiPagination {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Query(query) = Query::<PaginationQuery>::from_request_parts(parts, state)
+            .await
+            .map_err(|error| ApiError::BadRequest(error.body_text()))?;
+        let pagination = Pagination::new(query.limit, query.offset)
+            .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+        Ok(Self(pagination))
+    }
+}
+
+#[derive(Serialize)]
+pub struct PageResponse<T> {
+    items: Vec<T>,
+    pagination: PaginationResponse,
+}
+
+#[derive(Serialize)]
+struct PaginationResponse {
+    limit: u32,
+    offset: u32,
+    has_more: bool,
+}
+
+impl<T> PageResponse<T> {
+    pub fn from_page<U>(page: Page<U>) -> Self
+    where
+        T: From<U>,
+    {
+        Self {
+            items: page.items.into_iter().map(T::from).collect(),
+            pagination: PaginationResponse {
+                limit: page.pagination.limit(),
+                offset: page.pagination.offset(),
+                has_more: page.has_more,
+            },
+        }
+    }
+}
+```
+
+### `src/infra/http/path.rs`
+
+<!-- file: src/infra/http/path.rs -->
+```rust
+use std::str::FromStr;
+
+use axum::{
+    extract::{FromRequestParts, Path},
+    http::request::Parts,
+};
+
+use super::error::ApiError;
+
+/// Extrai e converte um único parâmetro de caminho.
+pub struct ApiPath<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiPath<T>
+where
+    S: Send + Sync,
+    T: FromStr + Send,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Path(value) = Path::<String>::from_request_parts(parts, state)
+            .await
+            .map_err(|error| ApiError::BadRequest(error.body_text()))?;
+        let value = value
+            .parse()
+            .map_err(|_| ApiError::BadRequest("parâmetro de caminho inválido".to_string()))?;
+        Ok(Self(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ApiPath;
+    use axum::{
+        Json, Router,
+        body::{Body, to_bytes},
+        http::{Request, StatusCode},
+        response::Response,
+        routing::get,
+    };
+    use serde_json::json;
+    use tower::ServiceExt;
+
+    async fn show_id(ApiPath(id): ApiPath<u32>) -> Json<u32> {
+        Json(id)
+    }
+
+    async fn response_for(id: &str) -> Response {
+        Router::new()
+            .route("/items/{id}", get(show_id))
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/items/{id}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn converts_route_parameter_to_requested_type() {
+        let response = response_for("42").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+        assert_eq!(serde_json::from_slice::<u32>(&bytes).unwrap(), 42);
+    }
+
+    #[tokio::test]
+    async fn invalid_value_or_encoding_returns_json_bad_request() {
+        for id in ["invalid", "%FF"] {
+            let response = response_for(id).await;
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{id}");
+            assert_eq!(response.headers()["content-type"], "application/json");
+            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+            let error: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(error["code"], json!("invalid_request"));
+            assert!(
+                error["message"]
+                    .as_str()
+                    .is_some_and(|value| !value.is_empty())
+            );
+        }
+    }
+}
+```
+
+### `src/infra/mod.rs`
+
+<!-- file: src/infra/mod.rs -->
+```rust
+pub mod http;
+pub mod turso;
+```
+
+### `src/main.rs`
+
+O `main` confere se foi passado algum argumento antes de abrir o banco.
+Execute com `cargo run`, sem argumentos após `--`. Quando o banco ou o servidor
+falham, `map_err` monta uma mensagem com o contexto e o erro original.
+Assim a função continua retornando `Result<(), String>`.
+
+<!-- file: src/main.rs -->
+```rust
+mod app;
+mod app_state;
+mod features;
+mod infra;
+mod shared;
+
+#[tokio::main]
+async fn main() -> Result<(), String> {
+    if std::env::args_os().nth(1).is_some() {
+        return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
+    }
+
+    let database_path = "todo.db";
+    let database = infra::turso::database::connection::open_database(database_path)
+        .await
+        .map_err(|error| format!("não foi possível abrir o banco {database_path}: {error}"))?;
+    let state = app_state::AppState::new(database);
+    let router = app::router::router(state);
+
+    let address = "127.0.0.1:3000";
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .map_err(|error| {
+            format!("não foi possível abrir a porta do servidor em {address}: {error}")
+        })?;
+
+    println!("API disponível em http://{address}");
+
+    axum::serve(listener, router)
+        .await
+        .map_err(|error| format!("falha durante a execução do servidor: {error}"))?;
+
+    Ok(())
+}
+```
+
+## Verificação antes de avançar
+
+```bash
+cargo fmt --check
+cargo test
+```
+
+Resultado esperado: **54 testes aprovados**.
+
+## Exercício de compreensão
+
+Acompanhe uma entrada inválida: ela alcança o caso de uso ou é rejeitada pelo extrator?

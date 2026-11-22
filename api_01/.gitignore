@@ -1,0 +1,5 @@
+/target
+/tasks.db
+/tasks.db-journal
+/tasks.db-shm
+/tasks.db-wal

@@ -1,0 +1,6 @@
+/target
+/.env
+/todo.db
+/todo.db-journal
+/todo.db-shm
+/todo.db-wal

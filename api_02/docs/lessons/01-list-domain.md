@@ -1,0 +1,251 @@
+# 01 — Domínio de listas com ListId e ListName
+
+[Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
+
+## Objetivos
+
+- Usar newtypes com campos internos privados
+- Validar nomes antes de construir entidades
+- Ler FromStr, Display e erros tipados
+
+## Construção e decisões
+
+Começamos por lists. ListId encapsula Uuid; ListName encapsula String e só pode ser construído após a validação. List é uma estrutura de valores já validados, sem construtor que repita as regras. thiserror auxilia os erros Rust e uuid gera/interpreta identificadores; Axum e Turso ainda não entram. Os limites de nomes contam chars(), após trim; os campos internos dos newtypes continuam privados mesmo quando o tipo é pub.
+
+## Comandos
+
+Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+
+```bash
+cargo add thiserror@2
+cargo add uuid@1 --features v4
+```
+
+As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
+
+## Arquivos completos
+
+Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+
+### `Cargo.toml`
+
+<!-- file: Cargo.toml -->
+```toml
+[package]
+name = "todo-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+```
+
+### `src/features/list/domain/list.rs`
+
+<!-- file: src/features/list/domain/list.rs -->
+```rust
+use super::{list_id::ListId, list_name::ListName};
+
+#[derive(Debug, Clone)]
+pub struct List {
+    pub id: ListId,
+    pub name: ListName,
+}
+```
+
+### `src/features/list/domain/list_id.rs`
+
+<!-- file: src/features/list/domain/list_id.rs -->
+```rust
+use std::{fmt, str::FromStr};
+
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListId(Uuid);
+
+impl ListId {
+    pub fn new() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
+impl FromStr for ListId {
+    type Err = uuid::Error;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Uuid::parse_str(value).map(Self)
+    }
+}
+
+impl fmt::Display for ListId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_formats_a_uuid_without_changing_its_identity() {
+        let value = "550e8400-e29b-41d4-a716-446655440000";
+        let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
+
+        assert_eq!(id.to_string(), value);
+
+        assert_eq!(
+            id.to_string()
+                .parse::<ListId>()
+                .expect("o ID formatado deveria poder ser interpretado novamente"),
+            id
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_uuid() {
+        assert!("invalid-id".parse::<ListId>().is_err());
+    }
+}
+```
+
+### `src/features/list/domain/list_name.rs`
+
+<!-- file: src/features/list/domain/list_name.rs -->
+```rust
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListName(String);
+
+#[derive(Debug, Error)]
+pub enum ListNameError {
+    #[error("o nome da lista não pode ser vazio")]
+    Empty,
+
+    #[error("o nome não pode exceder {} caracteres", ListName::MAX_LENGTH)]
+    TooLong,
+}
+
+impl ListName {
+    pub const MAX_LENGTH: usize = 100;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for ListName {
+    type Error = ListNameError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let trimmed = value.trim();
+
+        if trimmed.is_empty() {
+            return Err(ListNameError::Empty);
+        }
+
+        if trimmed.chars().count() > Self::MAX_LENGTH {
+            return Err(ListNameError::TooLong);
+        }
+
+        let name = if trimmed.len() == value.len() {
+            value
+        } else {
+            trimmed.to_owned()
+        };
+
+        Ok(Self(name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trims_name_and_preserves_internal_spaces() {
+        let name = ListName::try_from("  Compras  da semana  ".to_string())
+            .expect("o nome de teste deveria ser válido");
+
+        assert_eq!(name.as_str(), "Compras  da semana");
+    }
+
+    #[test]
+    fn rejects_empty_and_whitespace_only_names() {
+        for value in ["", " ", "\t\n"] {
+            assert!(matches!(
+                ListName::try_from(value.to_string()),
+                Err(ListNameError::Empty)
+            ));
+        }
+    }
+
+    #[test]
+    fn enforces_unicode_length_after_trimming() {
+        let text = "á".repeat(ListName::MAX_LENGTH);
+
+        let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+
+        assert_eq!(name.as_str(), text);
+
+        assert!(matches!(
+            ListName::try_from(format!("{text}á")),
+            Err(ListNameError::TooLong)
+        ));
+    }
+}
+```
+
+### `src/features/list/domain/mod.rs`
+
+<!-- file: src/features/list/domain/mod.rs -->
+```rust
+pub mod list;
+pub mod list_id;
+pub mod list_name;
+```
+
+### `src/features/list/mod.rs`
+
+<!-- file: src/features/list/mod.rs -->
+```rust
+pub mod domain;
+```
+
+### `src/features/mod.rs`
+
+<!-- file: src/features/mod.rs -->
+```rust
+pub mod list;
+```
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+
+fn main() {}
+```
+
+## Verificação antes de avançar
+
+```bash
+cargo fmt --check
+cargo test
+```
+
+Resultado esperado: **5 testes aprovados**.
+
+Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+
+## Exercício de compreensão
+
+Mostre por que ListName(String::new()) não pode ser construído fora do módulo do newtype.

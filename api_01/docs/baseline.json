@@ -1,0 +1,333 @@
+{
+  "api": "api_01",
+  "recorded_on": "2026-11-20",
+  "rustc": "1.99.1",
+  "cargo": "1.99.1",
+  "edition": "2024",
+  "expected_tests": 57,
+  "checks": {
+    "lesson_replay": {
+      "status": "passed",
+      "checkpoints": [
+        {
+          "id": "00-project",
+          "tests": 0
+        },
+        {
+          "id": "01-domain",
+          "tests": 9
+        },
+        {
+          "id": "02-repository-contract",
+          "tests": 9
+        },
+        {
+          "id": "03-create-usecase",
+          "tests": 13
+        },
+        {
+          "id": "04-turso",
+          "tests": 17
+        },
+        {
+          "id": "05-services",
+          "tests": 18
+        },
+        {
+          "id": "06-http-create",
+          "tests": 24
+        },
+        {
+          "id": "07-list",
+          "tests": 34
+        },
+        {
+          "id": "08-update",
+          "tests": 48
+        },
+        {
+          "id": "09-delete",
+          "tests": 57
+        },
+        {
+          "id": "10-quality",
+          "tests": 57
+        }
+      ]
+    },
+    "final_clippy": {
+      "status": "passed",
+      "all_targets": true,
+      "warnings": "deny"
+    },
+    "local_links": {
+      "status": "passed",
+      "checked": 226
+    },
+    "source_identity": {
+      "status": "passed",
+      "files": 49
+    }
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "7a24a7c2c196ac68a90fa95faffd8665eb2d383e3fad32ea3bb386624c14c788"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "75d039f36ac3e7a935ea86fabc94a48c540dc97017ac5ac004eca17e3b981634"
+    },
+    {
+      "path": "src/app/mod.rs",
+      "sha256": "bd7d1fecf9406dafc3be6e5ce181d50445b6ffd040058b9e74500994afa7a8ec"
+    },
+    {
+      "path": "src/app/router.rs",
+      "sha256": "011ba79943b1a38c6a6a1bcac531ceda8beed5964b2ee21ccfe6fe4b820a216e"
+    },
+    {
+      "path": "src/app/tests/create_task.rs",
+      "sha256": "3d4e0e72ac13c2200c4b950c2f530699e872ff835ab21fddf0508605567ec244"
+    },
+    {
+      "path": "src/app/tests/delete_task.rs",
+      "sha256": "754737788a83e2d97d87a1c9b8974d3fd23055b268e5d62e2d8489c0912554d1"
+    },
+    {
+      "path": "src/app/tests/list_tasks.rs",
+      "sha256": "1579819dd3a7c3851cdd532bcc389a596517414ea058915c3556f8b558b906f5"
+    },
+    {
+      "path": "src/app/tests/mod.rs",
+      "sha256": "6965103675cca0fa301c2fa7e3103bf7a26f9b4f21ef48846c4fb13c93a08d65"
+    },
+    {
+      "path": "src/app/tests/support.rs",
+      "sha256": "b2e649568ccbd405418575fa3bfec28b3d351dbad473e914f66275373ffa5814"
+    },
+    {
+      "path": "src/app/tests/update_task.rs",
+      "sha256": "054331385f800fbcffd3da6114b0e7cf1ebf74348ebb699d4c0d4ce89ce46129"
+    },
+    {
+      "path": "src/features/mod.rs",
+      "sha256": "5cf2035594738847496b55fe8b60140da4c9f25ebbaf1f3bafe0f55f4e5dfbf3"
+    },
+    {
+      "path": "src/features/task/app/interfaces/mod.rs",
+      "sha256": "920f36a93f73cb3256aa421a9565395dd117dc612d2852b37aa56b45efc522b6"
+    },
+    {
+      "path": "src/features/task/app/interfaces/task_repository.rs",
+      "sha256": "eea4c46b1e0ec7a5b71b28ce3dc5308e841bcdac5dfbd3e1c6c602f6a08217bb"
+    },
+    {
+      "path": "src/features/task/app/mod.rs",
+      "sha256": "ea507af68c9a99a6533dbc852e74d1f3a2e7f6aba7656a1fe9e3242f03cc56cf"
+    },
+    {
+      "path": "src/features/task/app/usecases/create_task.rs",
+      "sha256": "03d1457e8e102b785f9813220edf3322cd51e7b8949cbd933037ff4f4da4fa2f"
+    },
+    {
+      "path": "src/features/task/app/usecases/delete_task.rs",
+      "sha256": "2dbd7b88c3b7020801a9a53b81974b546a76ee03deb964740a4b77c7c97ae5ca"
+    },
+    {
+      "path": "src/features/task/app/usecases/list_tasks.rs",
+      "sha256": "7179f425700a9113645cf1568fe7db4f1adf3ff280677301f4ee821c2a95daf6"
+    },
+    {
+      "path": "src/features/task/app/usecases/mod.rs",
+      "sha256": "e4046b64e4d8d9d72e1d1a07e14f8dd0d234f1b3f038192dcf672c8610a90fa3"
+    },
+    {
+      "path": "src/features/task/app/usecases/test_repository.rs",
+      "sha256": "7df68b44aa3d87c75c204e243388e4bc11eca266d2d47731196dd3cc32431d19"
+    },
+    {
+      "path": "src/features/task/app/usecases/update_task.rs",
+      "sha256": "a93f199b6b3416ff837581c73c071cb4b2d86632bdc6aa440503f11f194f1635"
+    },
+    {
+      "path": "src/features/task/domain/mod.rs",
+      "sha256": "5cf2035594738847496b55fe8b60140da4c9f25ebbaf1f3bafe0f55f4e5dfbf3"
+    },
+    {
+      "path": "src/features/task/domain/task.rs",
+      "sha256": "1fe293090c17d91c01ee246a1d37325d27193448292398cabae3f20ad7488860"
+    },
+    {
+      "path": "src/features/task/infra/http/create_task.rs",
+      "sha256": "367c6311f516762f65bdef69e2993674a7b2d9527bb9b9ce68dc84da4fa9e582"
+    },
+    {
+      "path": "src/features/task/infra/http/delete_task.rs",
+      "sha256": "3392ca0a2c9ef94a8b22cba3a1b0d18e745b30ead78f70a84ca501001552428e"
+    },
+    {
+      "path": "src/features/task/infra/http/list_tasks.rs",
+      "sha256": "192ba4b54ec02471bf1afc5150252b9b581810349b7ddf50f867acad1c9b8a28"
+    },
+    {
+      "path": "src/features/task/infra/http/mod.rs",
+      "sha256": "8658e89bb149ec5f561b760c08ecc3f23e310c92e2d0a1925d017cab321617a4"
+    },
+    {
+      "path": "src/features/task/infra/http/routes.rs",
+      "sha256": "654f647aab2abe1ee124cc4ac9f6384fec1a126cb6c28eff5b24f99ade99f74b"
+    },
+    {
+      "path": "src/features/task/infra/http/task_response.rs",
+      "sha256": "9d8dd0248c4da92af71ccb5e0ba7c6eba6a58b6f6a4316c037032d94ea5d07fe"
+    },
+    {
+      "path": "src/features/task/infra/http/update_task.rs",
+      "sha256": "4d6ac3566c9b72bebef16dec8eccaed942f6e307691fa0cc764afdc0700ece57"
+    },
+    {
+      "path": "src/features/task/infra/mod.rs",
+      "sha256": "1e6764cb57795edf8a1e9437442fd7fddce4a4c6fe7a5af6ff588fd51ab3e075"
+    },
+    {
+      "path": "src/features/task/infra/services.rs",
+      "sha256": "14500a2fe437f2e0cd1e183009488364d8241b2811fa045b51c8036d53ac4ab5"
+    },
+    {
+      "path": "src/features/task/infra/turso/delete_task.rs",
+      "sha256": "d00d9f005cf7e18a32d171e2d6b5fca4a986e60cf623e6e5394e21da0df08035"
+    },
+    {
+      "path": "src/features/task/infra/turso/find_tasks.rs",
+      "sha256": "c026f257d14a99835a313d8d6ab198177c83f93b75744bc10e5af226bb1ea228"
+    },
+    {
+      "path": "src/features/task/infra/turso/mod.rs",
+      "sha256": "3b513218013dcebf5d37572d7bf3558498c94be41d5978e7e0550584b5aaf6a5"
+    },
+    {
+      "path": "src/features/task/infra/turso/save_task.rs",
+      "sha256": "7c08316fdd6ef9d4f63772a337afc91d7340d47e205288a152ae53e70c46aae3"
+    },
+    {
+      "path": "src/features/task/infra/turso/task_row.rs",
+      "sha256": "064167f54e9da577a52fb23f89d6906a786e69edd56bac85058c796e658b8f01"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/deletes.rs",
+      "sha256": "e9d14f51841c1c8c3955ff5a63726f90345c052c68751c018431d61ba0ef731f"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/mod.rs",
+      "sha256": "c1a80469e9c5761eb4d7bc168f65a6ba8e68bafd29a4127cf2ca537326d56756"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/queries.rs",
+      "sha256": "1c6ec4b6c91f41c987a90833eede45105cf7decd0ef68de3b159debbf06b35d1"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/saves.rs",
+      "sha256": "738ad8ab4996fc5459602e6a554b090674070f86889c954044ffcf53eaee0ef4"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/support.rs",
+      "sha256": "22659050954463cc7906a84980e080f9238c33fd8e53da47096832bc9cf77c77"
+    },
+    {
+      "path": "src/features/task/infra/turso/tests/updates.rs",
+      "sha256": "37bab5aecd78b6eaefca9c440f410752ba7fbcf330647c41f3acd0a46e48c8cf"
+    },
+    {
+      "path": "src/features/task/infra/turso/turso_task_repository.rs",
+      "sha256": "9fcef698a98bf97dab49e6dff9963e7be63b572c861f8495e87d04449e01dbd0"
+    },
+    {
+      "path": "src/features/task/infra/turso/update_task.rs",
+      "sha256": "d6ecf9c3b3faad6d162ca24fbd55d6cb3ede147d9898164af59d7937ef3e0883"
+    },
+    {
+      "path": "src/features/task/mod.rs",
+      "sha256": "a034841680cb1ef9f720826f6450896db53f5f9aa7a0801fbc3ed881a2ab8989"
+    },
+    {
+      "path": "src/infra/mod.rs",
+      "sha256": "6410e30e304d0880ba07a7c2fbd2e177b1dfceafc9842838bfd7f1166fcd94ef"
+    },
+    {
+      "path": "src/infra/turso/database.rs",
+      "sha256": "c5c51d0050208715e0eeb94aa17607336d5f2bc13884095ed96bd73abda08a04"
+    },
+    {
+      "path": "src/infra/turso/mod.rs",
+      "sha256": "63c7cc0a2ca5a78b2ebd5b2c12286bc429532898ae331a3e517bdb414b310719"
+    },
+    {
+      "path": "src/infra/turso/schema.sql",
+      "sha256": "e2a4c6293d9ba09f2b3bf8847e61c698a9bb4e68aad3dd230cb34a6aa39577bf"
+    },
+    {
+      "path": "src/main.rs",
+      "sha256": "fa700064bb384379a30b90c6b1bee1c61540660369088a2b38436ef65e051aae"
+    }
+  ],
+  "tests": [
+    "app::tests::create_task::accepts_absent_description",
+    "app::tests::create_task::creates_and_persists_task",
+    "app::tests::create_task::native_json_ignores_unknown_fields",
+    "app::tests::create_task::persistence_failure_returns_internal_server_error",
+    "app::tests::create_task::rejects_invalid_fields_without_saving",
+    "app::tests::create_task::uses_native_json_rejections",
+    "app::tests::delete_task::deletes_only_requested_task_and_returns_empty_body",
+    "app::tests::delete_task::missing_task_returns_not_found",
+    "app::tests::delete_task::persistence_failure_returns_internal_server_error",
+    "app::tests::list_tasks::listing_failure_returns_internal_server_error",
+    "app::tests::list_tasks::lists_created_tasks",
+    "app::tests::list_tasks::lists_empty_collection",
+    "app::tests::update_task::absent_or_null_description_removes_previous_value",
+    "app::tests::update_task::missing_task_returns_not_found",
+    "app::tests::update_task::persistence_failure_returns_internal_server_error",
+    "app::tests::update_task::rejects_invalid_requests_without_changing_task",
+    "app::tests::update_task::updates_task_and_preserves_id",
+    "features::task::app::usecases::create_task::tests::creates_and_saves_a_valid_task",
+    "features::task::app::usecases::create_task::tests::rejects_invalid_description_without_saving",
+    "features::task::app::usecases::create_task::tests::rejects_invalid_name_without_saving",
+    "features::task::app::usecases::create_task::tests::returns_repository_failure",
+    "features::task::app::usecases::delete_task::tests::deletes_only_requested_task",
+    "features::task::app::usecases::delete_task::tests::missing_task_returns_not_found_without_changing_others",
+    "features::task::app::usecases::delete_task::tests::returns_repository_failure",
+    "features::task::app::usecases::list_tasks::tests::returns_empty_when_no_tasks_exist",
+    "features::task::app::usecases::list_tasks::tests::returns_repository_failure",
+    "features::task::app::usecases::list_tasks::tests::returns_saved_tasks",
+    "features::task::app::usecases::update_task::tests::invalid_fields_leave_task_unchanged",
+    "features::task::app::usecases::update_task::tests::removes_previous_description",
+    "features::task::app::usecases::update_task::tests::returns_none_without_inserting_missing_task",
+    "features::task::app::usecases::update_task::tests::returns_repository_failure",
+    "features::task::app::usecases::update_task::tests::updates_only_requested_task_and_preserves_identity",
+    "features::task::domain::task::tests::accepts_absent_and_empty_descriptions",
+    "features::task::domain::task::tests::counts_name_characters_instead_of_bytes",
+    "features::task::domain::task::tests::creates_task_with_validated_fields",
+    "features::task::domain::task::tests::enforces_description_length_without_trimming",
+    "features::task::domain::task::tests::preserves_description_formatting",
+    "features::task::domain::task::tests::rejects_empty_and_whitespace_only_names",
+    "features::task::domain::task::tests::rejects_task_with_description_above_limit",
+    "features::task::domain::task::tests::rejects_task_with_invalid_name",
+    "features::task::domain::task::tests::trims_name_and_preserves_internal_spaces",
+    "features::task::infra::services::tests::creates_and_persists_task_through_services",
+    "features::task::infra::turso::tests::deletes::deletes_only_requested_task",
+    "features::task::infra::turso::tests::deletes::missing_task_returns_not_found",
+    "features::task::infra::turso::tests::deletes::returns_delete_failure",
+    "features::task::infra::turso::tests::queries::lists_tasks_in_name_and_id_order",
+    "features::task::infra::turso::tests::queries::rejects_invalid_fields_stored_in_database",
+    "features::task::infra::turso::tests::queries::returns_empty_when_no_tasks_exist",
+    "features::task::infra::turso::tests::queries::returns_query_failure",
+    "features::task::infra::turso::tests::saves::rejects_duplicate_id",
+    "features::task::infra::turso::tests::saves::saves_task_with_description",
+    "features::task::infra::turso::tests::saves::saves_task_with_empty_description",
+    "features::task::infra::turso::tests::saves::saves_task_without_description",
+    "features::task::infra::turso::tests::updates::missing_task_returns_not_found_without_inserting",
+    "features::task::infra::turso::tests::updates::removes_previous_description",
+    "features::task::infra::turso::tests::updates::returns_update_failure",
+    "features::task::infra::turso::tests::updates::updates_only_requested_task_and_supports_repeated_put"
+  ]
+}

@@ -1,0 +1,1302 @@
+# 08 — Persistência de tarefas, integridade e reabertura
+
+[Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
+
+## Objetivos
+
+- Salvar condicionalmente à existência da lista
+- Consultar lista e tarefas num mesmo statement
+- Verificar cascata e persistência em disco
+
+## Construção e decisões
+
+O INSERT ... SELECT ... WHERE EXISTS verifica a lista no mesmo comando que tenta inserir a tarefa. A leitura com LEFT JOIN distingue ausência da lista de uma página vazia dentro de um único statement. UPDATE ... RETURNING devolve a tarefa atualizada. A transação só é confirmada quando a linha retornada pode ser reconstruída como uma tarefa válida. O teste de rollback confere que um ID de lista inválido deixa o nome anterior gravado. Cada conexão usa PRAGMA foreign_keys = ON. Os scripts completos e os testes de abertura em disco entram aqui: a fixture temporária limpa os arquivos também ao sair com panic. Os testes de repositório chamam o adaptador, não o caso de uso. Fixtures só preparam dados; assertions sobre colunas ficam nos testes da operação. Os índices das duas coleções agora existem. A suíte não simula concorrência real entre múltiplas requisições.
+
+## Comandos
+
+Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+
+Nenhuma dependência nova nesta aula.
+
+## Arquivos completos
+
+Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod turso;
+```
+
+### `src/features/task/infra/turso/delete_task.rs`
+
+<!-- file: src/features/task/infra/turso/delete_task.rs -->
+```rust
+use crate::{
+    features::task::{
+        app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepositoryError},
+        domain::task_id::TaskId,
+    },
+    infra::turso::database::connection::connect,
+};
+use toasty::{Db, sql};
+
+pub(super) async fn delete_task(
+    database: &Db,
+    id: TaskId,
+) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
+    let mut connection = connect(database).await?;
+    let affected = sql::statement("DELETE FROM tasks WHERE id = ?1")
+        .bind(id.to_string())
+        .exec(&mut connection)
+        .await?;
+
+    Ok(if affected > 0 {
+        DeleteTaskOutcome::Deleted
+    } else {
+        DeleteTaskOutcome::NotFound
+    })
+}
+```
+
+### `src/features/task/infra/turso/error.rs`
+
+<!-- file: src/features/task/infra/turso/error.rs -->
+```rust
+use crate::{
+    features::task::app::interfaces::task_repository::TaskRepositoryError,
+    infra::turso::database::error::is_constraint,
+};
+
+impl From<toasty::Error> for TaskRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
+    }
+}
+```
+
+### `src/features/task/infra/turso/find_tasks_by_list.rs`
+
+<!-- file: src/features/task/infra/turso/find_tasks_by_list.rs -->
+```rust
+use super::task_row::TaskRow;
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::{app::interfaces::task_repository::TaskRepositoryError, domain::task::Task},
+    },
+    infra::turso::database::connection::connect,
+    shared::pagination::Pagination,
+};
+
+use toasty::{Db, schema::Load, sql, stmt::Value};
+
+pub(super) const SQL: &str =
+    "SELECT tasks_page.id, tasks_page.list_id, tasks_page.name, tasks_page.description
+             FROM lists
+             LEFT JOIN (
+                 SELECT id, list_id, name, description FROM tasks
+                 WHERE list_id = ?1
+                 ORDER BY name, id LIMIT ?2 OFFSET ?3
+             ) AS tasks_page ON tasks_page.list_id = lists.id
+             WHERE lists.id = ?1
+             ORDER BY tasks_page.name, tasks_page.id";
+
+pub(super) async fn find_tasks_by_list(
+    database: &Db,
+    list_id: ListId,
+    pagination: Pagination,
+) -> Result<Option<Vec<Task>>, TaskRepositoryError> {
+    let mut connection = connect(database).await?;
+    let rows = sql::query(SQL)
+        .bind(list_id.to_string())
+        .bind(pagination.fetch_limit())
+        .bind(pagination.offset())
+        .exec(&mut connection)
+        .await?;
+    let Some(first) = rows.first() else {
+        return Ok(None);
+    };
+
+    // O LEFT JOIN mantém uma linha com campos nulos para uma lista sem tarefas.
+    if first.as_record().and_then(|row| row.first()) == Some(&Value::Null) {
+        return Ok(Some(Vec::new()));
+    }
+
+    rows.into_iter()
+        .map(|row| TaskRow::load(row)?.into_task())
+        .collect::<Result<Vec<_>, _>>()
+        .map(Some)
+}
+```
+
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
+```rust
+mod delete_task;
+mod error;
+mod find_tasks_by_list;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
+```
+
+### `src/features/task/infra/turso/save_task.rs`
+
+<!-- file: src/features/task/infra/turso/save_task.rs -->
+```rust
+use crate::{
+    features::task::{
+        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepositoryError},
+        domain::task::Task,
+    },
+    infra::turso::database::connection::connect,
+};
+
+use toasty::{Db, schema::db::Type, sql};
+
+pub(super) async fn save_task(
+    database: &Db,
+    task: &Task,
+) -> Result<SaveTaskOutcome, TaskRepositoryError> {
+    let mut connection = connect(database).await?;
+    let description = task
+        .description
+        .as_ref()
+        .map(|description| description.as_str());
+
+    let inserted = sql::statement(
+        "INSERT INTO tasks (id, list_id, name, description)
+         SELECT ?1, ?2, ?3, ?4
+         WHERE EXISTS (SELECT 1 FROM lists WHERE id = ?2)",
+    )
+    .bind(task.id.to_string())
+    .bind(task.list_id.to_string())
+    .bind(task.name.as_str())
+    .bind_typed(description, Type::Text)
+    .exec(&mut connection)
+    .await?;
+
+    if inserted == 0 {
+        Ok(SaveTaskOutcome::ListNotFound)
+    } else {
+        Ok(SaveTaskOutcome::Created)
+    }
+}
+```
+
+### `src/features/task/infra/turso/task_row.rs`
+
+<!-- file: src/features/task/infra/turso/task_row.rs -->
+```rust
+use crate::features::{
+    list::domain::list_id::ListId,
+    task::{
+        app::interfaces::task_repository::TaskRepositoryError,
+        domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+    },
+};
+
+#[derive(Debug, toasty::Model)]
+#[table = "tasks"]
+pub(super) struct TaskRow {
+    #[key]
+    pub(super) id: String,
+    pub(super) list_id: String,
+    pub(super) name: String,
+    pub(super) description: Option<String>,
+}
+
+impl TaskRow {
+    pub(super) fn into_task(self) -> Result<Task, TaskRepositoryError> {
+        let id: TaskId = self
+            .id
+            .parse()
+            .map_err(|_| TaskRepositoryError::Persistence)?;
+        let list_id: ListId = self
+            .list_id
+            .parse()
+            .map_err(|_| TaskRepositoryError::Persistence)?;
+        let name = TaskName::try_from(self.name).map_err(|_| TaskRepositoryError::Persistence)?;
+        let description = match self.description {
+            Some(text) => {
+                let description = TaskDescription::try_from(text)
+                    .map_err(|_| TaskRepositoryError::Persistence)?;
+
+                Some(description)
+            }
+            None => None,
+        };
+
+        Ok(Task {
+            id,
+            list_id,
+            name,
+            description,
+        })
+    }
+}
+```
+
+### `src/features/task/infra/turso/tests/deletes.rs`
+
+<!-- file: src/features/task/infra/turso/tests/deletes.rs -->
+```rust
+use toasty::sql;
+
+use super::support::{saved_task, test_database};
+use crate::features::{
+    list::{
+        app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+        infra::turso::turso_list_repository::TursoListRepository,
+    },
+    task::{
+        app::interfaces::task_repository::{DeleteTaskOutcome, SaveTaskOutcome, TaskRepository},
+        domain::{task::Task, task_id::TaskId, task_name::TaskName},
+        infra::turso::turso_task_repository::TursoTaskRepository,
+    },
+};
+
+#[tokio::test]
+async fn deletes_only_requested_task_and_keeps_list() {
+    let (database, first) = saved_task(None).await;
+    let repository = TursoTaskRepository::new(database.clone());
+    let second = Task {
+        id: TaskId::new(),
+        list_id: first.list_id,
+        name: TaskName::try_from("Outra tarefa".to_string()).expect("o nome deveria ser válido"),
+        description: None,
+    };
+    let outcome = repository
+        .save(&second)
+        .await
+        .expect("a outra tarefa deveria ser salva");
+    assert_eq!(outcome, SaveTaskOutcome::Created);
+
+    assert_eq!(
+        repository
+            .delete(first.id)
+            .await
+            .expect("a exclusão deveria funcionar"),
+        DeleteTaskOutcome::Deleted
+    );
+
+    assert_eq!(
+        repository.delete(first.id).await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    let remaining = repository
+        .find_by_list(first.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].id, second.id);
+
+    let lists = TursoListRepository::new(database);
+    assert!(
+        lists
+            .find_by_id(first.list_id)
+            .await
+            .expect("a consulta da lista deveria funcionar")
+            .is_some()
+    );
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found() {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+    assert_eq!(
+        repository
+            .delete(TaskId::new())
+            .await
+            .expect("a exclusão de ID inexistente deveria retornar sem erro"),
+        DeleteTaskOutcome::NotFound
+    );
+}
+
+#[tokio::test]
+async fn deleting_list_cascades_to_tasks() {
+    let (database, task) = saved_task(None).await;
+    let mut connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    let lists = TursoListRepository::new(database.clone());
+    assert_eq!(
+        lists
+            .delete(task.list_id)
+            .await
+            .expect("a lista deveria ser excluída"),
+        DeleteListOutcome::Deleted
+    );
+    let rows = sql::query("SELECT id FROM tasks")
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    assert!(rows.is_empty());
+}
+```
+
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod deletes;
+mod queries;
+mod query_plans;
+mod saves;
+mod support;
+mod updates;
+```
+
+### `src/features/task/infra/turso/tests/queries.rs`
+
+<!-- file: src/features/task/infra/turso/tests/queries.rs -->
+```rust
+use toasty::sql;
+
+use super::support::{saved_task, test_database};
+use crate::features::{
+    list::{
+        app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+        domain::{list::List, list_id::ListId, list_name::ListName},
+        infra::turso::turso_list_repository::TursoListRepository,
+    },
+    task::{
+        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
+        domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+        infra::turso::turso_task_repository::TursoTaskRepository,
+    },
+};
+
+async fn check_description_roundtrip(description: Option<&str>) {
+    let (database, saved) = saved_task(description).await;
+    let repository = TursoTaskRepository::new(database);
+    let tasks = repository
+        .find_by_list(saved.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].id, saved.id);
+    assert_eq!(tasks[0].list_id, saved.list_id);
+    assert_eq!(tasks[0].name, saved.name);
+    assert_eq!(tasks[0].description, saved.description);
+}
+
+#[tokio::test]
+async fn reads_description() {
+    check_description_roundtrip(Some("Descrição\ncom duas linhas")).await;
+}
+
+#[tokio::test]
+async fn reads_absent_description() {
+    check_description_roundtrip(None).await;
+}
+
+#[tokio::test]
+async fn excludes_tasks_from_other_lists() {
+    let (database, first) = saved_task(None).await;
+    let lists = TursoListRepository::new(database.clone());
+    let other = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string()).expect("o nome deveria ser válido"),
+    };
+    lists
+        .save(&other)
+        .await
+        .expect("a outra lista deveria ser salva");
+    let tasks = TursoTaskRepository::new(database);
+    let outcome = tasks
+        .save(&Task {
+            id: TaskId::new(),
+            list_id: other.id,
+            name: TaskName::try_from("Comprar pão".to_string()).expect("o nome deveria ser válido"),
+            description: None,
+        })
+        .await
+        .expect("a outra tarefa deveria ser salva");
+    assert_eq!(outcome, SaveTaskOutcome::Created);
+
+    let found = tasks
+        .find_by_list(first.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, first.id);
+}
+
+#[tokio::test]
+async fn existing_list_without_tasks_returns_empty() {
+    let database = test_database().await;
+    let lists = TursoListRepository::new(database.clone());
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Escola".to_string()).expect("o nome deveria ser válido"),
+    };
+    lists.save(&list).await.expect("a lista deveria ser salva");
+    let repository = TursoTaskRepository::new(database.clone());
+    let found = repository
+        .find_by_list(list.id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista vazia deveria existir");
+    assert!(found.is_empty());
+}
+
+#[tokio::test]
+async fn missing_list_returns_none() {
+    let database = test_database().await;
+    let id = ListId::new();
+    let repository = TursoTaskRepository::new(database.clone());
+    assert!(
+        repository
+            .find_by_list(id, Default::default())
+            .await
+            .expect("a consulta deveria funcionar")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn reads_all_tasks_in_name_order() {
+    let (database, original) = saved_task(None).await;
+    let repository = TursoTaskRepository::new(database);
+    for name in ["Zoologia", "Álgebra", "Anatomia"] {
+        let outcome = repository
+            .save(&Task {
+                id: TaskId::new(),
+                list_id: original.list_id,
+                name: TaskName::try_from(name.to_string()).expect("o nome deveria ser válido"),
+                description: None,
+            })
+            .await
+            .expect("a tarefa deveria ser salva");
+        assert_eq!(outcome, SaveTaskOutcome::Created);
+    }
+
+    let found = repository
+        .find_by_list(original.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+    let names: Vec<_> = found.iter().map(|task| task.name.as_str()).collect();
+    assert_eq!(names, ["Anatomia", "Estudar Rust", "Zoologia", "Álgebra"]);
+}
+
+#[tokio::test]
+async fn deleted_list_returns_none_instead_of_empty_tasks() {
+    let (database, original) = saved_task(None).await;
+    let lists = TursoListRepository::new(database.clone());
+    assert_eq!(
+        lists
+            .delete(original.list_id)
+            .await
+            .expect("a lista deveria ser excluída"),
+        DeleteListOutcome::Deleted
+    );
+
+    let repository = TursoTaskRepository::new(database);
+    assert!(
+        repository
+            .find_by_list(original.list_id, Default::default())
+            .await
+            .expect("a consulta deveria funcionar")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn rejects_stored_description_above_domain_limit() {
+    let (database, task) = saved_task(None).await;
+    let mut connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    sql::statement("UPDATE tasks SET description = ?1 WHERE id = ?2")
+        .bind("a".repeat(TaskDescription::MAX_LENGTH + 1))
+        .bind(task.id.to_string())
+        .exec(&mut connection)
+        .await
+        .expect("o registro inválido de teste deveria ser preparado");
+
+    let error = TursoTaskRepository::new(database)
+        .find_by_list(task.list_id, Default::default())
+        .await
+        .expect_err("a descrição inválida deveria impedir a reconstrução da tarefa");
+    assert!(matches!(&error, TaskRepositoryError::Persistence));
+}
+```
+
+### `src/features/task/infra/turso/tests/query_plans.rs`
+
+<!-- file: src/features/task/infra/turso/tests/query_plans.rs -->
+```rust
+use toasty::sql;
+
+use super::super::find_tasks_by_list::SQL;
+use super::support::test_database;
+
+#[tokio::test]
+async fn listing_uses_its_composite_index() {
+    let database = test_database().await;
+    let mut connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    let rows = sql::query(format!("EXPLAIN QUERY PLAN {SQL}"))
+        .bind("list-id")
+        .bind(51)
+        .bind(100)
+        .exec(&mut connection)
+        .await
+        .expect("o plano deveria ser consultado");
+    let details: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            row.as_record_unwrap()[3]
+                .as_str()
+                .expect("o detalhe deveria ser texto")
+        })
+        .collect();
+    let plan = details.join("\n");
+    assert!(plan.contains("tasks_list_name_id_idx"), "{plan}");
+}
+```
+
+### `src/features/task/infra/turso/tests/saves.rs`
+
+<!-- file: src/features/task/infra/turso/tests/saves.rs -->
+```rust
+use toasty::sql;
+
+use super::support::{saved_task, test_database};
+use crate::{
+    features::{
+        list::{
+            app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+            domain::list_id::ListId,
+            infra::turso::turso_list_repository::TursoListRepository,
+        },
+        task::{
+            app::interfaces::task_repository::{
+                SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            },
+            domain::{task::Task, task_id::TaskId, task_name::TaskName},
+            infra::turso::turso_task_repository::TursoTaskRepository,
+        },
+    },
+    infra::turso::database::connection::connect,
+};
+
+#[tokio::test]
+async fn saving_duplicate_task_remains_a_constraint_error() {
+    let (database, task) = saved_task(Some("Descrição original")).await;
+    let repository = TursoTaskRepository::new(database);
+
+    assert!(matches!(
+        repository.save(&task).await,
+        Err(TaskRepositoryError::ConstraintViolation)
+    ));
+
+    let tasks = repository
+        .find_by_list(task.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].description, task.description);
+}
+
+#[tokio::test]
+async fn creating_task_after_list_deletion_returns_list_not_found() {
+    let (database, task) = saved_task(None).await;
+    let lists = TursoListRepository::new(database.clone());
+    let repository = TursoTaskRepository::new(database.clone());
+
+    assert_eq!(
+        lists
+            .delete(task.list_id)
+            .await
+            .expect("a lista deveria ser excluída"),
+        DeleteListOutcome::Deleted
+    );
+
+    let result = repository
+        .save(&Task {
+            id: TaskId::new(),
+            list_id: task.list_id,
+            name: TaskName::try_from("Nova tarefa".to_string()).unwrap(),
+            description: None,
+        })
+        .await
+        .expect("a gravação condicional deveria funcionar");
+    assert_eq!(result, SaveTaskOutcome::ListNotFound);
+    let tasks = TursoTaskRepository::new(database)
+        .find_by_list(task.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar");
+    assert!(tasks.is_none());
+}
+
+#[tokio::test]
+async fn foreign_key_still_rejects_direct_insert_without_list() {
+    let database = test_database().await;
+    let mut connection = connect(&database).await.expect("a conexão deveria abrir");
+
+    let result = sql::statement("INSERT INTO tasks (id, list_id, name) VALUES (?1, ?2, ?3)")
+        .bind(TaskId::new().to_string())
+        .bind(ListId::new().to_string())
+        .bind("Estudar")
+        .exec(&mut connection)
+        .await;
+
+    assert!(
+        result
+            .as_ref()
+            .is_err_and(crate::infra::turso::database::error::is_constraint)
+    );
+}
+
+#[tokio::test]
+async fn saves_task_with_description() {
+    check_saved_description(Some("Ler sobre ownership\nFazer exercícios")).await;
+}
+
+#[tokio::test]
+async fn saves_task_without_description() {
+    check_saved_description(None).await;
+}
+
+#[tokio::test]
+async fn save_reports_missing_list_without_inserting_task() {
+    let database = test_database().await;
+    let mut connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    let repository = TursoTaskRepository::new(database);
+    let task = Task {
+        id: TaskId::new(),
+        list_id: ListId::new(),
+        name: TaskName::try_from("Estudar".to_string()).expect("o nome deveria ser válido"),
+        description: None,
+    };
+    assert_eq!(
+        repository
+            .save(&task)
+            .await
+            .expect("a gravação condicional deveria funcionar"),
+        SaveTaskOutcome::ListNotFound
+    );
+    assert!(
+        repository
+            .find_by_list(task.list_id, Default::default())
+            .await
+            .expect("a consulta deveria funcionar")
+            .is_none()
+    );
+    let rows = sql::query("SELECT COUNT(*) FROM tasks")
+        .exec(&mut connection)
+        .await
+        .unwrap();
+    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
+}
+
+async fn check_saved_description(description: Option<&str>) {
+    let (database, task) = saved_task(description).await;
+    let mut connection = crate::infra::turso::database::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    let rows = sql::query("SELECT name, list_id, description FROM tasks WHERE id = ?1")
+        .bind(task.id.to_string())
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    let row = rows
+        .first()
+        .expect("a tarefa deveria existir")
+        .as_record_unwrap();
+    assert_eq!(
+        row[0].as_str().expect("o nome deveria ser texto"),
+        "Estudar Rust"
+    );
+    assert_eq!(
+        row[1].as_str().expect("o ID deveria ser texto"),
+        task.list_id.to_string()
+    );
+    let saved = &row[2];
+    match description {
+        Some(text) => assert_eq!(saved.as_str(), Some(text)),
+        None => assert!(matches!(saved, toasty::stmt::Value::Null)),
+    }
+}
+```
+
+### `src/features/task/infra/turso/tests/support.rs`
+
+<!-- file: src/features/task/infra/turso/tests/support.rs -->
+```rust
+use toasty::Db;
+
+use crate::{
+    features::{
+        list::{
+            app::interfaces::list_repository::ListRepository,
+            domain::{list::List, list_id::ListId, list_name::ListName},
+            infra::turso::turso_list_repository::TursoListRepository,
+        },
+        task::{
+            app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
+            domain::{
+                task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+            infra::turso::turso_task_repository::TursoTaskRepository,
+        },
+    },
+    infra::turso::database::connection::open_database,
+};
+
+pub(super) async fn test_database() -> Db {
+    open_database(":memory:")
+        .await
+        .expect("o banco em memória deveria abrir")
+}
+
+pub(super) async fn saved_task(description: Option<&str>) -> (Db, Task) {
+    let database = test_database().await;
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Escola".to_string()).unwrap(),
+    };
+    TursoListRepository::new(database.clone())
+        .save(&list)
+        .await
+        .expect("a lista de teste deveria ser salva");
+    let task = Task {
+        id: TaskId::new(),
+        list_id: list.id,
+        name: TaskName::try_from("Estudar Rust".to_string()).unwrap(),
+        description: description.map(|text| TaskDescription::try_from(text.to_string()).unwrap()),
+    };
+    let outcome = TursoTaskRepository::new(database.clone())
+        .save(&task)
+        .await
+        .expect("a tarefa de teste deveria ser salva");
+    assert_eq!(outcome, SaveTaskOutcome::Created);
+    (database, task)
+}
+```
+
+### `src/features/task/infra/turso/tests/updates.rs`
+
+<!-- file: src/features/task/infra/turso/tests/updates.rs -->
+```rust
+use toasty::sql;
+
+use super::support::{saved_task, test_database};
+use crate::{
+    features::task::{
+        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
+        domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+        infra::turso::turso_task_repository::TursoTaskRepository,
+    },
+    infra::turso::database::connection::connect,
+};
+
+async fn check_update(description: Option<&str>) {
+    let (database, original) = saved_task(Some("Descrição anterior")).await;
+    let repository = TursoTaskRepository::new(database.clone());
+    let other = Task {
+        id: TaskId::new(),
+        list_id: original.list_id,
+        name: TaskName::try_from("Outra tarefa".to_string()).unwrap(),
+        description: None,
+    };
+    assert_eq!(
+        repository.save(&other).await.unwrap(),
+        SaveTaskOutcome::Created
+    );
+    let name = TaskName::try_from("Revisar Rust".to_string()).unwrap();
+    let new_description =
+        description.map(|text| TaskDescription::try_from(text.to_string()).unwrap());
+    let updated = repository
+        .update(original.id, &name, new_description.as_ref())
+        .await
+        .expect("a atualização deveria funcionar")
+        .expect("a tarefa deveria existir");
+
+    assert_eq!(updated.id, original.id);
+    assert_eq!(updated.list_id, original.list_id);
+    assert_eq!(updated.name.as_str(), "Revisar Rust");
+    assert_eq!(
+        updated.description.as_ref().map(|value| value.as_str()),
+        description
+    );
+
+    let repository = TursoTaskRepository::new(database);
+    let saved = repository
+        .find_by_list(original.list_id, Default::default())
+        .await
+        .expect("a consulta deveria funcionar")
+        .expect("a lista deveria existir");
+    assert_eq!(saved.len(), 2);
+    let stored = saved
+        .iter()
+        .find(|task| task.id == original.id)
+        .expect("a tarefa atualizada deveria existir");
+    assert_eq!(stored.list_id, original.list_id);
+    assert_eq!(stored.name, updated.name);
+    assert_eq!(stored.description, updated.description);
+    let preserved = saved
+        .iter()
+        .find(|task| task.id == other.id)
+        .expect("a outra tarefa deveria existir");
+    assert_eq!(preserved.name, other.name);
+    assert_eq!(preserved.description, other.description);
+}
+
+#[tokio::test]
+async fn updates_name_and_description() {
+    check_update(Some("Nova descrição")).await;
+}
+
+#[tokio::test]
+async fn removes_description() {
+    check_update(None).await;
+}
+
+#[tokio::test]
+async fn missing_task_returns_none() {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+    let name = TaskName::try_from("Nome".to_string()).unwrap();
+    let updated = repository
+        .update(TaskId::new(), &name, None)
+        .await
+        .expect("a atualização de ID inexistente deveria retornar sem erro");
+    assert!(updated.is_none());
+}
+
+#[tokio::test]
+async fn rolls_back_update_when_the_returned_task_is_invalid() {
+    let (database, original) = saved_task(None).await;
+    let mut connection = connect(&database).await.unwrap();
+    // A chave estrangeira existe no SQL, mas o ID não é um UUID do domínio.
+    sql::statement("INSERT INTO lists (id, name) VALUES ('invalid-id', 'Lista de teste')")
+        .exec(&mut connection)
+        .await
+        .unwrap();
+    sql::statement("UPDATE tasks SET list_id = 'invalid-id' WHERE id = ?1")
+        .bind(original.id.to_string())
+        .exec(&mut connection)
+        .await
+        .unwrap();
+
+    let repository = TursoTaskRepository::new(database);
+    let name = TaskName::try_from("Nome novo".to_string()).unwrap();
+    let result = repository.update(original.id, &name, None).await;
+    assert!(matches!(result, Err(TaskRepositoryError::Persistence)));
+
+    let rows = sql::query("SELECT name FROM tasks WHERE id = ?1")
+        .bind(original.id.to_string())
+        .exec(&mut connection)
+        .await
+        .unwrap();
+    assert_eq!(
+        rows[0].as_record_unwrap()[0].as_str(),
+        Some(original.name.as_str())
+    );
+}
+```
+
+### `src/features/task/infra/turso/turso_task_repository.rs`
+
+<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
+```rust
+use super::{
+    delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
+    update_task::update_task,
+};
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::{
+            app::interfaces::task_repository::{
+                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            },
+            domain::{
+                task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+        },
+    },
+    shared::pagination::Pagination,
+};
+
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct TursoTaskRepository {
+    database: Db,
+}
+
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<SaveTaskOutcome, TaskRepositoryError> {
+        save_task(&self.database, task).await
+    }
+
+    async fn find_by_list(
+        &self,
+        list_id: ListId,
+        pagination: Pagination,
+    ) -> Result<Option<Vec<Task>>, TaskRepositoryError> {
+        find_tasks_by_list(&self.database, list_id, pagination).await
+    }
+
+    async fn update(
+        &self,
+        id: TaskId,
+        name: &TaskName,
+        description: Option<&TaskDescription>,
+    ) -> Result<Option<Task>, TaskRepositoryError> {
+        update_task(&self.database, id, name, description).await
+    }
+
+    async fn delete(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
+        delete_task(&self.database, id).await
+    }
+}
+```
+
+### `src/features/task/infra/turso/update_task.rs`
+
+<!-- file: src/features/task/infra/turso/update_task.rs -->
+```rust
+use super::task_row::TaskRow;
+use crate::{
+    features::task::{
+        app::interfaces::task_repository::TaskRepositoryError,
+        domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+    },
+    infra::turso::database::connection::connect,
+};
+use toasty::{
+    Db,
+    schema::{Load, db::Type},
+    sql,
+};
+
+pub(super) async fn update_task(
+    database: &Db,
+    id: TaskId,
+    name: &TaskName,
+    description: Option<&TaskDescription>,
+) -> Result<Option<Task>, TaskRepositoryError> {
+    let mut connection = connect(database).await?;
+    let mut transaction = connection.transaction().await?;
+    let description = description.map(TaskDescription::as_str);
+
+    let rows = sql::query(
+        "UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3
+         RETURNING id, list_id, name, description",
+    )
+    .bind(name.as_str())
+    .bind_typed(description, Type::Text)
+    .bind(id.to_string())
+    .exec(&mut transaction)
+    .await?;
+
+    // Valide a tarefa retornada antes de confirmar a atualização.
+    let updated = rows
+        .into_iter()
+        .next()
+        .map(|row| TaskRow::load(row)?.into_task())
+        .transpose()?;
+    transaction.commit().await?;
+    Ok(updated)
+}
+```
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+pub mod infra;
+```
+
+### `src/infra/turso/database/mod.rs`
+
+<!-- file: src/infra/turso/database/mod.rs -->
+```rust
+pub mod connection;
+pub mod error;
+
+#[cfg(test)]
+mod tests;
+```
+
+### `src/infra/turso/database/connection.rs`
+
+<!-- file: src/infra/turso/database/connection.rs -->
+```rust
+use toasty::{Connection, Db, Error, sql};
+
+pub async fn open_database(path: &str) -> Result<Db, Error> {
+    let database = Db::builder()
+        .models(toasty::models!(crate::*))
+        .connect(&format!("turso:{path}"))
+        .await?;
+    let mut connection = connect(&database).await?;
+
+    for statement in [
+        include_str!("../migrations/0001_create_lists.sql"),
+        include_str!("../migrations/0002_create_tasks.sql"),
+        include_str!("../migrations/0003_index_lists.sql"),
+        include_str!("../migrations/0004_index_tasks.sql"),
+    ] {
+        sql::statement(statement).exec(&mut connection).await?;
+    }
+
+    Ok(database)
+}
+
+pub async fn connect(database: &Db) -> Result<Connection, Error> {
+    let mut connection = database.connection().await?;
+    sql::statement("PRAGMA foreign_keys = ON")
+        .exec(&mut connection)
+        .await?;
+    Ok(connection)
+}
+```
+
+### `src/infra/turso/database/tests.rs`
+
+<!-- file: src/infra/turso/database/tests.rs -->
+```rust
+use toasty::sql;
+
+use std::path::PathBuf;
+
+use super::connection::{connect, open_database};
+use toasty::Db;
+use uuid::Uuid;
+
+struct TemporaryDatabase {
+    directory: PathBuf,
+}
+
+impl TemporaryDatabase {
+    fn new() -> Self {
+        let directory = std::env::temp_dir().join(format!("todo-api-test-{}", Uuid::new_v4()));
+        std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
+        Self { directory }
+    }
+
+    fn path(&self) -> String {
+        self.directory
+            .join("test.db")
+            .to_str()
+            .expect("o caminho deveria conter texto válido")
+            .to_owned()
+    }
+}
+
+impl Drop for TemporaryDatabase {
+    fn drop(&mut self) {
+        // Limpeza também ao encerrar um teste com panic, sem provocar um segundo panic.
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+#[tokio::test]
+async fn initializes_legacy_database_without_losing_existing_lists() {
+    let temporary = TemporaryDatabase::new();
+    let path = temporary.path();
+    let list_id = Uuid::new_v4().to_string();
+    {
+        let database = Db::builder()
+            .connect(&format!("turso:{path}"))
+            .await
+            .unwrap();
+        let mut connection = connect(&database).await.unwrap();
+        sql::statement(include_str!("../migrations/0001_create_lists.sql"))
+            .exec(&mut connection)
+            .await
+            .unwrap();
+        sql::statement("INSERT INTO lists (id, name) VALUES (?1, ?2)")
+            .bind(list_id.as_str())
+            .bind("Já existente")
+            .exec(&mut connection)
+            .await
+            .unwrap();
+    }
+
+    let database = open_database(&path)
+        .await
+        .expect("o banco antigo deveria ser inicializado");
+    let mut connection = connect(&database).await.unwrap();
+    let rows = sql::query("SELECT id, name FROM lists")
+        .exec(&mut connection)
+        .await
+        .unwrap();
+    let row = rows
+        .first()
+        .expect("a lista antiga deveria ser preservada")
+        .as_record_unwrap();
+    assert_eq!(row[0].as_str().unwrap(), list_id);
+    assert_eq!(row[1].as_str().unwrap(), "Já existente");
+    assert_eq!(rows.len(), 1);
+
+    sql::statement("INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, NULL)")
+        .bind(Uuid::new_v4().to_string())
+        .bind(list_id)
+        .bind("Estudar".to_string())
+        .exec(&mut connection)
+        .await
+        .expect("a migração deveria disponibilizar a tabela de tarefas");
+}
+
+#[tokio::test]
+async fn reopening_database_preserves_lists_and_tasks() {
+    let temporary = TemporaryDatabase::new();
+    let path = temporary.path();
+    let list_id = Uuid::new_v4().to_string();
+    let task_id = Uuid::new_v4().to_string();
+    {
+        let database = open_database(&path).await.unwrap();
+        let mut connection = connect(&database).await.unwrap();
+        sql::statement("INSERT INTO lists (id, name) VALUES (?1, ?2)")
+            .bind(list_id.as_str())
+            .bind("Escola")
+            .exec(&mut connection)
+            .await
+            .unwrap();
+        sql::statement(
+            "INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, ?4)",
+        )
+        .bind(task_id.as_str())
+        .bind(list_id.as_str())
+        .bind("Estudar")
+        .bind("Descrição persistida")
+        .exec(&mut connection)
+        .await
+        .unwrap();
+    }
+
+    for reopening in 1..=2 {
+        let database = open_database(&path)
+            .await
+            .expect("o banco deveria reabrir sem repetir ou apagar dados");
+        let mut connection = connect(&database).await.unwrap();
+        let rows = sql::query(
+            "SELECT lists.id, lists.name, tasks.id, tasks.name, tasks.description
+             FROM lists JOIN tasks ON tasks.list_id = lists.id",
+        )
+        .exec(&mut connection)
+        .await
+        .unwrap();
+        let row = rows
+            .first()
+            .expect("a lista e a tarefa deveriam continuar relacionadas")
+            .as_record_unwrap();
+        assert_eq!(row[0].as_str().unwrap(), list_id, "reabertura {reopening}");
+        assert_eq!(row[1].as_str().unwrap(), "Escola");
+        assert_eq!(row[2].as_str().unwrap(), task_id);
+        assert_eq!(row[3].as_str().unwrap(), "Estudar");
+        assert_eq!(row[4].as_str().unwrap(), "Descrição persistida");
+        assert_eq!(
+            rows.len(),
+            1,
+            "a reabertura não deveria duplicar os registros"
+        );
+    }
+}
+
+#[tokio::test]
+async fn each_connection_rejects_tasks_without_an_existing_list() {
+    let database = open_database(":memory:").await.unwrap();
+    let mut first = connect(&database).await.unwrap();
+    let mut second = connect(&database).await.unwrap();
+    for connection in [&mut first, &mut second] {
+        let result = sql::statement("INSERT INTO tasks (id, list_id, name) VALUES (?1, ?2, ?3)")
+            .bind(Uuid::new_v4().to_string())
+            .bind(Uuid::new_v4().to_string())
+            .bind("Órfã".to_string())
+            .exec(connection)
+            .await;
+        assert!(
+            result
+                .as_ref()
+                .is_err_and(crate::infra::turso::database::error::is_constraint),
+            "cada conexão deveria aplicar a chave estrangeira: {result:?}"
+        );
+    }
+    let rows = sql::query("SELECT COUNT(*) FROM tasks")
+        .exec(&mut first)
+        .await
+        .unwrap();
+    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
+}
+```
+
+### `src/infra/turso/migrations/0002_create_tasks.sql`
+
+<!-- file: src/infra/turso/migrations/0002_create_tasks.sql -->
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+ id TEXT PRIMARY KEY NOT NULL,
+ list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ description TEXT
+);
+```
+
+### `src/infra/turso/migrations/0004_index_tasks.sql`
+
+<!-- file: src/infra/turso/migrations/0004_index_tasks.sql -->
+```sql
+CREATE INDEX IF NOT EXISTS tasks_list_name_id_idx ON tasks(list_id, name, id);
+```
+
+## Verificação antes de avançar
+
+```bash
+cargo fmt --check
+cargo test
+```
+
+Resultado esperado: **102 testes aprovados**.
+
+Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+
+## Exercício de compreensão
+
+Explique por que duas consultas separadas para existência da lista e tarefas poderiam observar estados diferentes.

@@ -1,0 +1,17 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "dev": "cargo run",
+    "check": "cargo check",
+    "openapi": "cargo run --locked --bin todo-api -- export-openapi openapi.json",
+    "test": "cargo test --locked --all-targets",
+    "add": "cargo add",
+    "format": "cargo fmt",
+    "format:check": "cargo fmt --check",
+    "lint": "cargo clippy --all-targets -- -D warnings",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run test",
+    "build": "cargo build --release --locked --bin todo-api",
+    "start": "cargo run --release --locked --bin todo-api"
+  }
+}

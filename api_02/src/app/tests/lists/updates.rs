@@ -1,0 +1,18 @@
+use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn updates_list_and_exposes_updated_name_in_listing() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "PUT", &path, r#"{"name":"Escola"}"#).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let updated = json_body(response).await;
+    assert_eq!(updated, json!({"id": id, "name": "Escola"}));
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([updated])));
+}

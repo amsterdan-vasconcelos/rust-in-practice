@@ -1,0 +1,782 @@
+# 07 — Casos de uso de tarefas com repositório em memória
+
+[Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
+
+## Objetivos
+
+- Distinguir lista ausente de falha técnica
+- Testar cada operação separadamente
+- Simular falhas sem Turso
+
+## Construção e decisões
+
+CreateTask recebe CreateTaskCommand, gera o TaskId e converte SaveTaskOutcome::ListNotFound em erro de negócio. ListTasks recebe um resultado Option<Vec<Task>>: None é lista inexistente; Some(vec![]) é lista existente vazia. Seus erros tipados preservam a categoria do erro técnico, sem Box nem #[source]. Os testes ficam em tests/mod.rs e arquivos por operação; support concentra o fake e as fixtures. A flag unavailable é verificada em todos os métodos do fake. Rode os testes antes de instalar qualquer outro adaptador para esta feature.
+
+## Comandos
+
+Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+
+Nenhuma dependência nova nesta aula.
+
+## Arquivos completos
+
+Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+
+### `src/features/task/app/interfaces/mod.rs`
+
+<!-- file: src/features/task/app/interfaces/mod.rs -->
+```rust
+pub mod task_repository;
+```
+
+### `src/features/task/app/interfaces/task_repository.rs`
+
+<!-- file: src/features/task/app/interfaces/task_repository.rs -->
+```rust
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+    },
+    shared::pagination::Pagination,
+};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum TaskRepositoryError {
+    #[error("o repositório de tarefas está temporariamente ocupado")]
+    Busy,
+
+    #[error("uma restrição de persistência foi violada")]
+    ConstraintViolation,
+
+    #[error("não foi possível acessar o repositório de tarefas")]
+    Persistence,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SaveTaskOutcome {
+    Created,
+    ListNotFound,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum DeleteTaskOutcome {
+    Deleted,
+    NotFound,
+}
+
+pub trait TaskRepository {
+    /// Salva a tarefa somente se a lista existir no momento da gravação.
+    async fn save(&self, task: &Task) -> Result<SaveTaskOutcome, TaskRepositoryError>;
+
+    /// Consulta lista e tarefas no mesmo snapshot: None indica lista inexistente.
+    /// Retorna até limit + 1 tarefas; uma página vazia de lista existente é Some(vec![]).
+    async fn find_by_list(
+        &self,
+        list_id: ListId,
+        pagination: Pagination,
+    ) -> Result<Option<Vec<Task>>, TaskRepositoryError>;
+
+    async fn update(
+        &self,
+        id: TaskId,
+        name: &TaskName,
+        description: Option<&TaskDescription>,
+    ) -> Result<Option<Task>, TaskRepositoryError>;
+
+    async fn delete(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError>;
+}
+```
+
+### `src/features/task/app/mod.rs`
+
+<!-- file: src/features/task/app/mod.rs -->
+```rust
+pub mod interfaces;
+pub mod usecases;
+```
+
+### `src/features/task/app/usecases/create_task.rs`
+
+<!-- file: src/features/task/app/usecases/create_task.rs -->
+```rust
+use thiserror::Error;
+
+use crate::features::{
+    list::domain::list_id::ListId,
+    task::{
+        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
+        domain::{
+            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        },
+    },
+};
+
+pub struct CreateTaskCommand {
+    pub list_id: ListId,
+    pub name: TaskName,
+    pub description: Option<TaskDescription>,
+}
+
+#[derive(Debug, Error)]
+pub enum CreateTaskError {
+    #[error("lista não encontrada")]
+    ListNotFound,
+
+    #[error("{0}")]
+    TaskRepository(TaskRepositoryError),
+}
+
+pub struct CreateTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> CreateTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, command: CreateTaskCommand) -> Result<Task, CreateTaskError> {
+        let task = Task {
+            id: TaskId::new(),
+            list_id: command.list_id,
+            name: command.name,
+            description: command.description,
+        };
+
+        match self.repository.save(&task).await? {
+            SaveTaskOutcome::Created => Ok(task),
+            SaveTaskOutcome::ListNotFound => Err(CreateTaskError::ListNotFound),
+        }
+    }
+}
+
+impl From<TaskRepositoryError> for CreateTaskError {
+    fn from(error: TaskRepositoryError) -> Self {
+        Self::TaskRepository(error)
+    }
+}
+```
+
+### `src/features/task/app/usecases/delete_task.rs`
+
+<!-- file: src/features/task/app/usecases/delete_task.rs -->
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, TaskRepositoryError},
+    domain::task_id::TaskId,
+};
+
+pub struct DeleteTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> DeleteTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
+        self.repository.delete(id).await
+    }
+}
+```
+
+### `src/features/task/app/usecases/list_tasks.rs`
+
+<!-- file: src/features/task/app/usecases/list_tasks.rs -->
+```rust
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::{
+            app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+            domain::task::Task,
+        },
+    },
+    shared::pagination::{Page, Pagination},
+};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ListTasksError {
+    #[error("lista não encontrada")]
+    ListNotFound,
+
+    #[error("{0}")]
+    TaskRepository(TaskRepositoryError),
+}
+
+pub struct ListTasks<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> ListTasks<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        list_id: ListId,
+        pagination: Pagination,
+    ) -> Result<Page<Task>, ListTasksError> {
+        let items = self
+            .repository
+            .find_by_list(list_id, pagination)
+            .await?
+            .ok_or(ListTasksError::ListNotFound)?;
+        Ok(Page::from_fetched(items, pagination))
+    }
+}
+
+impl From<TaskRepositoryError> for ListTasksError {
+    fn from(error: TaskRepositoryError) -> Self {
+        Self::TaskRepository(error)
+    }
+}
+```
+
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod tests;
+```
+
+### `src/features/task/app/usecases/tests/create_task.rs`
+
+<!-- file: src/features/task/app/usecases/tests/create_task.rs -->
+```rust
+use super::support::{InMemoryTaskRepository, command};
+use crate::features::{
+    list::domain::list_id::ListId, task::app::interfaces::task_repository::TaskRepositoryError,
+};
+
+use super::super::create_task::{CreateTask, CreateTaskError};
+
+#[tokio::test]
+async fn creates_and_saves_task_with_description() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let created = CreateTask::new(repository.clone())
+        .execute(command(list_id, "Estudar"))
+        .await
+        .unwrap();
+    assert_eq!(created.list_id, list_id);
+    assert_eq!(created.name.as_str(), "Estudar");
+    assert_eq!(
+        created.description.as_ref().map(|value| value.as_str()),
+        Some("Descrição")
+    );
+    let saved = repository.tasks.lock().unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].id, created.id);
+    assert_eq!(saved[0].name, created.name);
+    assert_eq!(saved[0].description, created.description);
+}
+
+#[tokio::test]
+async fn creates_task_without_description() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let mut input = command(list_id, "Estudar");
+    input.description = None;
+    let created = CreateTask::new(repository.clone())
+        .execute(input)
+        .await
+        .unwrap();
+    assert!(created.description.is_none());
+    let saved = repository.tasks.lock().unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].id, created.id);
+    assert!(saved[0].description.is_none());
+}
+
+#[tokio::test]
+async fn missing_list_is_a_business_error_without_saving() {
+    let repository = InMemoryTaskRepository::new(ListId::new());
+    let result = CreateTask::new(repository.clone())
+        .execute(command(ListId::new(), "Estudar"))
+        .await;
+    assert!(matches!(result, Err(CreateTaskError::ListNotFound)));
+    assert!(repository.tasks.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn persistence_failure_is_not_reported_as_missing_list() {
+    let list_id = ListId::new();
+    let mut repository = InMemoryTaskRepository::new(list_id);
+    repository.unavailable = true;
+    let result = CreateTask::new(repository.clone())
+        .execute(command(list_id, "Estudar"))
+        .await;
+    assert!(matches!(
+        result,
+        Err(CreateTaskError::TaskRepository(
+            TaskRepositoryError::Persistence
+        ))
+    ));
+    assert!(repository.tasks.lock().unwrap().is_empty());
+}
+```
+
+### `src/features/task/app/usecases/tests/delete_task.rs`
+
+<!-- file: src/features/task/app/usecases/tests/delete_task.rs -->
+```rust
+use super::support::{InMemoryTaskRepository, task};
+use crate::features::{
+    list::domain::list_id::ListId,
+    task::{
+        app::interfaces::task_repository::{
+            DeleteTaskOutcome, TaskRepository, TaskRepositoryError,
+        },
+        domain::task_id::TaskId,
+    },
+};
+
+use super::super::delete_task::DeleteTask;
+
+#[tokio::test]
+async fn deletes_only_requested_task_and_repeating_returns_not_found() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let first = task(list_id, "Primeira");
+    let other = task(list_id, "Outra");
+    repository.save(&first).await.unwrap();
+    repository.save(&other).await.unwrap();
+    let usecase = DeleteTask::new(repository.clone());
+    assert_eq!(
+        usecase.execute(first.id).await.unwrap(),
+        DeleteTaskOutcome::Deleted
+    );
+    assert_eq!(
+        usecase.execute(first.id).await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].id, other.id);
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found_without_changing_others() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let other = task(list_id, "Outra");
+    repository.save(&other).await.unwrap();
+    assert_eq!(
+        DeleteTask::new(repository.clone())
+            .execute(TaskId::new())
+            .await
+            .unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].id, other.id);
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_without_deleting() {
+    let list_id = ListId::new();
+    let mut repository = InMemoryTaskRepository::new(list_id);
+    let original = task(list_id, "Estudar");
+    repository.save(&original).await.unwrap();
+    repository.unavailable = true;
+    let result = DeleteTask::new(repository.clone())
+        .execute(original.id)
+        .await;
+    assert!(matches!(result, Err(TaskRepositoryError::Persistence)));
+    assert_eq!(repository.tasks.lock().unwrap()[0].id, original.id);
+}
+```
+
+### `src/features/task/app/usecases/tests/list_tasks.rs`
+
+<!-- file: src/features/task/app/usecases/tests/list_tasks.rs -->
+```rust
+use super::support::{InMemoryTaskRepository, task};
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+    },
+    shared::pagination::Pagination,
+};
+
+use super::super::list_tasks::{ListTasks, ListTasksError};
+
+#[tokio::test]
+async fn existing_list_without_tasks_returns_empty_page() {
+    let list_id = ListId::new();
+    let page = ListTasks::new(InMemoryTaskRepository::new(list_id))
+        .execute(list_id, Pagination::default())
+        .await
+        .unwrap();
+    assert!(page.items.is_empty());
+    assert!(!page.has_more);
+}
+
+#[tokio::test]
+async fn applies_offset_and_detects_next_page() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let mut ids = Vec::new();
+    for name in ["A", "B", "C"] {
+        let task = task(list_id, name);
+        repository.save(&task).await.unwrap();
+        ids.push(task.id);
+    }
+    let page = ListTasks::new(repository)
+        .execute(list_id, Pagination::new(1, 1).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 1);
+    assert_eq!(page.items[0].id, ids[1]);
+    assert!(page.has_more);
+    assert_eq!(page.pagination.limit(), 1);
+    assert_eq!(page.pagination.offset(), 1);
+}
+
+#[tokio::test]
+async fn missing_list_is_a_business_error() {
+    let result = ListTasks::new(InMemoryTaskRepository::new(ListId::new()))
+        .execute(ListId::new(), Pagination::default())
+        .await;
+    assert!(matches!(result, Err(ListTasksError::ListNotFound)));
+}
+
+#[tokio::test]
+async fn persistence_failure_is_not_reported_as_missing_list() {
+    let list_id = ListId::new();
+    let mut repository = InMemoryTaskRepository::new(list_id);
+    repository.unavailable = true;
+    let result = ListTasks::new(repository)
+        .execute(list_id, Pagination::default())
+        .await;
+    assert!(matches!(
+        result,
+        Err(ListTasksError::TaskRepository(
+            TaskRepositoryError::Persistence
+        ))
+    ));
+}
+```
+
+### `src/features/task/app/usecases/tests/mod.rs`
+
+<!-- file: src/features/task/app/usecases/tests/mod.rs -->
+```rust
+mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+```
+
+### `src/features/task/app/usecases/tests/support.rs`
+
+<!-- file: src/features/task/app/usecases/tests/support.rs -->
+```rust
+use std::sync::{Arc, Mutex};
+
+use super::super::create_task::CreateTaskCommand;
+
+use crate::{
+    features::{
+        list::domain::list_id::ListId,
+        task::{
+            app::interfaces::task_repository::{
+                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            },
+            domain::{
+                task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+        },
+    },
+    shared::pagination::Pagination,
+};
+
+#[derive(Clone)]
+pub(super) struct InMemoryTaskRepository {
+    list_id: ListId,
+    pub(super) tasks: Arc<Mutex<Vec<Task>>>,
+    pub(super) unavailable: bool,
+}
+
+impl InMemoryTaskRepository {
+    pub(super) fn new(list_id: ListId) -> Self {
+        Self {
+            list_id,
+            tasks: Arc::new(Mutex::new(Vec::new())),
+            unavailable: false,
+        }
+    }
+}
+
+impl TaskRepository for InMemoryTaskRepository {
+    async fn save(&self, task: &Task) -> Result<SaveTaskOutcome, TaskRepositoryError> {
+        if self.unavailable {
+            return Err(TaskRepositoryError::Persistence);
+        }
+        if task.list_id != self.list_id {
+            return Ok(SaveTaskOutcome::ListNotFound);
+        }
+        self.tasks.lock().unwrap().push(task.clone());
+        Ok(SaveTaskOutcome::Created)
+    }
+
+    async fn find_by_list(
+        &self,
+        list_id: ListId,
+        pagination: Pagination,
+    ) -> Result<Option<Vec<Task>>, TaskRepositoryError> {
+        if self.unavailable {
+            return Err(TaskRepositoryError::Persistence);
+        }
+        if list_id != self.list_id {
+            return Ok(None);
+        }
+        let mut tasks = self.tasks.lock().unwrap().clone();
+        tasks.sort_by_key(|task| (task.name.as_str().to_owned(), task.id.to_string()));
+        Ok(Some(
+            tasks
+                .into_iter()
+                .skip(pagination.offset() as usize)
+                .take(pagination.fetch_limit() as usize)
+                .collect(),
+        ))
+    }
+
+    async fn update(
+        &self,
+        id: TaskId,
+        name: &TaskName,
+        description: Option<&TaskDescription>,
+    ) -> Result<Option<Task>, TaskRepositoryError> {
+        if self.unavailable {
+            return Err(TaskRepositoryError::Persistence);
+        }
+        let mut tasks = self.tasks.lock().unwrap();
+        let Some(task) = tasks.iter_mut().find(|task| task.id == id) else {
+            return Ok(None);
+        };
+        task.name = name.clone();
+        task.description = description.cloned();
+        Ok(Some(task.clone()))
+    }
+
+    async fn delete(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
+        if self.unavailable {
+            return Err(TaskRepositoryError::Persistence);
+        }
+        let mut tasks = self.tasks.lock().unwrap();
+        let before = tasks.len();
+        tasks.retain(|task| task.id != id);
+        Ok(if tasks.len() != before {
+            DeleteTaskOutcome::Deleted
+        } else {
+            DeleteTaskOutcome::NotFound
+        })
+    }
+}
+
+pub(super) fn command(list_id: ListId, name: &str) -> CreateTaskCommand {
+    CreateTaskCommand {
+        list_id,
+        name: TaskName::try_from(name.to_owned()).unwrap(),
+        description: Some(TaskDescription::try_from("Descrição".to_owned()).unwrap()),
+    }
+}
+
+pub(super) fn task(list_id: ListId, name: &str) -> Task {
+    let command = command(list_id, name);
+    Task {
+        id: TaskId::new(),
+        list_id,
+        name: command.name,
+        description: command.description,
+    }
+}
+```
+
+### `src/features/task/app/usecases/tests/update_task.rs`
+
+<!-- file: src/features/task/app/usecases/tests/update_task.rs -->
+```rust
+use super::support::{InMemoryTaskRepository, task};
+use crate::features::{
+    list::domain::list_id::ListId,
+    task::{
+        app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+        domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+    },
+};
+
+use super::super::update_task::{UpdateTask, UpdateTaskCommand};
+
+#[tokio::test]
+async fn updates_only_requested_task_and_preserves_identity() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let original = task(list_id, "Estudar");
+    let other = task(list_id, "Outra");
+    repository.save(&original).await.unwrap();
+    repository.save(&other).await.unwrap();
+    let updated = UpdateTask::new(repository.clone())
+        .execute(
+            original.id,
+            UpdateTaskCommand {
+                name: TaskName::try_from("Revisar".to_string()).unwrap(),
+                description: Some(TaskDescription::try_from("Nova descrição".to_string()).unwrap()),
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(updated.id, original.id);
+    assert_eq!(updated.list_id, list_id);
+    assert_eq!(updated.name.as_str(), "Revisar");
+    assert_eq!(
+        updated.description.as_ref().map(|value| value.as_str()),
+        Some("Nova descrição")
+    );
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 2);
+    assert_eq!(stored[0].name, updated.name);
+    assert_eq!(stored[0].description, updated.description);
+    assert_eq!(stored[1].id, other.id);
+    assert_eq!(stored[1].name, other.name);
+    assert_eq!(stored[1].description, other.description);
+}
+
+#[tokio::test]
+async fn removes_previous_description() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let original = task(list_id, "Estudar");
+    repository.save(&original).await.unwrap();
+    let updated = UpdateTask::new(repository.clone())
+        .execute(
+            original.id,
+            UpdateTaskCommand {
+                name: original.name.clone(),
+                description: None,
+            },
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(updated.description.is_none());
+    assert!(repository.tasks.lock().unwrap()[0].description.is_none());
+}
+
+#[tokio::test]
+async fn missing_task_returns_none_without_inserting() {
+    let repository = InMemoryTaskRepository::new(ListId::new());
+    let result = UpdateTask::new(repository.clone())
+        .execute(
+            TaskId::new(),
+            UpdateTaskCommand {
+                name: TaskName::try_from("Nome".to_string()).unwrap(),
+                description: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert!(result.is_none());
+    assert!(repository.tasks.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_without_changing_task() {
+    let list_id = ListId::new();
+    let mut repository = InMemoryTaskRepository::new(list_id);
+    let original = task(list_id, "Estudar");
+    repository.save(&original).await.unwrap();
+    repository.unavailable = true;
+    let result = UpdateTask::new(repository.clone())
+        .execute(
+            original.id,
+            UpdateTaskCommand {
+                name: TaskName::try_from("Novo".to_string()).unwrap(),
+                description: None,
+            },
+        )
+        .await;
+    assert!(matches!(result, Err(TaskRepositoryError::Persistence)));
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].name, original.name);
+    assert_eq!(stored[0].description, original.description);
+}
+```
+
+### `src/features/task/app/usecases/update_task.rs`
+
+<!-- file: src/features/task/app/usecases/update_task.rs -->
+```rust
+use crate::features::task::{
+    app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+    domain::{task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+};
+
+pub struct UpdateTaskCommand {
+    pub name: TaskName,
+    pub description: Option<TaskDescription>,
+}
+
+pub struct UpdateTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> UpdateTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        id: TaskId,
+        command: UpdateTaskCommand,
+    ) -> Result<Option<Task>, TaskRepositoryError> {
+        self.repository
+            .update(id, &command.name, command.description.as_ref())
+            .await
+    }
+}
+```
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+```
+
+## Verificação antes de avançar
+
+```bash
+cargo fmt --check
+cargo test
+```
+
+Resultado esperado: **77 testes aprovados**.
+
+Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+
+## Exercício de compreensão
+
+Mostre os testes que diferenciam uma lista ausente de Persistence em CreateTask e ListTasks.

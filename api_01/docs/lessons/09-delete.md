@@ -16,6 +16,21 @@ Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arqu
 
 ## 1. Escreva a operação na aplicação
 
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+Acrescente `delete_task` aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.
+
 ### `src/features/task/app/interfaces/task_repository.rs`
 
 <!-- file: src/features/task/app/interfaces/task_repository.rs -->
@@ -66,18 +81,24 @@ impl<R: TaskRepository> DeleteTask<R> {
 
 `DeleteTask::execute` recebe o ID e passa uma referência ao repositório. Ele devolve o resultado da operação para que o handler decida qual resposta HTTP enviar.
 
-**Arquivo** `src/features/task/app/usecases/mod.rs`
+## 2. Implemente a operação no banco
 
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
 ```rust
-pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod update_task;
+mod delete_task;
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
 ```
 
-Declare o novo caso de uso em `usecases`. Os módulos das outras operações continuam disponíveis.
-
-## 2. Implemente a operação no banco
+`mod delete_task;` declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.
 
 ### `src/features/task/infra/turso/delete_task.rs`
 
@@ -152,20 +173,21 @@ impl TaskRepository for TursoTaskRepository {
 
 Acrescente `delete` à implementação da trait do repositório. O método delega a exclusão para a função SQL.
 
-**Arquivo** `src/features/task/infra/turso/mod.rs`
+## 3. Conecte o serviço e exponha a rota
 
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
 ```rust
-mod delete_task;
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
+pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
 ```
 
-O novo arquivo de persistência fica dentro do adaptador Turso.
-
-## 3. Conecte o serviço e exponha a rota
+Declare `delete_task` antes de escrever o novo handler.
 
 **Arquivo** `src/features/task/infra/services.rs`
 
@@ -239,20 +261,6 @@ pub async fn delete_task(
 ```
 
 `Path<String>` extrai o ID. O `match` responde **204** com corpo vazio quando a tarefa é excluída, **404** quando o ID estava ausente ou **500** se o repositório devolveu erro.
-
-### `src/features/task/infra/http/mod.rs`
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-pub mod update_task;
-```
-
-Acrescente o novo handler aos módulos HTTP da feature.
 
 ### `src/features/task/infra/http/routes.rs`
 
@@ -368,21 +376,6 @@ impl TaskRepository for InMemoryTaskRepository {
 
 `retain` mantém no vetor as tarefas cujo ID é diferente do solicitado. Comparar o tamanho antes e depois indica se alguma foi apagada.
 
-### `src/features/task/app/usecases/mod.rs`
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-O módulo de testes da aplicação continua carregando o repositório em memória.
-
 ### `src/features/task/app/usecases/delete_task.rs`
 
 <!-- file: src/features/task/app/usecases/delete_task.rs -->
@@ -470,6 +463,19 @@ mod tests {
 
 **Aplicação · 3 testes novos.** Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.
 
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod deletes;
+mod queries;
+mod saves;
+mod support;
+mod updates;
+```
+
+Acrescente o arquivo da operação à suíte do adaptador.
+
 ### `src/features/task/infra/turso/tests/deletes.rs`
 
 <!-- file: src/features/task/infra/turso/tests/deletes.rs -->
@@ -539,36 +545,6 @@ async fn returns_delete_failure() {
 ```
 
 **Turso · 3 testes novos.** A suíte confere que só o registro escolhido é apagado, que um ID ausente é tratado como `NotFound` e que falhas são propagadas.
-
-### `src/features/task/infra/turso/tests/mod.rs`
-
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
-```rust
-mod deletes;
-mod queries;
-mod saves;
-mod support;
-mod updates;
-```
-
-Acrescente o arquivo da operação à suíte do adaptador.
-
-### `src/features/task/infra/turso/mod.rs`
-
-<!-- file: src/features/task/infra/turso/mod.rs -->
-```rust
-mod delete_task;
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
-
-#[cfg(test)]
-mod tests;
-```
-
-O módulo `tests` carrega a suíte do Turso quando rodamos os testes.
 
 ### `src/features/task/infra/services.rs`
 
@@ -644,6 +620,19 @@ mod tests {
 ```
 
 Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+```
+
+Acrescente os cenários da nova rota aos testes do router.
 
 ### `src/app/tests/delete_task.rs`
 
@@ -730,19 +719,6 @@ async fn persistence_failure_returns_internal_server_error() {
 ```
 
 **HTTP · 3 testes novos.** Os cenários conferem status 204 com corpo vazio e exclusão seletiva, status 404 para ID ausente e status 500 quando o banco falha.
-
-### `src/app/tests/mod.rs`
-
-<!-- file: src/app/tests/mod.rs -->
-```rust
-mod create_task;
-mod delete_task;
-mod list_tasks;
-mod support;
-mod update_task;
-```
-
-Acrescente os cenários da nova rota aos testes do router.
 
 ```bash
 cargo test

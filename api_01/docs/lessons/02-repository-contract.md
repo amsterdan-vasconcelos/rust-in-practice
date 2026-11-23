@@ -14,13 +14,43 @@ Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arqu
 - Entender as referências da assinatura e o retorno da operação
 - Conectar a pasta da aplicação aos módulos da feature
 
-## 1. Declare o contrato
+## 1. Declare os módulos da aplicação
 
 ```bash
 mkdir -p src/features/task/app/interfaces
 ```
 
-Essa pasta guarda as interfaces da aplicação. Vamos começar pelo contrato de que precisamos agora, o de salvar uma tarefa.
+Essa pasta guarda as interfaces da aplicação. Declare os módulos até chegar ao arquivo que vai conter o contrato.
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+```
+
+A feature agora tem aplicação e domínio. A interface usa `Task`, que continua definida em `domain`.
+
+### `src/features/task/app/mod.rs`
+
+<!-- file: src/features/task/app/mod.rs -->
+```rust
+pub mod interfaces;
+```
+
+O módulo `app` reúne as partes da aplicação. Ele começa com a pasta `interfaces`.
+
+### `src/features/task/app/interfaces/mod.rs`
+
+<!-- file: src/features/task/app/interfaces/mod.rs -->
+```rust
+pub mod task_repository;
+```
+
+O `mod` declara o arquivo `task_repository.rs`. O `pub` permite que os outros módulos usem a trait por esse caminho.
+
+## 2. Declare o contrato
 
 ### `src/features/task/app/interfaces/task_repository.rs`
 
@@ -39,36 +69,6 @@ Uma trait descreve operações que um tipo deve oferecer. Qualquer repositório 
 - `&Task` empresta a tarefa. Quem chamou continua com ela depois da gravação.
 - `Ok(())` confirma a gravação. `Err(String)` traz a mensagem de falha.
 - `async fn` permite que uma implementação espere uma operação, por exemplo, uma gravação no banco. Nesta aula, estamos só declarando a assinatura.
-
-## 2. Conecte os módulos
-
-### `src/features/task/app/interfaces/mod.rs`
-
-<!-- file: src/features/task/app/interfaces/mod.rs -->
-```rust
-pub mod task_repository;
-```
-
-O `mod` declara o arquivo `task_repository.rs`. O `pub` permite que os outros módulos usem a trait por esse caminho.
-
-### `src/features/task/app/mod.rs`
-
-<!-- file: src/features/task/app/mod.rs -->
-```rust
-pub mod interfaces;
-```
-
-O módulo `app` reúne as partes da aplicação. Ele começa com a pasta `interfaces`.
-
-### `src/features/task/mod.rs`
-
-<!-- file: src/features/task/mod.rs -->
-```rust
-pub mod app;
-pub mod domain;
-```
-
-A feature agora tem aplicação e domínio. A interface usa `Task`, que continua definida em `domain`.
 
 ## 3. Confira o projeto
 

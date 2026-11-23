@@ -10,7 +10,7 @@ Pré-requisito: [Criar o primeiro projeto Rust](00-project.md).
 - Validar o nome e a descrição antes de criar a tarefa
 - Rodar e entender os primeiros testes do projeto
 
-## 1. Escreva a estrutura da tarefa
+## 1. Crie a pasta e declare os módulos
 
 Dentro de `api_01`, rode o comando abaixo.
 
@@ -19,6 +19,56 @@ mkdir -p src/features/task/domain
 ```
 
 A opção `-p` cria também as pastas intermediárias que estiverem faltando.
+A seguir, salve as declarações dos módulos de cima para baixo, começando
+pelo `main.rs`. Com esse caminho ligado, o Rust Analyzer consegue analisar
+o `task.rs` enquanto você escreve, oferecendo sugestões e informações de
+tipo no editor.
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+A linha nova é `mod features;`. Ela diz ao Rust que o próximo arquivo da árvore é `src/features/mod.rs`.
+
+### `src/features/mod.rs`
+
+<!-- file: src/features/mod.rs -->
+```rust
+pub mod task;
+```
+
+`pub mod task;` aponta para a funcionalidade inteira, que
+começa em `task/mod.rs`. O caminho muda porque este arquivo está em `features`.
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod domain;
+```
+
+Este `mod.rs` declara o módulo `domain`. O Rust encontra seu conteúdo
+em `domain/mod.rs`.
+
+### `src/features/task/domain/mod.rs`
+
+<!-- file: src/features/task/domain/mod.rs -->
+```rust
+pub mod task;
+```
+
+Aqui, `mod task;` declara o módulo que vamos escrever em `task.rs`, ao lado desse arquivo.
+O `pub` deixa outros módulos acessarem `task` pelo caminho do domínio.
+
+## 2. Escreva a estrutura da tarefa
+
 Crie o arquivo abaixo. A cada etapa, o novo bloco de `task.rs` já inclui o
 código anterior. Substitua o conteúdo inteiro do arquivo pela nova versão.
 
@@ -66,7 +116,7 @@ dados. Os campos públicos também podem ser alterados se a tarefa estiver em
 uma variável mutável. Vamos usar o construtor para aplicar as regras ao
 criar uma tarefa.
 
-## 2. Acrescente a validação do nome
+## 3. Acrescente a validação do nome
 
 **Arquivo** `src/features/task/domain/task.rs`
 
@@ -113,7 +163,7 @@ para guardar. `Err` carrega uma mensagem de erro.
 3. `to_owned()` transforma o trecho devolvido por `trim()` em uma
    `String` que a tarefa pode guardar.
 
-## 3. Acrescente a validação da descrição
+## 4. Acrescente a validação da descrição
 
 **Arquivo** `src/features/task/domain/task.rs`
 
@@ -161,7 +211,7 @@ dentro do limite, devolve o mesmo texto, com os espaços e as quebras de linha
 preservados. Uma string vazia também é válida. A função é pública para que
 o HTTP possa conferir a descrição antes de criar a tarefa.
 
-## 4. Use as validações ao criar a tarefa
+## 5. Use as validações ao criar a tarefa
 
 **Arquivo** `src/features/task/domain/task.rs`
 
@@ -229,55 +279,6 @@ Em `validate_name(name)?`, o `?` pega o nome limpo quando recebe `Ok`.
 Se receber `Err`, encerra a função e devolve esse erro. Depois, o `match`
 valida o texto no caso de `Some(text)` e mantém `None` quando a descrição
 está ausente. Com os dados prontos, `Ok(Self { ... })` devolve a tarefa.
-
-## 5. Conecte os módulos
-
-Crie cada arquivo abaixo no caminho indicado. Para `src/main.rs`, atualize
-o arquivo que veio da primeira aula.
-
-### `src/features/task/domain/mod.rs`
-
-<!-- file: src/features/task/domain/mod.rs -->
-```rust
-pub mod task;
-```
-
-Aqui, `mod task;` declara o módulo em `task.rs`, ao lado desse arquivo.
-O `pub` deixa outros módulos acessarem `task` pelo caminho do domínio.
-
-### `src/features/task/mod.rs`
-
-<!-- file: src/features/task/mod.rs -->
-```rust
-pub mod domain;
-```
-
-Este `mod.rs` declara o módulo `domain`. O Rust encontra seu conteúdo
-em `domain/mod.rs`.
-
-### `src/features/mod.rs`
-
-<!-- file: src/features/mod.rs -->
-```rust
-pub mod task;
-```
-
-Este outro `pub mod task;` aponta para a funcionalidade inteira, que
-começa em `task/mod.rs`. O caminho muda porque este arquivo está em `features`.
-
-### `src/main.rs`
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-
-fn main() {
-    println!("Hello, world!");
-}
-```
-
-A linha nova é `mod features;`. Ela liga o `main.rs` a
-`features/mod.rs`, que por sua vez liga o restante da estrutura que montamos.
 
 ## 6. Acrescente e rode os primeiros testes
 

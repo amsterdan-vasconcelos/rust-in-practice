@@ -42,7 +42,71 @@ tokio = { version = "1", features = ["macros", "rt"] }
 
 Confira que o Toasty entrou nas dependências da aplicação. O Tokio continua disponível para os testes.
 
-## 2. Defina a tabela e abra o banco
+## 2. Declare os módulos da infraestrutura
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+mod infra;
+
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+`mod infra;` conecta a infraestrutura comum. O programa de exemplo ainda imprime a mensagem da primeira aula.
+
+### `src/infra/mod.rs`
+
+<!-- file: src/infra/mod.rs -->
+```rust
+pub mod turso;
+```
+
+A infraestrutura compartilhada passa a declarar o módulo `turso`.
+
+### `src/infra/turso/mod.rs`
+
+<!-- file: src/infra/turso/mod.rs -->
+```rust
+pub mod database;
+```
+
+Este é o caminho pelo qual a aplicação vai importar `open_database`.
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+pub mod infra;
+```
+
+A feature ganha o módulo `infra` ao lado de `domain` e `app`.
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod turso;
+```
+
+A infraestrutura da feature declara a pasta onde ficará o adaptador Turso.
+
+**Arquivo** `src/features/task/infra/turso/mod.rs`
+
+```rust
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+```
+
+Cada declaração dá um lugar aos arquivos que vamos escrever. `pub mod turso_task_repository;` também deixa o repositório disponível para a montagem dos serviços.
+
+## 3. Crie a tabela e implemente a gravação
 
 ### `src/infra/turso/schema.sql`
 
@@ -98,26 +162,6 @@ pub async fn open_database(path: &str) -> Result<Db, String> {
 ```
 
 `open_database` registra os modelos, abre o banco pelo caminho informado e executa o SQL incluído por `include_str!`. Se abrir o banco ou criar a tabela falhar, a mensagem contém o caminho e a causa original.
-
-### `src/infra/turso/mod.rs`
-
-<!-- file: src/infra/turso/mod.rs -->
-```rust
-pub mod database;
-```
-
-Este é o caminho pelo qual a aplicação vai importar `open_database`.
-
-### `src/infra/mod.rs`
-
-<!-- file: src/infra/mod.rs -->
-```rust
-pub mod turso;
-```
-
-A infraestrutura compartilhada passa a declarar o módulo `turso`.
-
-## 3. Implemente o salvamento
 
 ### `src/features/task/infra/turso/save_task.rs`
 
@@ -178,50 +222,6 @@ impl TaskRepository for TursoTaskRepository {
 
 O adaptador guarda o `Db` e implementa a trait da aplicação. Quando recebe `save`, delega a gravação para a função que acabamos de escrever.
 
-**Arquivo** `src/features/task/infra/turso/mod.rs`
-
-```rust
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-```
-
-O módulo expõe o repositório e declara os arquivos usados pela sua implementação.
-
-### `src/features/task/infra/mod.rs`
-
-<!-- file: src/features/task/infra/mod.rs -->
-```rust
-pub mod turso;
-```
-
-A infraestrutura da feature passa a conter o adaptador Turso.
-
-### `src/features/task/mod.rs`
-
-<!-- file: src/features/task/mod.rs -->
-```rust
-pub mod app;
-pub mod domain;
-pub mod infra;
-```
-
-A feature ganha o módulo `infra` ao lado de `domain` e `app`.
-
-### `src/main.rs`
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-mod infra;
-
-fn main() {
-    println!("Hello, world!");
-}
-```
-
-`mod infra;` conecta a infraestrutura comum. O programa de exemplo ainda imprime a mensagem da primeira aula.
-
 ## 4. Acrescente e rode os testes
 
 ```bash
@@ -229,6 +229,30 @@ mkdir -p src/features/task/infra/turso/tests
 ```
 
 Os testes de persistência vão ficar junto do adaptador, em arquivos por operação.
+
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
+```rust
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+
+#[cfg(test)]
+mod tests;
+```
+
+Carregue o módulo `tests` somente ao compilar os testes.
+
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod saves;
+mod support;
+```
+
+Declare os testes de salvamento e o arquivo de apoio.
 
 ### `src/features/task/infra/turso/tests/support.rs`
 
@@ -320,30 +344,6 @@ async fn rejects_duplicate_id() {
 ```
 
 Os testes gravam pelo repositório e leem as colunas para conferir descrição preenchida, vazia ou ausente. O último cenário prova que repetir um ID gera erro.
-
-### `src/features/task/infra/turso/tests/mod.rs`
-
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
-```rust
-mod saves;
-mod support;
-```
-
-Declare os testes de salvamento e o arquivo de apoio.
-
-### `src/features/task/infra/turso/mod.rs`
-
-<!-- file: src/features/task/infra/turso/mod.rs -->
-```rust
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-
-#[cfg(test)]
-mod tests;
-```
-
-Carregue o módulo `tests` somente ao compilar os testes.
 
 ```bash
 cargo test

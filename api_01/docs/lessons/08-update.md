@@ -16,6 +16,20 @@ Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arqu
 
 ## 1. Escreva a operação na aplicação
 
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+Acrescente `update_task` aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.
+
 ### `src/features/task/app/interfaces/task_repository.rs`
 
 <!-- file: src/features/task/app/interfaces/task_repository.rs -->
@@ -72,17 +86,23 @@ impl<R: TaskRepository> UpdateTask<R> {
 
 O caso de uso passa o ID recebido a `Task::new` para validar os novos dados. Se o repositório atualizar a tarefa, devolve `Ok(Some(task))`. Se o ID estiver ausente, devolve `Ok(None)`. Um erro de validação ou persistência sai como `Err`.
 
-**Arquivo** `src/features/task/app/usecases/mod.rs`
+## 2. Implemente a operação no banco
 
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
 ```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod update_task;
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
 ```
 
-Declare o novo caso de uso em `usecases`. Os módulos das outras operações continuam disponíveis.
-
-## 2. Implemente a operação no banco
+`mod update_task;` declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.
 
 ### `src/features/task/infra/turso/update_task.rs`
 
@@ -155,19 +175,20 @@ impl TaskRepository for TursoTaskRepository {
 
 O adaptador implementa o novo método chamando `update_task`. Os métodos de criação e consulta continuam no mesmo repositório.
 
-**Arquivo** `src/features/task/infra/turso/mod.rs`
+## 3. Conecte o serviço e exponha a rota
 
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
 ```rust
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
+pub mod create_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
 ```
 
-O novo arquivo de persistência fica dentro do adaptador Turso.
-
-## 3. Conecte o serviço e exponha a rota
+Declare `update_task` antes de escrever o novo handler.
 
 **Arquivo** `src/features/task/infra/services.rs`
 
@@ -255,19 +276,6 @@ pub async fn update_task(
 `Path<String>` retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar `null`, o novo valor será `None` e a descrição anterior será removida.
 
 Depois de validar a entrada e executar a atualização, `ok_or` transforma `None` em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.
-
-### `src/features/task/infra/http/mod.rs`
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-pub mod update_task;
-```
-
-Acrescente o novo handler aos módulos HTTP da feature.
 
 ### `src/features/task/infra/http/routes.rs`
 
@@ -357,20 +365,6 @@ impl TaskRepository for InMemoryTaskRepository {
 ```
 
 A busca pelo ID encontra a posição que devemos atualizar no vetor. O fake usa as mesmas variantes de resultado do contrato e permite simular erro.
-
-### `src/features/task/app/usecases/mod.rs`
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-O módulo de testes da aplicação continua carregando o repositório em memória.
 
 ### `src/features/task/app/usecases/update_task.rs`
 
@@ -528,6 +522,18 @@ mod tests {
 
 **Aplicação · 5 testes novos.** Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.
 
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod queries;
+mod saves;
+mod support;
+mod updates;
+```
+
+Acrescente o arquivo da operação à suíte do adaptador.
+
 ### `src/features/task/infra/turso/tests/updates.rs`
 
 <!-- file: src/features/task/infra/turso/tests/updates.rs -->
@@ -626,34 +632,6 @@ async fn returns_update_failure() {
 
 **Turso · 4 testes novos.** As verificações conferem atualização seletiva, repetição do PUT, remoção da descrição, ID ausente e falha técnica.
 
-### `src/features/task/infra/turso/tests/mod.rs`
-
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
-```rust
-mod queries;
-mod saves;
-mod support;
-mod updates;
-```
-
-Acrescente o arquivo da operação à suíte do adaptador.
-
-### `src/features/task/infra/turso/mod.rs`
-
-<!-- file: src/features/task/infra/turso/mod.rs -->
-```rust
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
-
-#[cfg(test)]
-mod tests;
-```
-
-O módulo `tests` carrega a suíte do Turso quando rodamos os testes.
-
 ### `src/features/task/infra/services.rs`
 
 <!-- file: src/features/task/infra/services.rs -->
@@ -721,6 +699,18 @@ mod tests {
 ```
 
 Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod create_task;
+mod list_tasks;
+mod support;
+mod update_task;
+```
+
+Acrescente os cenários da nova rota aos testes do router.
 
 ### `src/app/tests/update_task.rs`
 
@@ -900,18 +890,6 @@ async fn persistence_failure_returns_internal_server_error() {
 ```
 
 **HTTP · 5 testes novos.** Os cenários verificam a resposta atualizada, descrição omitida ou nula, ID ausente, dados inválidos e erro de banco.
-
-### `src/app/tests/mod.rs`
-
-<!-- file: src/app/tests/mod.rs -->
-```rust
-mod create_task;
-mod list_tasks;
-mod support;
-mod update_task;
-```
-
-Acrescente os cenários da nova rota aos testes do router.
 
 ```bash
 cargo test

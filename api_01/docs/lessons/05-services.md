@@ -16,6 +16,16 @@ Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arqu
 
 ## 1. Monte o serviço de tarefas
 
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod services;
+pub mod turso;
+```
+
+O `pub mod services;` permite importar o grupo de serviços a partir de outra parte da API.
+
 **Arquivo** `src/features/task/infra/services.rs`
 
 ```rust
@@ -42,16 +52,6 @@ impl TaskServices {
 `TaskServices::new` recebe o banco aberto, cria o repositório do Turso e o entrega a `CreateTask::new`. Por isso o campo tem o tipo `CreateTask<TursoTaskRepository>`.
 
 O construtor monta valores. A gravação assíncrona continua em `execute`, quando chamarmos o caso de uso.
-
-### `src/features/task/infra/mod.rs`
-
-<!-- file: src/features/task/infra/mod.rs -->
-```rust
-pub mod services;
-pub mod turso;
-```
-
-O `pub mod services;` permite importar o grupo de serviços a partir de outra parte da API.
 
 ## 2. Acrescente e rode os testes
 

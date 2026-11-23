@@ -25,6 +25,24 @@ A biblioteca `uuid` fornece `Uuid::new_v4()`, que vai gerar o identificador da t
 
 ## 2. Crie o caso de uso
 
+### `src/features/task/app/mod.rs`
+
+<!-- file: src/features/task/app/mod.rs -->
+```rust
+pub mod interfaces;
+pub mod usecases;
+```
+
+Agora os módulos da aplicação incluem tanto o contrato quanto o caso de uso.
+
+**Arquivo** `src/features/task/app/usecases/mod.rs`
+
+```rust
+pub mod create_task;
+```
+
+Este módulo declara o arquivo `create_task.rs`, onde vamos escrever o caso de uso.
+
 **Arquivo** `src/features/task/app/usecases/create_task.rs`
 
 ```rust
@@ -57,24 +75,6 @@ Em `CreateTask<R>`, `R` é o tipo de repositório escolhido quando chamamos `new
 
 Em `execute`, geramos o identificador, chamamos `Task::new` e pedimos ao repositório que grave a tarefa. O primeiro `?` devolve um erro de validação. O `?` depois de `.await` devolve uma falha de gravação. Só chegamos a `Ok(task)` quando as duas etapas dão certo.
 
-**Arquivo** `src/features/task/app/usecases/mod.rs`
-
-```rust
-pub mod create_task;
-```
-
-Este módulo inclui o caso de uso que acabamos de criar.
-
-### `src/features/task/app/mod.rs`
-
-<!-- file: src/features/task/app/mod.rs -->
-```rust
-pub mod interfaces;
-pub mod usecases;
-```
-
-Agora os módulos da aplicação incluem tanto o contrato quanto o caso de uso.
-
 ## 3. Acrescente e rode os testes
 
 ```bash
@@ -100,6 +100,18 @@ tokio = { version = "1", features = ["macros", "rt"] }
 ```
 
 Confira as seções do manifesto. A aplicação usa `uuid` e os testes usam também o Tokio.
+
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+`#[cfg(test)]` carrega o repositório em memória quando compilamos os testes.
 
 ### `src/features/task/app/usecases/test_repository.rs`
 
@@ -129,18 +141,6 @@ impl TaskRepository for InMemoryTaskRepository {
 ```
 
 Este repositório guarda tarefas em um vetor. Já vimos `Clone` na entidade: aqui, `task.clone()` coloca uma cópia no vetor mesmo que `save` tenha recebido só uma referência. O `Mutex` permite alterar o vetor por meio de `&self` enquanto o método mantém a trava. O campo `fail_on_save` ajuda a simular um erro de gravação.
-
-### `src/features/task/app/usecases/mod.rs`
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-`#[cfg(test)]` carrega o repositório em memória quando compilamos os testes.
 
 ### `src/features/task/app/usecases/create_task.rs`
 

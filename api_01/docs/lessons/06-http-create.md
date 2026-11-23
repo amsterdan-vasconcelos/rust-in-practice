@@ -26,7 +26,53 @@ mkdir -p src/features/task/infra/http src/app
 
 Axum vai receber as requisições e Serde vai converter os dados JSON. O Tokio passa a ser uma dependência da aplicação porque agora o programa precisa de um runtime para escutar conexões.
 
-## 2. Escreva a resposta e o handler
+## 2. Declare os módulos HTTP
+
+**Arquivo** `src/main.rs`
+
+```rust
+mod app;
+mod features;
+mod infra;
+
+fn main() {
+    println!("Hello, world!");
+}
+```
+
+`mod app;` liga o novo módulo à raiz do projeto. A função `main` ainda é a mesma da aula anterior.
+
+**Arquivo** `src/app/mod.rs`
+
+```rust
+pub mod router;
+```
+
+O módulo `app` declara a montagem do router.
+
+### `src/features/task/infra/mod.rs`
+
+<!-- file: src/features/task/infra/mod.rs -->
+```rust
+pub mod http;
+pub mod services;
+pub mod turso;
+```
+
+A infraestrutura da feature passa a expor `http` ao lado de `services` e `turso`.
+
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
+```rust
+pub mod create_task;
+pub mod routes;
+pub mod task_response;
+```
+
+Cada linha declara um dos arquivos HTTP que vamos criar a seguir.
+
+## 3. Escreva o handler e monte o servidor
 
 ### `src/features/task/infra/http/task_response.rs`
 
@@ -108,8 +154,6 @@ pub async fn create_task(
 
 O `Arc<TaskServices>` dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.
 
-## 3. Conecte a rota e ligue o servidor
-
 ### `src/features/task/infra/http/routes.rs`
 
 <!-- file: src/features/task/infra/http/routes.rs -->
@@ -124,28 +168,6 @@ pub fn router() -> Router<Arc<TaskServices>> {
 ```
 
 `post(create_task)` diz ao Axum qual handler atende a `POST /tasks`. O tipo `Router<Arc<TaskServices>>` ainda pede que o estado seja fornecido.
-
-### `src/features/task/infra/http/mod.rs`
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod routes;
-pub mod task_response;
-```
-
-Declare os arquivos que acabamos de criar na infraestrutura HTTP da feature.
-
-### `src/features/task/infra/mod.rs`
-
-<!-- file: src/features/task/infra/mod.rs -->
-```rust
-pub mod http;
-pub mod services;
-pub mod turso;
-```
-
-A infraestrutura da feature passa a expor `http` ao lado de `services` e `turso`.
 
 ### `src/app/router.rs`
 
@@ -163,14 +185,6 @@ pub fn router(services: Arc<TaskServices>) -> Router {
 ```
 
 `merge` reúne as rotas da feature. `with_state(services)` fornece o estado que o handler recebe como `State`.
-
-**Arquivo** `src/app/mod.rs`
-
-```rust
-pub mod router;
-```
-
-O módulo `app` declara a montagem do router.
 
 ### `src/main.rs`
 
@@ -248,6 +262,28 @@ tower = { version = "0.5", features = ["util"] }
 ```
 
 Confira que o Tokio está nas dependências do servidor e que Tower e `serde_json` entraram nas dependências de desenvolvimento.
+
+### `src/app/mod.rs`
+
+<!-- file: src/app/mod.rs -->
+```rust
+pub mod router;
+
+#[cfg(test)]
+mod tests;
+```
+
+O `#[cfg(test)]` carrega os testes do router só quando eles forem compilados.
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod create_task;
+mod support;
+```
+
+Declare os cenários de criação e o módulo de apoio.
 
 ### `src/app/tests/support.rs`
 
@@ -502,28 +538,6 @@ async fn native_json_ignores_unknown_fields() {
 ```
 
 Os seis testes conferem o JSON de saída e os dados salvos, a descrição opcional, as entradas inválidas, as rejeições nativas do Axum, os campos extras e a falha no banco.
-
-### `src/app/tests/mod.rs`
-
-<!-- file: src/app/tests/mod.rs -->
-```rust
-mod create_task;
-mod support;
-```
-
-Declare os cenários de criação e o módulo de apoio.
-
-### `src/app/mod.rs`
-
-<!-- file: src/app/mod.rs -->
-```rust
-pub mod router;
-
-#[cfg(test)]
-mod tests;
-```
-
-O `#[cfg(test)]` carrega os testes do router só quando eles forem compilados.
 
 ```bash
 cargo test

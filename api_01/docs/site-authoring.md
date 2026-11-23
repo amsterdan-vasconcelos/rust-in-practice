@@ -38,7 +38,9 @@ Mantenha esses marcadores junto dos blocos. No site, eles podem originar abas po
 1. Mostre o objetivo e o resultado observável antes do código.
 2. Mostre somente as dependências que entram naquele momento.
 3. Indique se o comando deve rodar na raiz learn-apis-axum ou dentro de api_01.
-4. Apresente os arquivos alterados nesta aula, sem pedir para copiar o src final inteiro no começo.
+4. Declare os módulos novos a partir do módulo pai. Apresente a declaração antes
+   de pedir ao aluno que escreva o arquivo do módulo, inclusive na etapa de
+   testes. Isso permite que o Rust Analyzer acompanhe a escrita.
 5. Explique os conceitos usados no trecho antes de introduzir outras abstrações.
 6. Termine com cargo test e a contagem esperada.
 7. Permita consultar o código final sem confundi-lo com o checkpoint atual.

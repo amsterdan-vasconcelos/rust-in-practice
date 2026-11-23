@@ -16,6 +16,19 @@ Todos os caminhos e comandos abaixo partem de `api_01`. Crie ou substitua o arqu
 
 ## 1. Escreva a operação na aplicação
 
+### `src/features/task/app/usecases/mod.rs`
+
+<!-- file: src/features/task/app/usecases/mod.rs -->
+```rust
+pub mod create_task;
+pub mod list_tasks;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+Acrescente `list_tasks` aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.
+
 ### `src/features/task/app/interfaces/task_repository.rs`
 
 <!-- file: src/features/task/app/interfaces/task_repository.rs -->
@@ -52,16 +65,22 @@ impl<R: TaskRepository> ListTasks<R> {
 
 `ListTasks` usa o mesmo padrão de `CreateTask`. O construtor recebe o repositório e `execute` delega a consulta para `find_all`.
 
-**Arquivo** `src/features/task/app/usecases/mod.rs`
+## 2. Implemente a operação no banco
 
+### `src/features/task/infra/turso/mod.rs`
+
+<!-- file: src/features/task/infra/turso/mod.rs -->
 ```rust
-pub mod create_task;
-pub mod list_tasks;
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+
+#[cfg(test)]
+mod tests;
 ```
 
-Declare o novo caso de uso em `usecases`. Os módulos das outras operações continuam disponíveis.
-
-## 2. Implemente a operação no banco
+`mod find_tasks;` declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.
 
 ### `src/features/task/infra/turso/task_row.rs`
 
@@ -148,18 +167,19 @@ impl TaskRepository for TursoTaskRepository {
 
 `find_all` chama a função de consulta. O `derive(Clone)` permite copiar o repositório, pois seu único campo é um `Db` clonável. Os clones acessam o mesmo banco.
 
-**Arquivo** `src/features/task/infra/turso/mod.rs`
+## 3. Conecte o serviço e exponha a rota
 
+### `src/features/task/infra/http/mod.rs`
+
+<!-- file: src/features/task/infra/http/mod.rs -->
 ```rust
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
+pub mod create_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
 ```
 
-O novo arquivo de persistência fica dentro do adaptador Turso.
-
-## 3. Conecte o serviço e exponha a rota
+Declare `list_tasks` antes de escrever o novo handler.
 
 **Arquivo** `src/features/task/infra/services.rs`
 
@@ -219,18 +239,6 @@ pub async fn list_tasks(
 ```
 
 Depois de chamar `services.list.execute()`, o handler percorre o vetor e transforma cada tarefa em `TaskResponse`. O retorno `Json(response)` vira um array JSON, inclusive `[]` para uma lista vazia.
-
-### `src/features/task/infra/http/mod.rs`
-
-<!-- file: src/features/task/infra/http/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-```
-
-Acrescente o novo handler aos módulos HTTP da feature.
 
 ### `src/features/task/infra/http/routes.rs`
 
@@ -293,19 +301,6 @@ impl TaskRepository for InMemoryTaskRepository {
 ```
 
 O repositório em memória agora também devolve as tarefas guardadas. Ele pode simular uma falha de leitura para os testes.
-
-### `src/features/task/app/usecases/mod.rs`
-
-<!-- file: src/features/task/app/usecases/mod.rs -->
-```rust
-pub mod create_task;
-pub mod list_tasks;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-O módulo de testes da aplicação continua carregando o repositório em memória.
 
 ### `src/features/task/app/usecases/list_tasks.rs`
 
@@ -382,6 +377,17 @@ mod tests {
 ```
 
 **Aplicação · 3 testes novos.** Os cenários verificam a lista vazia, o retorno das tarefas salvas e a propagação de uma falha de leitura.
+
+### `src/features/task/infra/turso/tests/mod.rs`
+
+<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+```rust
+mod queries;
+mod saves;
+mod support;
+```
+
+Acrescente o arquivo da operação à suíte do adaptador.
 
 ### `src/features/task/infra/turso/tests/queries.rs`
 
@@ -477,32 +483,6 @@ async fn rejects_invalid_fields_stored_in_database() {
 
 **Turso · 4 testes novos.** A consulta é exercitada com banco vazio, registros fora de ordem, falha na leitura e dados armazenados que violam as regras do domínio.
 
-### `src/features/task/infra/turso/tests/mod.rs`
-
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
-```rust
-mod queries;
-mod saves;
-mod support;
-```
-
-Acrescente o arquivo da operação à suíte do adaptador.
-
-### `src/features/task/infra/turso/mod.rs`
-
-<!-- file: src/features/task/infra/turso/mod.rs -->
-```rust
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-
-#[cfg(test)]
-mod tests;
-```
-
-O módulo `tests` carrega a suíte do Turso quando rodamos os testes.
-
 ### `src/features/task/infra/services.rs`
 
 <!-- file: src/features/task/infra/services.rs -->
@@ -569,6 +549,17 @@ mod tests {
 
 Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.
 
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod create_task;
+mod list_tasks;
+mod support;
+```
+
+Acrescente os cenários da nova rota aos testes do router.
+
 ### `src/app/tests/list_tasks.rs`
 
 <!-- file: src/app/tests/list_tasks.rs -->
@@ -634,17 +625,6 @@ async fn listing_failure_returns_internal_server_error() {
 ```
 
 **HTTP · 3 testes novos.** O router deve devolver um array vazio, listar as tarefas criadas e responder 500 quando a leitura falhar.
-
-### `src/app/tests/mod.rs`
-
-<!-- file: src/app/tests/mod.rs -->
-```rust
-mod create_task;
-mod list_tasks;
-mod support;
-```
-
-Acrescente os cenários da nova rota aos testes do router.
 
 ```bash
 cargo test

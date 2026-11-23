@@ -1,6 +1,6 @@
 # Rust em Prática
 
-Site local em SolidJS 2.0 para a trilha de Rust e Axum. A Home está em `/` e as aulas da API 01 estão em `/api-01/`. Cada aula tem um endereço próprio por meio do parâmetro `aula`.
+Site em SolidJS 2.0 com SSR para cursos de Rust. O catálogo está em `/`. A página `/axum/` apresenta as quatro APIs do curso, e cada aula da API 01 tem uma URL própria, como `/api-01/domain` para a aula da entidade Task. O endereço `/api-01/` redireciona para `/api-01/project`, a primeira aula.
 
 Com Node.js 22.18 ou superior e pnpm, execute dentro de `site/`.
 
@@ -9,9 +9,58 @@ pnpm install --frozen-lockfile
 pnpm dev
 ~~~
 
-Use `pnpm check` para conferir os tipos e `pnpm build` para gerar o site estático em `dist/`.
+Use `pnpm check` para conferir os tipos. Gere e inicie a versão de produção com os comandos abaixo.
 
-O conteúdo vem de `api_01/docs/course.json` e `api_01/docs/lessons/`. O script `scripts/sync-course.mjs` prepara os blocos usados pelo site. Para atualizar uma aula, edite o Markdown de origem e reinicie `pnpm dev`. As definições do glossário ficam em `src/glossary.ts`.
+~~~sh
+pnpm build
+pnpm start
+~~~
+
+O build produz os arquivos do navegador em `dist/client/` e o servidor em `dist/server/`. O servidor Node usa a porta 3000 por padrão e aceita as variáveis de ambiente `PORT` e `HOST`. Abrir uma URL diretamente faz o servidor renderizar a página com título, descrição e conteúdo. Depois que o JavaScript carrega, o Solid Router cuida da navegação sem recarregar a página.
+
+## Estrutura do site
+
+~~~text
+src/
+├── App.tsx
+├── Document.tsx
+├── components/
+│   ├── Breadcrumb.tsx
+│   ├── CatalogCards.tsx
+│   ├── SiteLayout.tsx
+│   ├── glossary/
+│   │   └── terms/
+│   └── lesson/
+└── pages/
+    ├── index.tsx
+    └── axum/
+        ├── index.tsx
+        └── api_01/
+            ├── course.ts
+            ├── project.tsx
+            ├── domain.tsx
+            └── ...
+~~~
+
+O Solid Router lê as rotas em `src/App.tsx`. O `course.ts` define a ordem das aulas, os grupos da navegação lateral e o arquivo carregado para cada rota. A organização das pastas é independente das URLs publicadas.
+
+### Estilos
+
+O site usa Tailwind CSS 4 com o plugin oficial do Vite. As classes utilitárias ficam nos componentes TSX. O arquivo [src/styles.css](src/styles.css) define as fontes, as cores do tema e as utilidades compartilhadas, incluindo as cores dos tokens gerados pelo Highlight.js.
+
+### Componentes interativos
+
+O site usa as partes de `@ui-sdk/solid` para diálogo, navegação, ações, rolagem e feedback. Os estilos continuam nos componentes TSX. O menu de aulas inclui uma lista nativa para quem está com JavaScript desativado, e os botões que levam a outra página são renderizados como links.
+
+### Editar uma aula
+
+Edite seu arquivo TSX em [src/pages/axum/api_01/](src/pages/axum/api_01/). Use `LessonLayout` com três arrays: `breadcrumbs` para o caminho no topo, `navigation` para a lista de aulas e `outline` para o menu “Nesta aula”. Dentro dele, componha `Lesson` com `LessonTitle`, `LessonDescription`, `Chapter` e `Subchapter`. Declare o título e o ID de cada capítulo em `chapters` e use o mesmo item em `Chapter` e no array `outline`.
+
+Use `<Code language="rust">` para um exemplo. Passe também `path` quando o código pertence a um arquivo. Marque com `checkpoint` o bloco completo que deve entrar na verificação cumulativa da aula. Use um template literal sem interpolação para o código.
+
+O [glossário compartilhado](src/components/glossary/terms/) tem um arquivo TSX por termo. Use `<Glossary terms={["clone", "debug", "trait"]} />` ao final do tópico e escolha os termos que ajudam a entender aquela explicação. As definições e os exemplos devem servir a vários cursos.
+
+A [API 01 em Rust](../api_01/README.md) é a referência executável. Com as dependências do site instaladas, rode `python3 scripts/check-api-01-lessons.py` dentro de `site/` para reconstruir e testar os checkpoints. Os [guias técnicos](../docs/api_01/README.md) acompanham o repositório.
 
 ## Imagem da Home
 

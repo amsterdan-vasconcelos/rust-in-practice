@@ -1,14 +1,19 @@
-import { defineConfig } from "vite"
-import solid from "@solidjs/vite-plugin"
+import { defineConfig } from "vite";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [solid()],
-  build: {
-    rolldownOptions: {
-      input: {
-        home: "index.html",
-        "api-01": "api-01/index.html",
-      },
+    plugins: [
+        tailwindcss(),
+        solid({
+            ssr: true,
+            start: {
+                renderMode: "async",
+                nodeServer: true,
+            },
+        }),
+    ],
+    optimizeDeps: {
+        exclude: ["@ui-sdk/core"],
     },
-  },
-})
+});

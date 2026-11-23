@@ -4,13 +4,13 @@ Primeira versão didática de uma API de tarefas. A aplicação possui uma únic
 
 ## Material completo de ensino e evolução
 
-A [documentação detalhada](docs/README.md) contém uma trilha de 11 aulas com código completo por checkpoint, guias de arquitetura/HTTP/persistência/testes, decisões desta versão e orientações para iniciar a API 02 como outra construção do zero, usando a API 01 como base conceitual.
+O [site](../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](../docs/api_01/README.md) reúne arquitetura, HTTP, persistência, testes e orientações para a próxima API.
 
-- [Construir do zero](docs/lessons/00-project.md)
-- [Contrato HTTP](docs/http-api.md)
-- [Decisões e simplificações](docs/decisions.md)
-- [Preparar a API 02](docs/api-02.md)
-- [Verificar as aulas](docs/verification.md)
+- [Construir do zero](../site/src/pages/axum/api_01/project.tsx)
+- [Contrato HTTP](../docs/api_01/http-api.md)
+- [Decisões e simplificações](../docs/api_01/decisions.md)
+- [Preparar a API 02](../docs/api_01/api-02.md)
+- [Verificar as aulas](../docs/api_01/verification.md)
 
 ## Requisitos
 

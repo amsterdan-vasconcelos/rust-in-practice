@@ -1,0 +1,757 @@
+import { Glossary } from "../../../components/glossary/Glossary"
+import { Code } from "../../../components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
+import { LessonLayout } from "../../../components/lesson/LessonLayout"
+import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { usePageMetadata } from "../../../usePageMetadata"
+import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+
+const objectives = [
+  "Pedir ao repositório a exclusão pelo ID",
+  "Distinguir exclusão, ausência e falha técnica",
+  "Devolver o status correto e verificar que a resposta de sucesso vem vazia",
+]
+
+const chapters = {
+  escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
+  implementeAOperacaoNoBanco: { id: "2-implemente-a-operacao-no-banco", title: "2. Implemente a operação no banco" },
+  conecteOServicoEExponhaARota: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "3. Conecte o serviço e exponha a rota" },
+  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+}
+
+export default function DeleteLesson() {
+  const { lesson, total, pagination } = getLessonPage("09-delete")
+  usePageMetadata(lesson.title + " · API 01 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout
+      breadcrumbs={breadcrumbs}
+      navigation={lessonGroups}
+      outline={[objectivesSection, ...Object.values(chapters)]}
+    >
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>A última operação do CRUD é apagar uma tarefa pelo ID. O cliente vai usar <code>DELETE /tasks/&#123;id&#125;</code>.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
+            <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+`}</Code>
+              <p>Acrescente <code>delete_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::features::task::domain::task::Task;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum UpdateTaskOutcome {
+    Updated,
+    NotFound,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum DeleteTaskOutcome {
+    Deleted,
+    NotFound,
+}
+
+pub trait TaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String>;
+    async fn find_all(&self) -> Result<Vec<Task>, String>;
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String>;
+    async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String>;
+}
+`}</Code>
+              <p><code>delete</code> recebe o ID emprestado. <code>Deleted</code> confirma a exclusão e <code>NotFound</code> informa que o registro estava ausente. Uma falha técnica continua representada por <code>Err</code>.</p>
+              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs">{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
+
+pub struct DeleteTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> DeleteTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, id: String) -> Result<DeleteTaskOutcome, String> {
+        self.repository.delete(&id).await
+    }
+}
+`}</Code>
+              <p><code>DeleteTask::execute</code> recebe o ID e passa uma referência ao repositório. Ele devolve o resultado da operação para que o handler decida qual resposta HTTP enviar.</p>
+              <Glossary terms={["as_ref", "result"]} />
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.implementeAOperacaoNoBanco}>
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod delete_task;
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p><code>mod delete_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-turso-delete-task-rs" title={<code>src/features/task/infra/turso/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/turso/delete_task.rs" checkpoint>{`use toasty::Db;
+
+use crate::features::task::app::interfaces::task_repository::DeleteTaskOutcome;
+
+pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, String> {
+    let mut database = database.clone();
+    let affected = toasty::sql::statement("DELETE FROM tasks WHERE id = ?1")
+        .bind(id)
+        .exec(&mut database)
+        .await
+        .map_err(|_| "não foi possível excluir a tarefa".to_string())?;
+
+    Ok(if affected > 0 {
+        DeleteTaskOutcome::Deleted
+    } else {
+        DeleteTaskOutcome::NotFound
+    })
+}
+`}</Code>
+              <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
+
+use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+    infra::turso::{
+        delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
+        update_task::update_task,
+    },
+};
+
+#[derive(Clone)]
+pub struct TursoTaskRepository {
+    database: Db,
+}
+
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        save_task(&self.database, task).await
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        find_tasks(&self.database).await
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        update_task(&self.database, task).await
+    }
+
+    async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String> {
+        delete_task(&self.database, id).await
+    }
+}
+`}</Code>
+              <p>Acrescente <code>delete</code> à implementação da trait do repositório. O método delega a exclusão para a função SQL.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.conecteOServicoEExponhaARota}>
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
+`}</Code>
+              <p>Declare <code>delete_task</code> antes de escrever o novo handler.</p>
+              <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
+
+use crate::features::task::{
+    app::usecases::{
+        create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
+        update_task::UpdateTask,
+    },
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+pub struct TaskServices {
+    pub create: CreateTask<TursoTaskRepository>,
+    pub list: ListTasks<TursoTaskRepository>,
+    pub update: UpdateTask<TursoTaskRepository>,
+    pub delete: DeleteTask<TursoTaskRepository>,
+}
+
+impl TaskServices {
+    pub fn new(database: Db) -> Self {
+        let repository = TursoTaskRepository::new(database);
+
+        Self {
+            create: CreateTask::new(repository.clone()),
+            list: ListTasks::new(repository.clone()),
+            update: UpdateTask::new(repository.clone()),
+            delete: DeleteTask::new(repository),
+        }
+    }
+}
+`}</Code>
+              <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/delete_task.rs" checkpoint>{`use std::sync::Arc;
+
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+};
+
+use crate::features::task::{
+    app::interfaces::task_repository::DeleteTaskOutcome, infra::services::TaskServices,
+};
+
+pub async fn delete_task(
+    State(services): State<Arc<TaskServices>>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, String)> {
+    let outcome = services.delete.execute(id).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "não foi possível excluir a tarefa".to_string(),
+        )
+    })?;
+
+    match outcome {
+        DeleteTaskOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteTaskOutcome::NotFound => {
+            Err((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))
+        }
+    }
+}
+`}</Code>
+              <p><code>Path&lt;String&gt;</code> extrai o ID. O <code>match</code> responde <strong>204</strong> com corpo vazio quando a tarefa é excluída, <strong>404</strong> quando o ID estava ausente ou <strong>500</strong> se o repositório devolveu erro.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use std::sync::Arc;
+
+use axum::{
+    Router,
+    routing::{post, put},
+};
+
+use crate::features::task::infra::{
+    http::{
+        create_task::create_task, delete_task::delete_task, list_tasks::list_tasks,
+        update_task::update_task,
+    },
+    services::TaskServices,
+};
+
+pub fn router() -> Router<Arc<TaskServices>> {
+    Router::new()
+        .route("/tasks", post(create_task).get(list_tasks))
+        .route("/tasks/{id}", put(update_task).delete(delete_task))
+}
+`}</Code>
+              <p><code>.delete(delete_task)</code> acrescenta o DELETE ao caminho que já atende PUT. O método da requisição define qual handler vai executar.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use std::sync::Mutex;
+
+use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+};
+
+#[derive(Default)]
+pub(super) struct InMemoryTaskRepository {
+    pub(super) tasks: Mutex<Vec<Task>>,
+    pub(super) fail_on_save: bool,
+    pub(super) fail_on_find: bool,
+    pub(super) fail_on_update: bool,
+    pub(super) fail_on_delete: bool,
+}
+
+impl TaskRepository for InMemoryTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        if self.fail_on_save {
+            return Err("falha simulada ao salvar a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+
+        tasks.push(task.clone());
+
+        Ok(())
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        if self.fail_on_find {
+            return Err("falha simulada ao listar tarefas".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap().clone();
+
+        tasks.sort_by_key(|task| (task.name.clone(), task.id.clone()));
+
+        Ok(tasks)
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        if self.fail_on_update {
+            return Err("falha simulada ao atualizar a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+
+        for index in 0..tasks.len() {
+            if tasks[index].id == task.id {
+                tasks[index] = task.clone();
+
+                return Ok(UpdateTaskOutcome::Updated);
+            }
+        }
+
+        Ok(UpdateTaskOutcome::NotFound)
+    }
+
+    async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String> {
+        if self.fail_on_delete {
+            return Err("falha simulada ao excluir a tarefa".to_string());
+        }
+
+        let mut tasks = self.tasks.lock().unwrap();
+        let before = tasks.len();
+
+        tasks.retain(|task| task.id != id);
+
+        Ok(if tasks.len() < before {
+            DeleteTaskOutcome::Deleted
+        } else {
+            DeleteTaskOutcome::NotFound
+        })
+    }
+}
+`}</Code>
+              <p><code>retain</code> mantém no vetor as tarefas cujo ID é diferente do solicitado. Comparar o tamanho antes e depois indica se alguma foi apagada.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-usecases-delete-task-rs" title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
+
+pub struct DeleteTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> DeleteTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, id: String) -> Result<DeleteTaskOutcome, String> {
+        self.repository.delete(&id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::features::task::{
+        app::usecases::test_repository::InMemoryTaskRepository, domain::task::Task,
+    };
+
+    async fn prepared_usecase() -> DeleteTask<InMemoryTaskRepository> {
+        let repository = InMemoryTaskRepository::default();
+
+        for id in ["1", "2"] {
+            let task = Task::new(id.to_string(), "Estudar".to_string(), None).unwrap();
+
+            repository.save(&task).await.unwrap();
+        }
+
+        DeleteTask::new(repository)
+    }
+
+    #[tokio::test]
+    async fn deletes_only_requested_task() {
+        let usecase = prepared_usecase().await;
+
+        assert_eq!(
+            usecase.execute("1".to_string()).await.unwrap(),
+            DeleteTaskOutcome::Deleted
+        );
+
+        let tasks = usecase.repository.find_all().await.unwrap();
+
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].id, "2");
+
+        assert_eq!(
+            usecase.execute("1".to_string()).await.unwrap(),
+            DeleteTaskOutcome::NotFound
+        );
+    }
+
+    #[tokio::test]
+    async fn missing_task_returns_not_found_without_changing_others() {
+        let usecase = prepared_usecase().await;
+
+        assert_eq!(
+            usecase.execute("missing".to_string()).await.unwrap(),
+            DeleteTaskOutcome::NotFound
+        );
+
+        assert_eq!(usecase.repository.find_all().await.unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn returns_repository_failure() {
+        let repository = InMemoryTaskRepository {
+            fail_on_delete: true,
+            ..Default::default()
+        };
+
+        let result = DeleteTask::new(repository).execute("1".to_string()).await;
+
+        assert_eq!(result.unwrap_err(), "falha simulada ao excluir a tarefa");
+    }
+}
+`}</Code>
+              <p><strong>Aplicação · 3 testes novos.</strong> Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/turso/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/turso/tests/mod.rs" checkpoint>{`mod deletes;
+mod queries;
+mod saves;
+mod support;
+mod updates;
+`}</Code>
+              <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-turso-tests-deletes-rs" title={<code>src/features/task/infra/turso/tests/deletes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/turso/tests/deletes.rs" checkpoint>{`use super::support::test_database;
+use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
+    domain::task::Task,
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+#[tokio::test]
+async fn deletes_only_requested_task() {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+
+    for id in ["1", "2"] {
+        let task = Task::new(id.to_string(), "Estudar".to_string(), None).unwrap();
+
+        repository.save(&task).await.unwrap();
+    }
+
+    assert_eq!(
+        repository.delete("1").await.unwrap(),
+        DeleteTaskOutcome::Deleted
+    );
+
+    let tasks = repository.find_all().await.unwrap();
+
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].id, "2");
+
+    assert_eq!(
+        repository.delete("1").await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found() {
+    let database = test_database().await;
+    let repository = TursoTaskRepository::new(database);
+
+    assert_eq!(
+        repository.delete("missing").await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    assert!(repository.find_all().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn returns_delete_failure() {
+    let mut database = test_database().await;
+
+    toasty::sql::statement("DROP TABLE tasks")
+        .exec(&mut database)
+        .await
+        .unwrap();
+
+    let repository = TursoTaskRepository::new(database);
+
+    assert_eq!(
+        repository.delete("1").await.unwrap_err(),
+        "não foi possível excluir a tarefa"
+    );
+}
+`}</Code>
+              <p><strong>Turso · 3 testes novos.</strong> A suíte confere que só o registro escolhido é apagado, que um ID ausente é tratado como <code>NotFound</code> e que falhas são propagadas.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+
+use crate::features::task::{
+    app::usecases::{
+        create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
+        update_task::UpdateTask,
+    },
+    infra::turso::turso_task_repository::TursoTaskRepository,
+};
+
+pub struct TaskServices {
+    pub create: CreateTask<TursoTaskRepository>,
+    pub list: ListTasks<TursoTaskRepository>,
+    pub update: UpdateTask<TursoTaskRepository>,
+    pub delete: DeleteTask<TursoTaskRepository>,
+}
+
+impl TaskServices {
+    pub fn new(database: Db) -> Self {
+        let repository = TursoTaskRepository::new(database);
+
+        Self {
+            create: CreateTask::new(repository.clone()),
+            list: ListTasks::new(repository.clone()),
+            update: UpdateTask::new(repository.clone()),
+            delete: DeleteTask::new(repository),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::turso::database::open_database;
+
+    #[tokio::test]
+    async fn creates_and_persists_task_through_services() {
+        let database = open_database(":memory:")
+            .await
+            .expect("o banco deveria abrir");
+
+        let services = TaskServices::new(database.clone());
+
+        let task = services
+            .create
+            .execute(
+                "  Estudar Rust  ".to_string(),
+                Some("Ler sobre ownership".to_string()),
+            )
+            .await
+            .expect("a tarefa deveria ser criada");
+
+        assert_eq!(task.name, "Estudar Rust");
+
+        let mut database = database;
+        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(task.id.as_str())
+            .exec(&mut database)
+            .await
+            .expect("a consulta deveria funcionar");
+
+        assert_eq!(rows.len(), 1);
+        let fields = rows[0].as_record_unwrap();
+        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
+        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+    }
+}
+`}</Code>
+              <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
+            </Subchapter>
+            <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+`}</Code>
+              <p>Acrescente os cenários da nova rota aos testes do router.</p>
+            </Subchapter>
+            <Subchapter id="src-app-tests-delete-task-rs" title={<code>src/app/tests/delete_task.rs</code>}>
+              <Code language="rust" path="src/app/tests/delete_task.rs" checkpoint>{`use axum::{Router, http::StatusCode, response::Response};
+
+use super::support::{create_task, request, task_count, test_app, text_body};
+
+async fn delete_task(app: &Router, id: &str) -> Response {
+    request(
+        app,
+        "DELETE",
+        &format!("/tasks/{id}"),
+        "",
+        "application/json",
+    )
+    .await
+}
+
+#[tokio::test]
+async fn deletes_only_requested_task_and_returns_empty_body() {
+    let (app, database) = test_app().await;
+    let mut ids = Vec::new();
+
+    for _ in 0..2 {
+        let body = create_task(&app, "Estudar", None).await;
+
+        ids.push(body["id"].as_str().unwrap().to_string());
+    }
+
+    let response = delete_task(&app, &ids[0]).await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(text_body(response).await.is_empty());
+
+    assert_eq!(task_count(&database).await, 1);
+
+    let rows = toasty::sql::query("SELECT id FROM tasks")
+        .exec(&mut database.clone())
+        .await
+        .unwrap();
+
+    let remaining_id = rows[0].as_record_unwrap()[0].as_str().unwrap();
+
+    assert_eq!(remaining_id, ids[1]);
+
+    let response = delete_task(&app, &ids[0]).await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(text_body(response).await, "tarefa não encontrada");
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found() {
+    let (app, database) = test_app().await;
+
+    let response = delete_task(&app, &uuid::Uuid::new_v4().to_string()).await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(text_body(response).await, "tarefa não encontrada");
+
+    assert_eq!(task_count(&database).await, 0);
+}
+
+#[tokio::test]
+async fn persistence_failure_returns_internal_server_error() {
+    let (app, database) = test_app().await;
+
+    toasty::sql::statement("DROP TABLE tasks")
+        .exec(&mut database.clone())
+        .await
+        .unwrap();
+
+    let response = delete_task(&app, "missing").await;
+
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+
+    assert_eq!(
+        text_body(response).await,
+        "não foi possível excluir a tarefa"
+    );
+}
+`}</Code>
+              <p><strong>HTTP · 3 testes novos.</strong> Os cenários conferem status 204 com corpo vazio e exclusão seletiva, status 404 para ID ausente e status 500 quando o banco falha.</p>
+              <Code language="bash">{`cargo test
+`}</Code>
+              <p>O resumo deve mostrar <strong>57 testes aprovados</strong>. Os quatro métodos do CRUD já estão cobertos pela suíte.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
+            <p>Sua árvore de arquivos deve ficar assim.</p>
+            <Code language="text">{`learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── app/
+    │   │   ├── mod.rs
+    │   │   ├── router.rs
+    │   │   └── tests/
+    │   │       ├── create_task.rs
+    │   │       ├── delete_task.rs
+    │   │       ├── list_tasks.rs
+    │   │       ├── mod.rs
+    │   │       ├── support.rs
+    │   │       └── update_task.rs
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   ├── mod.rs
+    │   │       │   └── usecases/
+    │   │       │       ├── create_task.rs
+    │   │       │       ├── delete_task.rs
+    │   │       │       ├── list_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── test_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       ├── infra/
+    │   │       │   ├── http/
+    │   │       │   │   ├── create_task.rs
+    │   │       │   │   ├── delete_task.rs
+    │   │       │   │   ├── list_tasks.rs
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   ├── routes.rs
+    │   │       │   │   ├── task_response.rs
+    │   │       │   │   └── update_task.rs
+    │   │       │   ├── mod.rs
+    │   │       │   ├── services.rs
+    │   │       │   └── turso/
+    │   │       │       ├── delete_task.rs
+    │   │       │       ├── find_tasks.rs
+    │   │       │       ├── mod.rs
+    │   │       │       ├── save_task.rs
+    │   │       │       ├── task_row.rs
+    │   │       │       ├── tests/
+    │   │       │       │   ├── deletes.rs
+    │   │       │       │   ├── mod.rs
+    │   │       │       │   ├── queries.rs
+    │   │       │       │   ├── saves.rs
+    │   │       │       │   ├── support.rs
+    │   │       │       │   └── updates.rs
+    │   │       │       ├── turso_task_repository.rs
+    │   │       │       └── update_task.rs
+    │   │       └── mod.rs
+    │   ├── infra/
+    │   │   ├── mod.rs
+    │   │   └── turso/
+    │   │       ├── database.rs
+    │   │       ├── mod.rs
+    │   │       └── schema.sql
+    │   └── main.rs
+    └── target/
+`}</Code>
+            <p>Se você já iniciou o servidor, a pasta <code>api_01</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

@@ -1,0 +1,110 @@
+import { Glossary } from "../../../components/glossary/Glossary"
+import { Code } from "../../../components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
+import { LessonLayout } from "../../../components/lesson/LessonLayout"
+import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { usePageMetadata } from "../../../usePageMetadata"
+import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+
+const objectives = [
+  "Declarar como a aplicação pede para salvar uma tarefa",
+  "Entender as referências da assinatura e o retorno da operação",
+  "Conectar a pasta da aplicação aos módulos da feature",
+]
+
+const chapters = {
+  declareOsModulosDaAplicacao: { id: "1-declare-os-modulos-da-aplicacao", title: "1. Declare os módulos da aplicação" },
+  declareOContrato: { id: "2-declare-o-contrato", title: "2. Declare o contrato" },
+  confiraOProjeto: { id: "3-confira-o-projeto", title: "3. Confira o projeto" },
+  confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "4. Confira sua árvore de arquivos" },
+}
+
+export default function RepositoryContractLesson() {
+  const { lesson, total, pagination } = getLessonPage("02-repository-contract")
+  usePageMetadata(lesson.title + " · API 01 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout
+      breadcrumbs={breadcrumbs}
+      navigation={lessonGroups}
+      outline={[objectivesSection, ...Object.values(chapters)]}
+    >
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>A tarefa já sabe quais dados são válidos. Agora a aplicação precisa de uma forma de pedir que a tarefa seja salva. Vamos escrever esse contrato usando só Rust.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado.</p>
+          <Chapter {...chapters.declareOsModulosDaAplicacao}>
+            <Code language="bash">{`mkdir -p src/features/task/app/interfaces
+`}</Code>
+            <p>Essa pasta guarda as interfaces da aplicação. Declare os módulos até chegar ao arquivo que vai conter o contrato.</p>
+            <Subchapter id="src-features-task-mod-rs" title={<code>src/features/task/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
+pub mod domain;
+`}</Code>
+              <p>A feature agora tem aplicação e domínio. A interface usa <code>Task</code>, que continua definida em <code>domain</code>.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-mod-rs" title={<code>src/features/task/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
+`}</Code>
+              <p>O módulo <code>app</code> reúne as partes da aplicação. Ele começa com a pasta <code>interfaces</code>.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-interfaces-mod-rs" title={<code>src/features/task/app/interfaces/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/interfaces/mod.rs" checkpoint>{`pub mod task_repository;
+`}</Code>
+              <p>O <code>mod</code> declara o arquivo <code>task_repository.rs</code>. O <code>pub</code> permite que os outros módulos usem a trait por esse caminho.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.declareOContrato}>
+            <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::features::task::domain::task::Task;
+
+pub trait TaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String>;
+}
+`}</Code>
+              <p>Uma trait descreve operações que um tipo deve oferecer. Qualquer repositório que implementar <code>TaskRepository</code> precisa fornecer <code>save</code>.</p>
+              <ul>
+                <li><code>&amp;self</code> empresta o repositório para a chamada.</li>
+                <li><code>&amp;Task</code> empresta a tarefa. Quem chamou continua com ela depois da gravação.</li>
+                <li><code>Ok(())</code> confirma a gravação. <code>Err(String)</code> traz a mensagem de falha.</li>
+                <li><code>async fn</code> permite que uma implementação espere uma operação, por exemplo, uma gravação no banco. Nesta aula, estamos só declarando a assinatura.</li>
+              </ul>
+              <Glossary terms={["trait", "as_ref", "result", "async"]} />
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.confiraOProjeto}>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>A trait só acrescentou uma assinatura. Os <strong>9 testes do domínio</strong> continuam sendo toda a suíte deste ponto.</p>
+          </Chapter>
+          <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
+            <p>Sua árvore de arquivos deve ficar assim.</p>
+            <Code language="text">{`learn-apis-axum/
+└── api_01/
+    ├── Cargo.lock
+    ├── Cargo.toml
+    ├── src/
+    │   ├── features/
+    │   │   ├── mod.rs
+    │   │   └── task/
+    │   │       ├── app/
+    │   │       │   ├── interfaces/
+    │   │       │   │   ├── mod.rs
+    │   │       │   │   └── task_repository.rs
+    │   │       │   └── mod.rs
+    │   │       ├── domain/
+    │   │       │   ├── mod.rs
+    │   │       │   └── task.rs
+    │   │       └── mod.rs
+    │   └── main.rs
+    └── target/
+`}</Code>
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

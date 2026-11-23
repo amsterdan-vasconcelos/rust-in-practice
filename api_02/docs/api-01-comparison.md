@@ -37,7 +37,7 @@ O limite de TaskName continua 200 chars e o de TaskDescription continua 5000 cha
 
 ## Como interpretar as contagens
 
-A [API 01](../../api_01/docs/testing.md) soma 9 testes de domínio, 15 da aplicação, 15 do Turso, 1 de serviços e 17 HTTP: **57**. A API 02 soma 13 de domínio, 30 da aplicação, 34 dos repositórios Turso, 2 de serviços, 1 local do HTTP da feature list, 34 do router composto, 6 dos adaptadores HTTP globais, 3 de abertura/conexões e 5 de paginação compartilhada: **128**.
+A [API 01](../../docs/api_01/testing.md) soma 9 testes de domínio, 15 da aplicação, 15 do Turso, 1 de serviços e 17 HTTP: **57**. A API 02 soma 13 de domínio, 30 da aplicação, 34 dos repositórios Turso, 2 de serviços, 1 local do HTTP da feature list, 34 do router composto, 6 dos adaptadores HTTP globais, 3 de abertura/conexões e 5 de paginação compartilhada: **128**.
 
 Esses números contam funções de teste. Algumas executam vários casos em um loop; não representam a quantidade de requisições ou assertions. As duas APIs usam bancos isolados nos testes e preservam suas propostas didáticas: strings/Axum nativo na primeira e tipos/adaptadores na segunda.
 

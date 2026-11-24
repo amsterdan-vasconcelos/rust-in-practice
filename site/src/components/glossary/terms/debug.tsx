@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -33,4 +34,25 @@ fn main() {
       <li><code>&#123;:?&#125;</code> usa a representação compacta. <code>&#123;:#?&#125;</code> pede a versão mais espaçada, que neste exemplo mostra um campo por linha.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Debug para slices"
+      source="https://doc.rust-lang.org/src/core/fmt/mod.rs.html#3126"
+      code={`impl<T: Debug> Debug for [T] {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}`}
+    >
+      A biblioteca padrão monta uma lista para exibir um slice, como <code>[2, 3]</code>.
+      <code>entries(self.iter())</code> percorre os elementos e usa a implementação de
+      <code>Debug</code> de cada um. É por isso que o <code>impl</code> exige <code>T: Debug</code>.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Trait Debug na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/fmt/trait.Debug.html",
+    },
+  ],
 } satisfies GlossaryEntry

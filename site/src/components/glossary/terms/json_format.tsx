@@ -17,4 +17,10 @@ export default {
       <li><code>idiomas</code> é uma lista de strings. <code>null</code> é um valor explícito que pode representar ausência, conforme o significado definido pelo programa.</li>
     </>
   ),
+  references: [
+    {
+      label: "RFC 8259, sintaxe dos valores JSON",
+      href: "https://www.rfc-editor.org/rfc/rfc8259.html#section-3",
+    },
+  ],
 } satisfies GlossaryEntry

@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -40,4 +41,29 @@ fn main() {
       <li>O efeito depende do tipo. Clonar um <code>Arc</code>, por exemplo, cria outro acesso ao mesmo valor.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Clone para Option<T>"
+      source="https://doc.rust-lang.org/src/core/option.rs.html#2271"
+      code={`impl<T: Clone> Clone for Option<T> {
+    fn clone(&self) -> Self {
+        match self {
+            Some(x) => Some(x.clone()),
+            None => None,
+        }
+    }
+}`}
+    >
+      Essa versão mostra só <code>clone()</code> e usa a sintaxe estável para os limites
+      da trait. Se <code>subtitulo</code> for <code>Some</code>, a chamada a
+      <code>x.clone()</code> clona a <code>String</code> guardada. Para <code>None</code>,
+      basta devolver a mesma variante.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Trait Clone na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/clone/trait.Clone.html",
+    },
+  ],
 } satisfies GlossaryEntry

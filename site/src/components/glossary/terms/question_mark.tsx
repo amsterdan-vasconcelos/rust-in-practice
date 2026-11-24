@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -25,4 +26,32 @@ fn main() {
       <li>Em uma função que devolve <code>Option</code>, <code>?</code> também pode extrair o valor de <code>Some</code> ou retornar <code>None</code> imediatamente.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Try para Result<T, E>"
+      source="https://doc.rust-lang.org/src/core/result.rs.html#2165"
+      code={`const impl<T, E> ops::Try for Result<T, E> {
+    // Tipos associados e from_output omitidos.
+
+    fn branch(self) -> ControlFlow<Self::Residual, Self::Output> {
+        match self {
+            Ok(v) => ControlFlow::Continue(v),
+            Err(e) => ControlFlow::Break(Err(e)),
+        }
+    }
+}`}
+    >
+      Para um <code>Result</code>, <code>?</code> usa essa decisão: em <code>Continue</code>,
+      a expressão produz o valor de <code>Ok</code>. Em <code>Break</code>, a função retorna
+      cedo. Quando a função também devolve <code>Result</code>, <code>FromResidual</code> usa
+      <code>From</code> para converter o erro ao tipo esperado. O operador <code>?</code>
+      está disponível no Rust estável. O uso direto de <code>Try</code> ainda é experimental.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Propagação de erros com ? no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#the--operator-shortcut",
+    },
+  ],
 } satisfies GlossaryEntry

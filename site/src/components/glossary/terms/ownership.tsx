@@ -23,4 +23,10 @@ fn main() {
       <li><code>let destino = nome</code> move a <code>String</code> para <code>destino</code>. A partir dessa linha, usamos <code>destino</code> para acessar o valor. Seus recursos são liberados quando o novo dono sai de escopo.</li>
     </>
   ),
+  references: [
+    {
+      label: "Posse e movimentação de valores no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+    },
+  ],
 } satisfies GlossaryEntry

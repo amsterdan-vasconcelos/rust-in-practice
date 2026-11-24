@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -27,4 +28,41 @@ export default {
       <li>Em um iterador, <code>map()</code> transforma cada item à medida que ele é lido. No exemplo, <code>collect()</code> percorre o iterador e guarda os resultados em um vetor.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Iterator para Map<I, F>"
+      source="https://doc.rust-lang.org/src/core/iter/adapters/map.rs.html#99"
+      code={`impl<B, I: Iterator, F> Iterator for Map<I, F>
+where
+    F: FnMut(I::Item) -> B,
+{
+    type Item = B;
+
+    fn next(&mut self) -> Option<B> {
+        self.iter.next().map(&mut self.f)
+    }
+
+    // Demais métodos omitidos.
+}`}
+    >
+      <code>Iterator::map</code> cria um <code>Map</code> que guarda o iterador <code>I</code>
+      e a closure <code>F</code>. O <code>next()</code> mostrado aqui lê um item do iterador
+      original e usa <code>Option::map</code> para aplicar <code>F</code> quando recebe
+      <code>Some</code>. O tipo <code>B</code> é o resultado da transformação.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Option::map",
+      href: "https://doc.rust-lang.org/std/option/enum.Option.html#method.map",
+    },
+    {
+      label: "Result::map",
+      href: "https://doc.rust-lang.org/std/result/enum.Result.html#method.map",
+    },
+    {
+      label: "Iterator::map",
+      href: "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map",
+    },
+  ],
 } satisfies GlossaryEntry

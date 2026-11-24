@@ -12,4 +12,10 @@ cargo test`}</CodeExample>,
       <li><code>cargo test</code> compila e executa os testes do pacote.</li>
     </>
   ),
+  references: [
+    {
+      label: "O manifesto Cargo.toml no Cargo Book",
+      href: "https://doc.rust-lang.org/cargo/reference/manifest.html",
+    },
+  ],
 } satisfies GlossaryEntry

@@ -19,4 +19,14 @@ fn main() {
       <li><code>crate::saudacao::mensagem</code> parte da raiz, entra no módulo <code>saudacao</code> e encontra a função <code>mensagem</code>.</li>
     </>
   ),
+  references: [
+    {
+      label: "Pacotes e crates no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch07-01-packages-and-crates.html",
+    },
+    {
+      label: "Caminhos começando com crate::",
+      href: "https://doc.rust-lang.org/reference/paths.html#r-paths.qualifiers.crate",
+    },
+  ],
 } satisfies GlossaryEntry

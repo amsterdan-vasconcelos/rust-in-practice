@@ -22,4 +22,10 @@ fn main() {
       <li>Quando <code>parse()</code> devolve <code>Ok(20)</code>, a função passada a <code>map_err()</code> fica sem ser chamada. O resultado continua <code>Ok(20)</code>.</li>
     </>
   ),
+  references: [
+    {
+      label: "Result::map_err na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err",
+    },
+  ],
 } satisfies GlossaryEntry

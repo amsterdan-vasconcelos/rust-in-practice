@@ -26,4 +26,10 @@ mod tests {
       <li><code>#[cfg(test)]</code> controla quando o módulo <code>tests</code> entra na compilação. <code>#[test]</code> marca uma função para ser executada pela ferramenta de testes.</li>
     </>
   ),
+  references: [
+    {
+      label: "Atributo #[cfg(test)] no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch11-03-test-organization.html#the-tests-module-and-cfgtest",
+    },
+  ],
 } satisfies GlossaryEntry

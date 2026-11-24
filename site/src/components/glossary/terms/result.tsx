@@ -27,4 +27,10 @@ fn main() {
       <li><code>match</code> permite decidir o que fazer em cada variante. Em uma função que também devolve <code>Result</code>, o operador <code>?</code> pode devolver um erro antecipadamente para quem chamou.</li>
     </>
   ),
+  references: [
+    {
+      label: "Enum Result na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/result/enum.Result.html",
+    },
+  ],
 } satisfies GlossaryEntry

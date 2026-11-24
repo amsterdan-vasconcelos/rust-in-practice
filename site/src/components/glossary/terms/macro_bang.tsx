@@ -20,4 +20,10 @@ export default {
       <li>Em <code>!concluido</code>, o <code>!</code> vem antes de um valor booleano e é o operador de negação. Nesse caso, transforma <code>false</code> em <code>true</code>.</li>
     </>
   ),
+  references: [
+    {
+      label: "Chamadas de macro na Rust Reference",
+      href: "https://doc.rust-lang.org/reference/macros.html#macro-invocation",
+    },
+  ],
 } satisfies GlossaryEntry

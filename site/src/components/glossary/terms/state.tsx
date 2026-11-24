@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -28,4 +29,29 @@ fn main() {
       <li>Neste exemplo, a função usa o campo <code>mensagem</code> para montar a resposta. Tipos compartilháveis, como <code>Arc&lt;T&gt;</code>, também podem fazer parte do estado.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="FromRef para um estado que implementa Clone"
+      source="https://docs.rs/axum-core/0.5.6/src/axum_core/extract/from_ref.rs.html#18"
+      code={`impl<T> FromRef<T> for T
+where
+    T: Clone,
+{
+    fn from_ref(input: &T) -> Self {
+        input.clone()
+    }
+}`}
+    >
+      Para extrair <code>State&lt;AppState&gt;</code> de um roteador com estado
+      <code>AppState</code>, o Axum chama <code>AppState::from_ref</code> com uma referência
+      ao estado do roteador. Essa implementação genérica chama <code>clone()</code>. É ela
+      que se aplica ao <code>#[derive(Clone)]</code> do exemplo.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "State<T> na documentação do Axum",
+      href: "https://docs.rs/axum/0.8.9/axum/extract/struct.State.html",
+    },
+  ],
 } satisfies GlossaryEntry

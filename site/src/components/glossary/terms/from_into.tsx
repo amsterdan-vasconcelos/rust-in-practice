@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -29,4 +30,32 @@ fn main() {
       <li>Em <code>let inferido: Ponto</code>, a anotação mostra ao compilador qual tipo a chamada <code>.into()</code> deve produzir.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Implementação genérica de Into"
+      source="https://doc.rust-lang.org/src/core/convert/mod.rs.html#769"
+      code={`impl<T, U> Into<U> for T
+where
+    U: From<T>,
+{
+    fn into(self) -> U {
+        U::from(self)
+    }
+}`}
+    >
+      Essa versão omite os qualificadores <code>const</code> da biblioteca padrão. No exemplo
+      acima, <code>T</code> é <code>(i32, i32)</code> e <code>U</code> é <code>Ponto</code>.
+      A chamada <code>(2, 3).into()</code> chega a <code>Ponto::from((2, 3))</code> por essa regra.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Trait From",
+      href: "https://doc.rust-lang.org/std/convert/trait.From.html",
+    },
+    {
+      label: "Trait Into",
+      href: "https://doc.rust-lang.org/std/convert/trait.Into.html",
+    },
+  ],
 } satisfies GlossaryEntry

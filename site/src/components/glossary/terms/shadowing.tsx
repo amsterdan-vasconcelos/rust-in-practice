@@ -15,4 +15,10 @@ export default {
       <li>No lado direito do segundo <code>let</code>, <code>quantidade</code> ainda é o texto do primeiro <code>let</code>. Depois da declaração, o nome passa a identificar o número convertido.</li>
     </>
   ),
+  references: [
+    {
+      label: "Shadowing no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing",
+    },
+  ],
 } satisfies GlossaryEntry

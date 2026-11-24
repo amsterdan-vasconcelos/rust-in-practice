@@ -14,11 +14,18 @@ import { createContext, For, Show, useContext } from "solid-js"
 import { ScrollRegion } from "../ScrollRegion"
 import { terms, type GlossaryTerm } from "./terms"
 
+type GlossaryReference = {
+  label: string
+  href: string
+}
+
 export type GlossaryEntry = {
   label: string
   description: () => JSX.Element
   example?: () => JSX.Element
   steps?: () => JSX.Element
+  implementation?: () => JSX.Element
+  references: readonly [GlossaryReference, ...GlossaryReference[]]
 }
 
 const GlossaryContext = createContext<DialogController<GlossaryTerm>>()
@@ -45,7 +52,7 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
                 </DialogClose>
               </div>
               <Show when={state.payload && terms[state.payload]} keyed>
-                {(term) => (
+                {(term: GlossaryEntry) => (
                   <>
                     <DialogTitle class="mt-[.65rem] mb-[.55rem] text-[2.2rem] tracking-[-.05em]">
                       {term.label}
@@ -55,6 +62,26 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
                     </DialogDescription>
                     {term.example?.()}
                     {term.steps && <ol class="inline-code mt-4 list-decimal space-y-[.65rem] ps-[1.35rem] leading-[1.65] text-muted">{term.steps()}</ol>}
+                    {term.implementation?.()}
+                    <section class="mt-6 border-t border-line pt-4">
+                      <h3 class="text-base font-[650]">Referências</h3>
+                      <ul class="mt-2 list-disc space-y-2 ps-5 text-sm leading-relaxed text-muted">
+                        <For each={term.references}>
+                          {(reference) => (
+                            <li>
+                              <a
+                                class="text-rust-deep underline underline-offset-2"
+                                href={reference.href}
+                                target="_blank"
+                                rel="noopener"
+                              >
+                                {reference.label}
+                              </a>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </section>
                   </>
                 )}
               </Show>

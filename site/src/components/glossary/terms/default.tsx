@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -37,4 +38,29 @@ fn main() {
       <li><code>tema_escuro</code> recebe <code>true</code> do próprio literal. Os campos omitidos, <code>idioma</code> e <code>tamanho_fonte</code>, vêm da instância padrão.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Default para Vec<T>"
+      source="https://doc.rust-lang.org/src/alloc/vec/mod.rs.html#4334"
+      code={`impl<T> Default for Vec<T> {
+    fn default() -> Vec<T> {
+        Vec::new()
+    }
+}`}
+    >
+      Nesta versão, omitimos o <code>const</code> usado pela biblioteca padrão.
+      <code>Vec::default()</code> chama <code>Vec::new()</code> e devolve um vetor vazio.
+      Qualquer <code>T</code> serve, pois nenhum elemento precisa ser construído.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Trait Default na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/default/trait.Default.html",
+    },
+    {
+      label: "Sintaxe de atualização de structs",
+      href: "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax",
+    },
+  ],
 } satisfies GlossaryEntry

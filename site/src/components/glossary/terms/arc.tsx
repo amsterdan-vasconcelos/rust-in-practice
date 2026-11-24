@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -21,4 +22,30 @@ fn main() {
       <li>A contagem atômica permite compartilhar um <code>Arc</code> entre threads quando o tipo armazenado permite esse compartilhamento.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Clone para Arc<T, A>"
+      source="https://doc.rust-lang.org/src/alloc/sync.rs.html#2504"
+      code={`impl<T: ?Sized, A: AllocatorClone> Clone for Arc<T, A> {
+    fn clone(&self) -> Arc<T, A> {
+        let old_size = self.inner().strong.fetch_add(1, Relaxed);
+
+        // Checagem do limite da contagem omitida.
+
+        unsafe { Self::from_inner_in(self.ptr, self.alloc.clone()) }
+    }
+}`}
+    >
+      <code>fetch_add(1, Relaxed)</code> incrementa a contagem de donos de forma atômica.
+      Depois de verificar o limite da contagem, o método constrói outro <code>Arc</code> com o mesmo
+      ponteiro <code>self.ptr</code>. No exemplo acima, a <code>String</code> continua na
+      mesma alocação. O parâmetro <code>A</code> é o tipo do alocador.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Arc na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/sync/struct.Arc.html#cloning-references",
+    },
+  ],
 } satisfies GlossaryEntry

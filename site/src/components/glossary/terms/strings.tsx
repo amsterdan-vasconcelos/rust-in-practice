@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -22,4 +23,32 @@ fn main() {
       <li><code>to_owned()</code> copia os bytes do trecho para uma nova <code>String</code>. A função devolve essa <code>String</code>, que continua válida depois que <code>texto</code> sai de escopo.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Deref para String"
+      source="https://doc.rust-lang.org/src/alloc/string.rs.html#2896"
+      code={`impl std::ops::Deref for String {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        String::as_str(self)
+    }
+}`}
+    >
+      Essa é uma forma equivalente de escrever o <code>impl</code> da biblioteca padrão.
+      <code>Target = str</code> permite ao compilador encontrar em <code>str</code> um método
+      como <code>trim()</code> quando a chamada parte de uma <code>String</code>.
+      <code>deref()</code> fornece a referência para o texto que a <code>String</code> já tem.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "String na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/string/struct.String.html",
+    },
+    {
+      label: "str::trim na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/primitive.str.html#method.trim",
+    },
+  ],
 } satisfies GlossaryEntry

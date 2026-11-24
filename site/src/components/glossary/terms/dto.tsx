@@ -13,10 +13,10 @@ struct PerfilPublico {
     nome: String,
 }
 
-impl Perfil {
-    fn publico(&self) -> PerfilPublico {
-        PerfilPublico {
-            nome: self.nome.clone(),
+impl From<&Perfil> for PerfilPublico {
+    fn from(perfil: &Perfil) -> Self {
+        Self {
+            nome: perfil.nome.clone(),
         }
     }
 }
@@ -27,13 +27,20 @@ fn main() {
         email: String::from("ana@example.com"),
     };
 
-    let publico = perfil.publico();
+    let publico = PerfilPublico::from(&perfil);
     assert_eq!(publico.nome, "Ana");
     assert_eq!(perfil.email, "ana@example.com");
 }`}</CodeExample>,
   steps: () => (
     <>
       <li><code>Perfil</code> guarda os dados internos. O DTO <code>PerfilPublico</code> declara o campo que será enviado na versão pública.</li>
+      <li><code>From&lt;&amp;Perfil&gt;</code> define como construir o DTO a partir de um perfil emprestado. A implementação clona só o nome. O perfil original continua disponível com seu e-mail.</li>
     </>
   ),
+  references: [
+    {
+      label: "Data Transfer Object no catálogo de Martin Fowler",
+      href: "https://martinfowler.com/eaaCatalog/dataTransferObject.html",
+    },
+  ],
 } satisfies GlossaryEntry

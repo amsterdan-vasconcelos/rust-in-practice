@@ -1,4 +1,5 @@
 import type { GlossaryEntry } from "../Glossary"
+import { TraitImplementation } from "../TraitImplementation"
 import { CodeExample } from "../../lesson/Code"
 
 export default {
@@ -22,4 +23,28 @@ fn main() {
       <li>Quando <code>guard</code> sai de escopo, seu descarte libera o bloqueio. A aquisição seguinte consegue ler o contador atualizado.</li>
     </>
   ),
+  implementation: () => (
+    <TraitImplementation
+      title="Drop para MutexGuard"
+      source="https://doc.rust-lang.org/src/std/sync/poison/mutex.rs.html#741"
+      code={`impl<T: ?Sized> Drop for MutexGuard<'_, T> {
+    fn drop(&mut self) {
+        unsafe {
+            self.lock.poison.done(&self.poison);
+            self.lock.inner.unlock();
+        }
+    }
+}`}
+    >
+      Quando o guard é descartado, o Rust chama seu método <code>Drop::drop</code>.
+      A biblioteca registra se ocorreu um pânico enquanto o guard protegia o valor e chama
+      <code>unlock()</code> para liberar o bloqueio.
+    </TraitImplementation>
+  ),
+  references: [
+    {
+      label: "Mutex::lock na biblioteca padrão",
+      href: "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.lock",
+    },
+  ],
 } satisfies GlossaryEntry

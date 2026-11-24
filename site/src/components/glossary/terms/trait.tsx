@@ -38,4 +38,10 @@ fn main() {
       <li><code>Clone</code> e <code>Debug</code> são exemplos de traits da biblioteca padrão. Em tipos compatíveis, <code>#[derive(Clone, Debug)]</code> solicita que o compilador gere essas implementações.</li>
     </>
   ),
+  references: [
+    {
+      label: "Como definir e implementar traits no Rust Book",
+      href: "https://doc.rust-lang.org/book/ch10-02-traits.html#defining-a-trait",
+    },
+  ],
 } satisfies GlossaryEntry

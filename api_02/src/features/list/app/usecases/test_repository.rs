@@ -10,7 +10,7 @@ use crate::{
 use std::sync::Mutex;
 
 #[derive(Default)]
-pub(super) struct InMemoryListRepository {
+pub struct InMemoryListRepository {
     pub(super) lists: Mutex<Vec<List>>,
 }
 
@@ -81,7 +81,7 @@ impl ListRepository for InMemoryListRepository {
     }
 }
 
-pub(super) struct FailingListRepository;
+pub struct FailingListRepository;
 
 impl ListRepository for FailingListRepository {
     async fn find_all(&self, _: Pagination) -> Result<Vec<List>, ListRepositoryError> {

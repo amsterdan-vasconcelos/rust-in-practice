@@ -11,7 +11,7 @@ use crate::{
 use std::sync::Mutex;
 
 #[derive(Default)]
-pub(super) struct InMemoryListRepository {
+pub struct InMemoryListRepository {
     pub(super) lists: Mutex<Vec<List>>,
 }
 
@@ -91,7 +91,7 @@ impl ListRepository for InMemoryListRepository {
     }
 }
 
-pub(super) struct FailingListRepository;
+pub struct FailingListRepository;
 
 fn persistence_error() -> ListRepositoryError {
     ListRepositoryError::Persistence(Box::new(std::io::Error::other("falha simulada")))

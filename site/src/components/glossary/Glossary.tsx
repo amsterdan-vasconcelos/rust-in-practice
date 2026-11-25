@@ -30,7 +30,7 @@ export type GlossaryEntry = {
 
 const GlossaryContext = createContext<DialogController<GlossaryTerm>>()
 
-export function GlossaryProvider(props: { children: JSX.Element }) {
+export function GlossaryProvider(props: { children: JSX.Element; contentWidth?: number }) {
   const controller = createDialogController<GlossaryTerm>()
 
   return (
@@ -38,7 +38,8 @@ export function GlossaryProvider(props: { children: JSX.Element }) {
       {props.children}
       <Dialog controller={controller}>
         <DialogContent<GlossaryTerm>
-          class="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-1.6rem)] w-[min(35rem,calc(100%-1.6rem))] overflow-hidden rounded-[17px] border border-[#ddcbbf] bg-surface text-ink shadow-[0_22px_70px_#170d0870] backdrop:bg-[#201a17ad]"
+          style={props.contentWidth ? { width: props.contentWidth + "px" } : undefined}
+          class="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-1.6rem)] w-[44rem] max-w-[calc(100%-1.6rem)] overflow-hidden rounded-[17px] border border-[#ddcbbf] bg-surface text-ink shadow-[0_22px_70px_#170d0870] backdrop:bg-[#201a17ad]"
         >
           {(state) => (
             <ScrollRegion scrollbarWidth="thin" class="my-2 me-[.35rem] max-h-[calc(100dvh-2.6rem)] overflow-auto p-[clamp(1.15rem,4vw,1.9rem)]">

@@ -281,7 +281,7 @@ use crate::features::task::{
 };
 
 #[derive(Default)]
-pub(super) struct InMemoryTaskRepository {
+pub struct InMemoryTaskRepository {
     pub(super) tasks: Mutex<Vec<Task>>,
     pub(super) fail_on_save: bool,
     pub(super) fail_on_find: bool,

@@ -9,7 +9,7 @@ testes e também pode ser configurado para execução temporária.
 
 ## Toasty na infraestrutura
 
-`ListRow`, `TaskRow` e `UserRow` representam tabelas do Turso. Os adaptadores convertem esses modelos em entidades e validam novamente os newtypes ao ler os dados. O Toasty gera o INSERT de lista e consultas tipadas, como a busca de um usuário por email. A listagem de tarefas usa SQL explícito para distinguir uma lista inacessível de uma página vazia.
+`ListRow`, `TaskRow` e `UserRow` representam tabelas do Turso. Cada modelo é `pub` em um módulo privado, o que permite o uso pelos adaptadores irmãos. Os campos ficam privados e são acessados pelos métodos de conversão do próprio modelo. Os adaptadores convertem esses modelos em entidades e validam novamente os newtypes ao ler os dados. O Toasty gera o INSERT de lista e consultas tipadas, como a busca de um usuário por email. A listagem de tarefas usa SQL explícito para distinguir uma lista inacessível de uma página vazia.
 
 O driver oficial do Turso atende tanto as consultas tipadas quanto o SQL explícito. Os adaptadores usam `toasty::sql::statement` quando precisam da quantidade de linhas afetadas e `toasty::sql::query` quando precisam ler linhas. `bind` passa cada valor ao driver. Campos opcionais, como a descrição da tarefa, recebem um tipo SQL explícito quando o valor pode ser `NULL`.
 

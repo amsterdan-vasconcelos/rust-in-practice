@@ -91,11 +91,11 @@ mod tests;
 
 #[derive(Debug, toasty::Model)]
 #[table = "tasks"]
-pub(super) struct TaskRow {
+pub struct TaskRow {
     #[key]
-    pub(super) id: String,
-    pub(super) name: String,
-    pub(super) description: Option<String>,
+    id: String,
+    name: String,
+    description: Option<String>,
 }
 
 impl TaskRow {
@@ -104,7 +104,7 @@ impl TaskRow {
     }
 }
 `}</Code>
-              <p><code>into_task</code> reconstrói a entidade a partir de um registro. Ele passa por <code>Task::new</code> para conferir as regras do domínio também na leitura.</p>
+              <p><code>into_task</code> lê os campos privados de <code>TaskRow</code> dentro do próprio módulo e reconstrói a entidade. Ele passa por <code>Task::new</code> para conferir as regras do domínio também na leitura.</p>
             </Subchapter>
             <Subchapter id="src-features-task-infra-turso-find-tasks-rs" title={<code>src/features/task/infra/turso/find_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/find_tasks.rs" checkpoint>{`use toasty::Db;
@@ -241,7 +241,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;
 #[derive(Default)]
-pub(super) struct InMemoryTaskRepository {
+pub struct InMemoryTaskRepository {
     pub(super) tasks: Mutex<Vec<Task>>,
     pub(super) fail_on_save: bool,
     pub(super) fail_on_find: bool,

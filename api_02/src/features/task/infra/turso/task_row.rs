@@ -10,12 +10,12 @@ use crate::features::{
 
 #[derive(Debug, toasty::Model)]
 #[table = "tasks"]
-pub(super) struct TaskRow {
+pub struct TaskRow {
     #[key]
-    pub(super) id: String,
-    pub(super) list_id: String,
-    pub(super) name: String,
-    pub(super) description: Option<String>,
+    id: String,
+    list_id: String,
+    name: String,
+    description: Option<String>,
 }
 
 impl TaskRow {

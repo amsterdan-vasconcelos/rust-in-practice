@@ -8,12 +8,12 @@ use crate::features::user::{
 
 #[derive(toasty::Model)]
 #[table = "users"]
-pub(super) struct UserRow {
+pub struct UserRow {
     #[key]
-    pub(super) id: String,
-    pub(super) name: String,
-    pub(super) email: String,
-    pub(super) password_hash: String,
+    id: String,
+    name: String,
+    email: String,
+    password_hash: String,
 }
 
 impl UserRow {

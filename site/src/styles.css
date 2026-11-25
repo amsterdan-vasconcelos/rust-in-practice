@@ -62,7 +62,7 @@
 }
 
 @utility page-width {
-    @apply mx-auto w-[min(100%_-_2rem,80rem)] sm:w-[min(100%_-_3rem,80rem)] md:w-[min(100%_-_6rem,80rem)];
+    @apply mx-auto w-[min(100%-2rem,80rem)] sm:w-[min(100%-3rem,80rem)] md:w-[min(100%-6rem,80rem)];
 }
 
 @utility eyebrow {

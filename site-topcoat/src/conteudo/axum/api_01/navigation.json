@@ -1,0 +1,74 @@
+{
+  "groups": [
+    {
+      "title": "Fundamentos",
+      "lessons": [
+        {
+          "number": 1,
+          "title": "Criar o primeiro projeto Rust",
+          "href": "/api-01/project"
+        },
+        {
+          "number": 2,
+          "title": "Entidade Task, strings e validações",
+          "href": "/api-01/domain"
+        },
+        {
+          "number": 3,
+          "title": "O contrato de persistência",
+          "href": "/api-01/repository-contract"
+        },
+        {
+          "number": 4,
+          "title": "Criar tarefas antes de escolher o banco",
+          "href": "/api-01/create-usecase"
+        }
+      ]
+    },
+    {
+      "title": "Banco e serviços",
+      "lessons": [
+        {
+          "number": 5,
+          "title": "Persistir tarefas com Turso local",
+          "href": "/api-01/turso"
+        },
+        {
+          "number": 6,
+          "title": "Montar os serviços da feature",
+          "href": "/api-01/services"
+        }
+      ]
+    },
+    {
+      "title": "HTTP e revisão",
+      "lessons": [
+        {
+          "number": 7,
+          "title": "Expor POST /tasks com Axum puro",
+          "href": "/api-01/http-create"
+        },
+        {
+          "number": 8,
+          "title": "Consultar tarefas com GET /tasks",
+          "href": "/api-01/list"
+        },
+        {
+          "number": 9,
+          "title": "Atualizar tarefas com PUT /tasks/{id}",
+          "href": "/api-01/update"
+        },
+        {
+          "number": 10,
+          "title": "Excluir tarefas com DELETE /tasks/{id}",
+          "href": "/api-01/delete"
+        },
+        {
+          "number": 11,
+          "title": "Organização, Clippy e fechamento da versão",
+          "href": "/api-01/quality"
+        }
+      ]
+    }
+  ]
+}

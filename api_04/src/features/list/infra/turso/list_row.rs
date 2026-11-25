@@ -5,11 +5,11 @@ use crate::features::list::{
 
 #[derive(toasty::Model)]
 #[table = "lists"]
-pub(super) struct ListRow {
+pub struct ListRow {
     #[key]
-    pub(super) id: String,
-    pub(super) name: String,
-    pub(super) owner_id: String,
+    id: String,
+    name: String,
+    owner_id: String,
 }
 
 impl ListRow {

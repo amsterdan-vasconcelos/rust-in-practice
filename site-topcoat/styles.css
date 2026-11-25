@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@source "./src/**/*.rs";
+
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/assets/bricolage-grotesque-latin-wght-normal-DLoelf7F.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/inter-latin-wght-normal-Dx4kXJAl.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #faf9f6;
+  --color-surface: #fffefa;
+  --color-ink: #24201d;
+  --color-muted: #615a53;
+  --color-line: #e3ddd5;
+  --color-rust: #a63d25;
+  --color-rust-deep: #872e1b;
+  --color-rust-tint: #f9ede6;
+  --color-catalog: #f4f0eb;
+  --color-editor: #1f1e1c;
+  --color-editor-bar: #272522;
+  --color-editor-line: #45403b;
+  --color-editor-text: #faf0e9;
+  --color-editor-accent: #f09472;
+  --color-sample: #201d1a;
+  --color-sample-text: #f8ede4;
+  --color-sample-line: #544538;
+
+  --color-background: #faf9f6;
+  --color-foreground: #24201d;
+  --color-card: #fffefa;
+  --color-card-foreground: #24201d;
+  --color-popover: #fffefa;
+  --color-popover-foreground: #24201d;
+  --color-muted-foreground: #615a53;
+  --color-primary: #a63d25;
+  --color-primary-foreground: #fffefa;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #fff;
+  --color-border: #e3ddd5;
+  --color-ring: #c25d36;
+  --color-sidebar: #fffefa;
+  --color-sidebar-foreground: #24201d;
+  --color-sidebar-primary: #a63d25;
+  --color-sidebar-primary-foreground: #fffefa;
+  --color-sidebar-accent: #f9ede6;
+  --color-sidebar-accent-foreground: #872e1b;
+  --color-sidebar-border: #e3ddd5;
+  --color-sidebar-ring: #c25d36;
+}
+
+:root {
+  --background: #faf9f6;
+  --foreground: #24201d;
+  --card: #fffefa;
+  --card-foreground: #24201d;
+  --popover: #fffefa;
+  --popover-foreground: #24201d;
+  --muted-foreground: #615a53;
+  --primary: #a63d25;
+  --primary-foreground: #fffefa;
+  --destructive: #b42318;
+  --destructive-foreground: #fff;
+  --border: #e3ddd5;
+  --ring: #c25d36;
+  --sidebar: #fffefa;
+  --sidebar-foreground: #24201d;
+  --sidebar-primary: #a63d25;
+  --sidebar-primary-foreground: #fffefa;
+  --sidebar-accent: #f9ede6;
+  --sidebar-accent-foreground: #872e1b;
+  --sidebar-border: #e3ddd5;
+  --sidebar-ring: #c25d36;
+}
+
+@layer base {
+  html {
+    @apply bg-paper font-sans leading-normal text-ink antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply m-0 min-h-screen;
+  }
+
+  h1, h2, h3 {
+    @apply font-heading leading-tight font-bold;
+  }
+
+  a:focus-visible, button:focus-visible {
+    @apply outline-2 outline-offset-4 outline-rust;
+  }
+}
+
+@utility page-width {
+  @apply mx-auto w-[min(100%-2rem,80rem)] sm:w-[min(100%-3rem,80rem)] md:w-[min(100%-6rem,80rem)];
+}
+
+@utility eyebrow {
+  @apply font-mono text-sm font-medium tracking-[.09em] text-rust-deep uppercase;
+}

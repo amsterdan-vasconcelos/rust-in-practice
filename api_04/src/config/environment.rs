@@ -2,7 +2,7 @@ use super::ConfigError;
 use std::env;
 
 #[derive(Default)]
-pub(super) struct Environment {
+pub struct Environment {
     pub(super) bind_address: Option<String>,
     pub(super) database_path: Option<String>,
     pub(super) cors_origins: Option<String>,

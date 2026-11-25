@@ -126,7 +126,7 @@
     },
     {
       "path": "src/features/list/app/usecases/test_repository.rs",
-      "sha256": "84b254831ca0cb2dd588fce8a7189957b9ca7db893419f5481b19b1fe14d1c90"
+      "sha256": "9649aa181312db90961092eb7a256f279eb050645acd359cf76df0e0c04ef023"
     },
     {
       "path": "src/features/list/app/usecases/update_list.rs",
@@ -210,7 +210,7 @@
     },
     {
       "path": "src/features/list/infra/turso/list_row.rs",
-      "sha256": "3504714919fa85936d55bd2fd2937cd03cec940c40a0d80433f20a8a21586007"
+      "sha256": "7a62f233a0ab998558141c913b81ec8f8b072b6af2ac1bbdb81bd1c6a120a448"
     },
     {
       "path": "src/features/list/infra/turso/mod.rs",
@@ -310,7 +310,7 @@
     },
     {
       "path": "src/features/task/app/usecases/tests/support.rs",
-      "sha256": "3c0819fa3855cd27706efbff372388617def05746ef9fef22c197da8f5d5d106"
+      "sha256": "e3aae5c8e615e4901e82454edd30c1c0dc7eced04178358474d5d824a7b75891"
     },
     {
       "path": "src/features/task/app/usecases/tests/update_task.rs",
@@ -402,7 +402,7 @@
     },
     {
       "path": "src/features/task/infra/turso/task_row.rs",
-      "sha256": "ba43610ca7cae4de7b7f292b2cd4356365db04a7cf8bdcf87cb669a4fc1449ab"
+      "sha256": "d1fb947aab76f5f339354f446247eef859d8f09a2eda4422a3168313a8ab18c0"
     },
     {
       "path": "src/features/task/infra/turso/tests/deletes.rs",

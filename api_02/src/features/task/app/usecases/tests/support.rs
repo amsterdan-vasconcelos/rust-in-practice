@@ -18,7 +18,7 @@ use crate::{
 };
 
 #[derive(Clone)]
-pub(super) struct InMemoryTaskRepository {
+pub struct InMemoryTaskRepository {
     list_id: ListId,
     pub(super) tasks: Arc<Mutex<Vec<Task>>>,
     pub(super) unavailable: bool,

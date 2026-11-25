@@ -8,7 +8,7 @@ O driver Turso do Toasty abre `turso:todo.db` a partir do diretório em que `car
 
 O `toasty::Db` é o handle compartilhado pelos serviços e repositórios. O Toasty gerencia as conexões. A função `connect` pega uma conexão desse pool e executa `PRAGMA foreign_keys = ON` antes de usá-la no SQL explícito que depende da integridade referencial.
 
-`ListRow` e `TaskRow` representam tabelas na infraestrutura. Os repositórios reconstroem entidades e validam os valores lidos. Usamos `toasty::sql::statement` para escritas que retornam a quantidade de linhas afetadas e `toasty::sql::query` para operações que retornam linhas. Os valores entram com `bind`. A descrição opcional das tarefas usa `bind_typed` com `Type::Text`, incluindo quando o valor é `NULL`.
+`ListRow` e `TaskRow` representam tabelas na infraestrutura. Cada modelo é `pub` em um módulo privado, o que permite o uso pelos adaptadores irmãos. Os campos ficam privados e são acessados pelos métodos de conversão do próprio modelo. Os repositórios reconstroem entidades e validam os valores lidos. Usamos `toasty::sql::statement` para escritas que retornam a quantidade de linhas afetadas e `toasty::sql::query` para operações que retornam linhas. Os valores entram com `bind`. A descrição opcional das tarefas usa `bind_typed` com `Type::Text`, incluindo quando o valor é `NULL`.
 
 
 ## Esquema

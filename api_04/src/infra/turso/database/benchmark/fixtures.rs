@@ -13,7 +13,7 @@ use crate::{
 
 pub(super) const LIST_ID: &str = "00000000-0000-4000-8000-000000000001";
 
-pub(super) struct Fixture {
+pub struct Fixture {
     // Os campos são descartados nesta ordem: banco primeiro, diretório depois.
     pub database: Database,
     pub path: String,

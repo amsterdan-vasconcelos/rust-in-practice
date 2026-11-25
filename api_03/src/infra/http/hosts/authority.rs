@@ -5,11 +5,11 @@ use thiserror::Error;
 use url::Host;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Hostname(pub(super) Host<String>);
+pub struct Hostname(pub(super) Host<String>);
 
 #[derive(Debug, Error)]
 #[error("host inválido")]
-pub(super) struct InvalidHost;
+pub struct InvalidHost;
 
 impl FromStr for Hostname {
     type Err = InvalidHost;
@@ -34,7 +34,7 @@ impl FromStr for Hostname {
     }
 }
 
-pub(super) struct RequestAuthority {
+pub struct RequestAuthority {
     pub(super) hostname: Hostname,
     port: Option<u16>,
 }

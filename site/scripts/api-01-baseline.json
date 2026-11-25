@@ -144,7 +144,7 @@
     },
     {
       "path": "src/features/task/app/usecases/test_repository.rs",
-      "sha256": "7df68b44aa3d87c75c204e243388e4bc11eca266d2d47731196dd3cc32431d19"
+      "sha256": "20476728b38372fab222d25d7ea9555856df19e039d525e636cf14aa0c19efb5"
     },
     {
       "path": "src/features/task/app/usecases/update_task.rs",
@@ -212,7 +212,7 @@
     },
     {
       "path": "src/features/task/infra/turso/task_row.rs",
-      "sha256": "064167f54e9da577a52fb23f89d6906a786e69edd56bac85058c796e658b8f01"
+      "sha256": "03fb04b712f93827fd94009fe937ecf5b125f75ae389b21128a9c2964adf3b11"
     },
     {
       "path": "src/features/task/infra/turso/tests/deletes.rs",

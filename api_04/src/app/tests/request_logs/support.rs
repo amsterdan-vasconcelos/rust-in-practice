@@ -5,7 +5,7 @@ use std::{
 use tracing_subscriber::EnvFilter;
 
 #[derive(Clone, Default)]
-pub(super) struct LogOutput(Arc<Mutex<Vec<u8>>>);
+pub struct LogOutput(Arc<Mutex<Vec<u8>>>);
 
 impl io::Write for LogOutput {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {

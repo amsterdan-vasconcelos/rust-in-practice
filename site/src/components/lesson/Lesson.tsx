@@ -1,11 +1,20 @@
 import type { JSX } from "@solidjs/web"
-import { For } from "solid-js"
+import { createSignal, For, onSettled } from "solid-js"
 import { GlossaryProvider } from "../glossary/Glossary"
 
 export function Lesson(props: { children: JSX.Element }) {
+  let article!: HTMLElement
+  const [contentWidth, setContentWidth] = createSignal<number>()
+
+  onSettled(() => {
+    const observer = new ResizeObserver(([entry]) => setContentWidth(entry.contentRect.width))
+    observer.observe(article)
+    return () => observer.disconnect()
+  })
+
   return (
-    <GlossaryProvider>
-      <article aria-labelledby="lesson-title">{props.children}</article>
+    <GlossaryProvider contentWidth={contentWidth()}>
+      <article ref={article} aria-labelledby="lesson-title">{props.children}</article>
     </GlossaryProvider>
   )
 }

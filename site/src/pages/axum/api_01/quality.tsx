@@ -112,37 +112,43 @@ cargo test
             │   │       │   └── task.rs
             │   │       ├── infra/
             │   │       │   ├── http/
-            │   │       │   │   ├── create_task.rs
-            │   │       │   │   ├── delete_task.rs
-            │   │       │   │   ├── list_tasks.rs
             │   │       │   │   ├── mod.rs
-            │   │       │   │   ├── routes.rs
-            │   │       │   │   ├── task_response.rs
-            │   │       │   │   └── update_task.rs
+            │   │       │   │   └── axum/
+            │   │       │   │       ├── create_task.rs
+            │   │       │   │       ├── delete_task.rs
+            │   │       │   │       ├── list_tasks.rs
+            │   │       │   │       ├── mod.rs
+            │   │       │   │       ├── routes.rs
+            │   │       │   │       ├── task_response.rs
+            │   │       │   │       └── update_task.rs
             │   │       │   ├── mod.rs
             │   │       │   ├── services.rs
-            │   │       │   └── turso/
-            │   │       │       ├── delete_task.rs
-            │   │       │       ├── find_tasks.rs
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── deletes.rs
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── queries.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   ├── support.rs
-            │   │       │       │   └── updates.rs
-            │   │       │       ├── turso_task_repository.rs
-            │   │       │       └── update_task.rs
+            │   │       │       └── turso/
+            │   │       │           ├── delete_task.rs
+            │   │       │           ├── find_tasks.rs
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── deletes.rs
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── queries.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   ├── support.rs
+            │   │       │           │   └── updates.rs
+            │   │       │           ├── turso_task_repository.rs
+            │   │       │           └── update_task.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

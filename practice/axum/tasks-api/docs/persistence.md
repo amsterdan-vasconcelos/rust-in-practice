@@ -1,12 +1,12 @@
 # Persistência com Turso
 
-[Índice](README.md) · [Esquema](../src/infra/turso/schema.sql) · [Operações SQL](../src/features/task/infra/turso/mod.rs)
+[Índice](README.md) · [Esquema](../src/infra/database/turso/schema.sql) · [Operações SQL](../src/features/task/infra/repositories/turso/mod.rs)
 
 ## O banco desta versão
 
 A infraestrutura registra os modelos e abre o driver do Turso pelo Toasty. O endereço é `turso:tasks.db` na aplicação e `turso::memory:` nos testes. Cada chamada que abre um banco em memória cria uma base isolada. Clonar o `toasty::Db` compartilha o mesmo pool e o mesmo banco. O motor roda no próprio processo.
 
-O modelo [TaskRow](../src/features/task/infra/turso/task_row.rs) representa a tabela. Ele usa `#[derive(toasty::Model)]` na infraestrutura. Os casos de uso continuam usando a entidade `Task` e o contrato `TaskRepository`.
+O modelo [TaskRow](../src/features/task/infra/repositories/turso/task_row.rs) representa a tabela. Ele usa `#[derive(toasty::Model)]` na infraestrutura. Os casos de uso continuam usando a entidade `Task` e o contrato `TaskRepository`.
 
 ## Esquema
 

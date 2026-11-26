@@ -3,7 +3,7 @@ use toasty::Db;
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::turso::{
+    infra::repositories::turso::{
         delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
         update_task::update_task,
     },

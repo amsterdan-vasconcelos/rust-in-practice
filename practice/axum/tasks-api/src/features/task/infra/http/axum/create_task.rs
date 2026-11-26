@@ -1,28 +1,23 @@
 use std::sync::Arc;
 
-use axum::{
-    Json,
-    extract::{Path, State},
-    http::StatusCode,
-};
+use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
 use crate::features::task::{
     domain::task::{validate_description, validate_name},
-    infra::{http::task_response::TaskResponse, services::TaskServices},
+    infra::{http::axum::task_response::TaskResponse, services::TaskServices},
 };
 
 #[derive(Deserialize)]
-pub struct UpdateTaskRequest {
+pub struct CreateTaskRequest {
     name: String,
     description: Option<String>,
 }
 
-pub async fn update_task(
+pub async fn create_task(
     State(services): State<Arc<TaskServices>>,
-    Path(id): Path<String>,
-    Json(request): Json<UpdateTaskRequest>,
-) -> Result<Json<TaskResponse>, (StatusCode, String)> {
+    Json(request): Json<CreateTaskRequest>,
+) -> Result<(StatusCode, Json<TaskResponse>), (StatusCode, String)> {
     let name = validate_name(request.name).map_err(|message| (StatusCode::BAD_REQUEST, message))?;
 
     let description = match request.description {
@@ -33,16 +28,15 @@ pub async fn update_task(
     };
 
     let task = services
-        .update
-        .execute(id, name, description)
+        .create
+        .execute(name, description)
         .await
         .map_err(|_| {
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "não foi possível atualizar a tarefa".to_string(),
+                "não foi possível criar a tarefa".to_string(),
             )
-        })?
-        .ok_or((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))?;
+        })?;
 
-    Ok(Json(task.into()))
+    Ok((StatusCode::CREATED, Json(task.into())))
 }

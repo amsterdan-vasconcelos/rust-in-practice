@@ -99,8 +99,8 @@ impl<R: TaskRepository> UpdateTask<R> {
           </Chapter>
           <Chapter {...chapters.implementeAOperacaoNoBanco}>
             <p>Com a operação definida, implemente a atualização no Turso e trate o caso em que nenhuma linha corresponde ao identificador.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod find_tasks;
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
 mod task_row;
 pub mod turso_task_repository;
@@ -111,8 +111,8 @@ mod tests;
 `}</Code>
               <p><code>mod update_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-update-task-rs" title={<code>src/features/task/infra/turso/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/update_task.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-update-task-rs" title={<code>src/features/task/infra/repositories/turso/update_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/update_task.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::{
     app::interfaces::task_repository::UpdateTaskOutcome, domain::task::Task,
@@ -139,11 +139,13 @@ pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTask
               <p>Os três <code>bind</code> preenchem o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> indica que a descrição é texto mesmo quando seu valor vai ser <code>NULL</code>.</p>
               <p>O <code>WHERE id = ?3</code> limita a atualização à tarefa desejada. Se nenhuma linha for afetada, o resultado é <code>NotFound</code>.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::turso::{find_tasks::find_tasks, save_task::save_task, update_task::update_task},
+    infra::repositories::turso::{
+        find_tasks::find_tasks, save_task::save_task, update_task::update_task,
+    },
 };
 
 use toasty::Db;
@@ -176,8 +178,8 @@ impl TaskRepository for TursoTaskRepository {
           </Chapter>
           <Chapter {...chapters.conecteOServicoEExponhaARota}>
             <p>Conecte a atualização ao serviço e use o identificador da URL em <code>{"PUT /tasks/{id}"}</code>.</p>
-            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
 pub mod routes;
 pub mod task_response;
@@ -188,7 +190,7 @@ pub mod update_task;
 
 use crate::features::task::{
     app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -209,8 +211,8 @@ impl TaskServices {
 `}</Code>
               <p>Acrescente <code>update</code> aos serviços. Ele recebe um repositório que acessa o mesmo banco usado pelas outras operações.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-update-task-rs" title={<code>src/features/task/infra/http/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/update_task.rs" checkpoint>{`use std::sync::Arc;
+            <Subchapter id="src-features-task-infra-http-update-task-rs" title={<code>src/features/task/infra/http/axum/update_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/update_task.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{
     Json,
@@ -221,7 +223,7 @@ use serde::Deserialize;
 
 use crate::features::task::{
     domain::task::{validate_description, validate_name},
-    infra::{http::task_response::TaskResponse, services::TaskServices},
+    infra::{http::axum::task_response::TaskResponse, services::TaskServices},
 };
 
 #[derive(Deserialize)]
@@ -262,9 +264,9 @@ pub async fn update_task(
               <p><code>Path&lt;String&gt;</code> retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar <code>null</code>, o novo valor será <code>None</code> e a descrição anterior será removida.</p>
               <p>Depois de validar a entrada e executar a atualização, <code>ok_or</code> transforma <code>None</code> em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::features::task::infra::{
-    http::{create_task::create_task, list_tasks::list_tasks, update_task::update_task},
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{
+    http::axum::{create_task::create_task, list_tasks::list_tasks, update_task::update_task},
     services::TaskServices,
 };
 
@@ -497,20 +499,20 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 5 testes novos.</strong> Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/turso/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/mod.rs" checkpoint>{`mod queries;
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
 mod support;
 mod updates;
 `}</Code>
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-updates-rs" title={<code>src/features/task/infra/turso/tests/updates.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/updates.rs" checkpoint>{`use super::support::test_database;
+            <Subchapter id="src-features-task-infra-turso-tests-updates-rs" title={<code>src/features/task/infra/repositories/turso/tests/updates.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/updates.rs" checkpoint>{`use super::support::test_database;
 use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 async fn check_update(description: Option<String>) {
@@ -604,7 +606,7 @@ async fn returns_update_failure() {
 
 use crate::features::task::{
     app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -626,7 +628,7 @@ impl TaskServices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::turso::database::open_database;
+    use crate::infra::database::turso::connection::open_database;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -887,34 +889,40 @@ async fn persistence_failure_returns_internal_server_error() {
             │   │       │   └── task.rs
             │   │       ├── infra/
             │   │       │   ├── http/
-            │   │       │   │   ├── create_task.rs
-            │   │       │   │   ├── list_tasks.rs
             │   │       │   │   ├── mod.rs
-            │   │       │   │   ├── routes.rs
-            │   │       │   │   ├── task_response.rs
-            │   │       │   │   └── update_task.rs
+            │   │       │   │   └── axum/
+            │   │       │   │       ├── create_task.rs
+            │   │       │   │       ├── list_tasks.rs
+            │   │       │   │       ├── mod.rs
+            │   │       │   │       ├── routes.rs
+            │   │       │   │       ├── task_response.rs
+            │   │       │   │       └── update_task.rs
             │   │       │   ├── mod.rs
             │   │       │   ├── services.rs
-            │   │       │   └── turso/
-            │   │       │       ├── find_tasks.rs
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── queries.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   ├── support.rs
-            │   │       │       │   └── updates.rs
-            │   │       │       ├── turso_task_repository.rs
-            │   │       │       └── update_task.rs
+            │   │       │       └── turso/
+            │   │       │           ├── find_tasks.rs
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── queries.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   ├── support.rs
+            │   │       │           │   └── updates.rs
+            │   │       │           ├── turso_task_repository.rs
+            │   │       │           └── update_task.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

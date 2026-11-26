@@ -18,7 +18,7 @@ A base final tem **57 testes**. Alguns testes usam tabelas com várias entradas;
 ```bash
 cargo test features::task::domain
 cargo test features::task::app::usecases
-cargo test features::task::infra::turso
+cargo test features::task::infra::repositories::turso
 cargo test features::task::infra::services
 cargo test app::tests
 ```
@@ -46,7 +46,7 @@ As verificações incluem os efeitos observáveis: criação inválida não salv
 
 ## Turso
 
-Os 15 testes SQL ficam em features/task/infra/turso/tests/, declarados por mod.rs:
+Os 15 testes SQL ficam em features/task/infra/repositories/turso/tests/, declarados por mod.rs:
 
 - saves.rs: descrição preenchida, ausente, vazia e ID duplicado.
 - queries.rs: vazio, ordenação por nome/ID, falha de consulta e rejeição de campos inválidos armazenados.
@@ -127,21 +127,21 @@ features::task::app::usecases::update_task::tests::updates_only_requested_task_a
 ### Turso — 15
 
 ```text
-features::task::infra::turso::tests::deletes::deletes_only_requested_task
-features::task::infra::turso::tests::deletes::missing_task_returns_not_found
-features::task::infra::turso::tests::deletes::returns_delete_failure
-features::task::infra::turso::tests::queries::lists_tasks_in_name_and_id_order
-features::task::infra::turso::tests::queries::rejects_invalid_fields_stored_in_database
-features::task::infra::turso::tests::queries::returns_empty_when_no_tasks_exist
-features::task::infra::turso::tests::queries::returns_query_failure
-features::task::infra::turso::tests::saves::rejects_duplicate_id
-features::task::infra::turso::tests::saves::saves_task_with_description
-features::task::infra::turso::tests::saves::saves_task_with_empty_description
-features::task::infra::turso::tests::saves::saves_task_without_description
-features::task::infra::turso::tests::updates::missing_task_returns_not_found_without_inserting
-features::task::infra::turso::tests::updates::removes_previous_description
-features::task::infra::turso::tests::updates::returns_update_failure
-features::task::infra::turso::tests::updates::updates_only_requested_task_and_supports_repeated_put
+features::task::infra::repositories::turso::tests::deletes::deletes_only_requested_task
+features::task::infra::repositories::turso::tests::deletes::missing_task_returns_not_found
+features::task::infra::repositories::turso::tests::deletes::returns_delete_failure
+features::task::infra::repositories::turso::tests::queries::lists_tasks_in_name_and_id_order
+features::task::infra::repositories::turso::tests::queries::rejects_invalid_fields_stored_in_database
+features::task::infra::repositories::turso::tests::queries::returns_empty_when_no_tasks_exist
+features::task::infra::repositories::turso::tests::queries::returns_query_failure
+features::task::infra::repositories::turso::tests::saves::rejects_duplicate_id
+features::task::infra::repositories::turso::tests::saves::saves_task_with_description
+features::task::infra::repositories::turso::tests::saves::saves_task_with_empty_description
+features::task::infra::repositories::turso::tests::saves::saves_task_without_description
+features::task::infra::repositories::turso::tests::updates::missing_task_returns_not_found_without_inserting
+features::task::infra::repositories::turso::tests::updates::removes_previous_description
+features::task::infra::repositories::turso::tests::updates::returns_update_failure
+features::task::infra::repositories::turso::tests::updates::updates_only_requested_task_and_supports_repeated_put
 ```
 
 ### Serviços — 1

@@ -12,7 +12,7 @@ async fn main() -> Result<(), String> {
         return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
     }
 
-    let database = infra::turso::database::open_database("tasks.db").await?;
+    let database = infra::database::turso::connection::open_database("tasks.db").await?;
 
     let services = Arc::new(TaskServices::new(database));
     let router = app::router::router(services);

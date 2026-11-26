@@ -5,7 +5,7 @@ use crate::features::task::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -31,7 +31,7 @@ impl TaskServices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::turso::database::open_database;
+    use crate::infra::database::turso::connection::open_database;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {

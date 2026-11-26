@@ -37,15 +37,15 @@ export default function ServicesLesson() {
           <Chapter {...chapters.monteOServicoDeTarefas}>
             <p>Vamos ligar o caso de uso ao repositório Turso em <code>TaskServices</code>, que recebe o banco já aberto.</p>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod services;
-pub mod turso;
+              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
+pub mod services;
 `}</Code>
               <p>O <code>pub mod services;</code> permite importar o grupo de serviços a partir de outra parte da API.</p>
               <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
 
 use crate::features::task::{
     app::usecases::create_task::CreateTask,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -72,7 +72,7 @@ impl TaskServices {
 
 use crate::features::task::{
     app::usecases::create_task::CreateTask,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -90,7 +90,7 @@ impl TaskServices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::turso::database::open_database;
+    use crate::infra::database::turso::connection::open_database;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -158,22 +158,26 @@ mod tests {
             │   │       ├── infra/
             │   │       │   ├── mod.rs
             │   │       │   ├── services.rs
-            │   │       │   └── turso/
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   └── support.rs
-            │   │       │       └── turso_task_repository.rs
+            │   │       │       └── turso/
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   └── support.rs
+            │   │       │           └── turso_task_repository.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

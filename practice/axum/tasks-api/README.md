@@ -60,7 +60,7 @@ A suíte desta etapa contém **57 testes**, cobrindo domínio, casos de uso com 
 ```bash
 cargo test features::task::domain
 cargo test features::task::app::usecases
-cargo test features::task::infra::turso
+cargo test features::task::infra::repositories::turso
 cargo test app::tests
 cargo test app::tests::delete_task
 ```
@@ -203,15 +203,15 @@ o nome da tarefa não pode ser vazio
 | Local | Responsabilidade |
 | --- | --- |
 | `src/main.rs` | Abre o banco, monta os serviços e inicia o servidor |
-| `src/app/mod.rs` | Declara os módulos e reexporta a função de montagem do router |
+| `src/app/mod.rs` | Declara os módulos de composição e testes |
 | `src/app/router.rs` | Compõe as rotas e fornece o estado compartilhado |
 | `src/app/tests/` | Testes HTTP separados por operação e helpers de suporte |
 | `src/features/task/domain/` | Entidade Task e funções de validação |
 | `src/features/task/app/interfaces/` | Contrato TaskRepository |
 | `src/features/task/app/usecases/` | Casos de uso e testes com repositório em memória |
 | `src/features/task/infra/services.rs` | Conecta casos de uso ao repositório Turso |
-| `src/features/task/infra/http/` | Requests, respostas, handlers e rotas da feature |
-| `src/features/task/infra/turso/` | Implementação do repositório e operações SQL |
-| `src/infra/turso/` | Abertura do banco e criação inicial da tabela |
+| `src/features/task/infra/http/axum/` | Requests, respostas, handlers e rotas da feature com Axum |
+| `src/features/task/infra/repositories/turso/` | Implementação de TaskRepository com Turso e operações SQL |
+| `src/infra/database/turso/` | Abertura do banco e criação inicial da tabela |
 
 O domínio e a aplicação permanecem independentes de Axum, Toasty e Turso. Newtypes, paginação, extractors customizados, erros HTTP padronizados e OpenAPI estão fora do escopo desta versão.

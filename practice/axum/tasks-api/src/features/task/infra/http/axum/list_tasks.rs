@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use axum::{Json, extract::State, http::StatusCode};
 
-use crate::features::task::infra::{http::task_response::TaskResponse, services::TaskServices};
+use crate::features::task::infra::{
+    http::axum::task_response::TaskResponse, services::TaskServices,
+};
 
 pub async fn list_tasks(
     State(services): State<Arc<TaskServices>>,

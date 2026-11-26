@@ -6,7 +6,7 @@ use axum::{
 };
 
 use crate::features::task::infra::{
-    http::{
+    http::axum::{
         create_task::create_task, delete_task::delete_task, list_tasks::list_tasks,
         update_task::update_task,
     },

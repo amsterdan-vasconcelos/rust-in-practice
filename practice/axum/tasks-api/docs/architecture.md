@@ -17,14 +17,16 @@
 
 O uso de UUID na aplicação é uma dependência de biblioteca auxiliar, não uma escolha de framework HTTP ou banco. Tokio é usado pela entrada do programa e pelos testes async; os casos de uso não importam o runtime.
 
+Os adaptadores HTTP ficam em `infra/http/axum` e o repositório da feature em `infra/repositories/turso`. Um adaptador de outro framework pode chamar os mesmos casos de uso. Um repositório para outro banco pode implementar a mesma trait `TaskRepository`. A composição escolhe quais implementações a API usa. A abertura do banco e o esquema compartilhado ficam em `src/infra/database/turso`.
+
 ## Dependências no código
 
 ```mermaid
 flowchart TD
     Main[main.rs] --> Root[app/router.rs]
-    Main --> Open[infra/turso/database.rs]
+    Main --> Open[infra/database/turso/connection.rs]
     Main --> Services[task/infra/services.rs]
-    Root --> Routes[task/infra/http/routes.rs]
+    Root --> Routes[task/infra/http/axum/routes.rs]
     Routes --> Handler[Handlers HTTP]
     Handler --> Services
     Services --> Cases[task/app/usecases]
@@ -59,21 +61,21 @@ Todos os caminhos são relativos à pasta `tasks-api`.
 | [delete_task.rs](../src/features/task/app/usecases/delete_task.rs) | Solicita exclusão e devolve se houve tarefa afetada |
 | [test_repository.rs](../src/features/task/app/usecases/test_repository.rs) | Fake de teste com vetor, Mutex e indicadores de falha |
 | [services.rs](../src/features/task/infra/services.rs) | Monta os quatro casos de uso com repositórios concretos |
-| [http/routes.rs](../src/features/task/infra/http/routes.rs) | Associa métodos/caminhos aos handlers |
-| [http/create_task.rs](../src/features/task/infra/http/create_task.rs) | Request de criação, validação de entrada, chamada e 201 |
-| [http/list_tasks.rs](../src/features/task/infra/http/list_tasks.rs) | Converte a coleção para JSON e responde 200 |
-| [http/update_task.rs](../src/features/task/infra/http/update_task.rs) | Request de substituição, Path e conversão de None para 404 |
-| [http/delete_task.rs](../src/features/task/infra/http/delete_task.rs) | Path, 204 sem corpo, 404 e 500 |
-| [http/task_response.rs](../src/features/task/infra/http/task_response.rs) | DTO serializável e From<Task> |
-| [turso/turso_task_repository.rs](../src/features/task/infra/turso/turso_task_repository.rs) | Guarda `toasty::Db` e implementa a trait delegando às operações |
-| [turso/task_row.rs](../src/features/task/infra/turso/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
-| [turso/save_task.rs](../src/features/task/infra/turso/save_task.rs) | INSERT gerado por `TaskRow::create()` |
-| [turso/find_tasks.rs](../src/features/task/infra/turso/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
-| [turso/update_task.rs](../src/features/task/infra/turso/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
-| [turso/delete_task.rs](../src/features/task/infra/turso/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
-| [turso/tests/mod.rs](../src/features/task/infra/turso/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
-| [infra/turso/database.rs](../src/infra/turso/database.rs) | Abre o banco e executa o SQL inicial |
-| [infra/turso/schema.sql](../src/infra/turso/schema.sql) | Cria a única tabela |
+| [http/axum/routes.rs](../src/features/task/infra/http/axum/routes.rs) | Associa métodos/caminhos aos handlers |
+| [http/axum/create_task.rs](../src/features/task/infra/http/axum/create_task.rs) | Request de criação, validação de entrada, chamada e 201 |
+| [http/axum/list_tasks.rs](../src/features/task/infra/http/axum/list_tasks.rs) | Converte a coleção para JSON e responde 200 |
+| [http/axum/update_task.rs](../src/features/task/infra/http/axum/update_task.rs) | Request de substituição, Path e conversão de None para 404 |
+| [http/axum/delete_task.rs](../src/features/task/infra/http/axum/delete_task.rs) | Path, 204 sem corpo, 404 e 500 |
+| [http/axum/task_response.rs](../src/features/task/infra/http/axum/task_response.rs) | DTO serializável e From<Task> |
+| [repositories/turso/turso_task_repository.rs](../src/features/task/infra/repositories/turso/turso_task_repository.rs) | Guarda `toasty::Db` e implementa a trait delegando às operações |
+| [repositories/turso/task_row.rs](../src/features/task/infra/repositories/turso/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
+| [repositories/turso/save_task.rs](../src/features/task/infra/repositories/turso/save_task.rs) | INSERT gerado por `TaskRow::create()` |
+| [repositories/turso/find_tasks.rs](../src/features/task/infra/repositories/turso/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
+| [repositories/turso/update_task.rs](../src/features/task/infra/repositories/turso/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
+| [repositories/turso/delete_task.rs](../src/features/task/infra/repositories/turso/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
+| [repositories/turso/tests/mod.rs](../src/features/task/infra/repositories/turso/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
+| [infra/database/turso/connection.rs](../src/infra/database/turso/connection.rs) | Abre o banco e executa o SQL inicial |
+| [infra/database/turso/schema.sql](../src/infra/database/turso/schema.sql) | Cria a única tabela |
 
 ## Três representações da tarefa
 
@@ -93,7 +95,7 @@ Pastas de módulo usam `mod.rs`, e arquivos folha podem declarar o conteúdo dir
 
 A API usa um executável, não uma biblioteca. `main.rs` declara `mod app; mod features; mod infra;`. Os módulos públicos internos ficam limitados pelos ancestrais. A montagem `services` e os componentes expostos da feature usam `pub` para simplificar a aula. Os imports internos de `crate` são agrupados num único `use` por escopo quando possível. Isso não é controle de usuário nem de acesso HTTP.
 
-Não crie `src/app.rs` junto de `src/app/mod.rs` para o mesmo módulo. O mesmo vale para `app/tests.rs` e `app/tests/mod.rs`. Os testes SQL usam `features/task/infra/turso/tests/mod.rs`, com um arquivo por operação e support para preparação do banco.
+Não crie `src/app.rs` junto de `src/app/mod.rs` para o mesmo módulo. O mesmo vale para `app/tests.rs` e `app/tests/mod.rs`. Os testes SQL usam `features/task/infra/repositories/turso/tests/mod.rs`, com um arquivo por operação e support para preparação do banco.
 
 ## Limite da arquitetura nesta aula
 

@@ -9,7 +9,10 @@ use axum::{
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use crate::{features::task::infra::services::TaskServices, infra::turso::database::open_database};
+use crate::{
+    features::task::infra::services::TaskServices,
+    infra::database::turso::connection::open_database,
+};
 
 pub(super) async fn test_app() -> (Router, toasty::Db) {
     let database = open_database(":memory:").await.unwrap();

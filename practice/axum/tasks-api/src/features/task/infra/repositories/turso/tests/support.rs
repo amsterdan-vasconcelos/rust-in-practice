@@ -1,4 +1,4 @@
-use crate::infra::turso::database::open_database;
+use crate::infra::database::turso::connection::open_database;
 use toasty::Db;
 
 pub(super) async fn test_database() -> Db {

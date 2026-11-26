@@ -42,7 +42,7 @@ export default function HttpCreateLesson() {
 cargo add serde@1 --features derive
 cargo rm tokio --dev
 cargo add tokio@1 --features macros,rt-multi-thread,net
-mkdir -p src/features/task/infra/http src/app
+mkdir -p src/features/task/infra/http/axum src/app
 `}</Code>
             <p>Axum vai receber as requisições e Serde vai converter os dados JSON. O Tokio passa a ser uma dependência da aplicação porque agora o programa precisa de um runtime para escutar conexões.</p>
           </Chapter>
@@ -62,13 +62,18 @@ fn main() {
             <p>O módulo <code>app</code> declara a montagem do router.</p>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod http;
+pub mod repositories;
 pub mod services;
-pub mod turso;
 `}</Code>
-              <p>A infraestrutura da feature passa a expor <code>http</code> ao lado de <code>services</code> e <code>turso</code>.</p>
+              <p>A infraestrutura da feature passa a expor <code>http</code> ao lado de <code>repositories</code> e <code>services</code>.</p>
             </Subchapter>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
+              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod axum;
+`}</Code>
+              <p>O Axum fica em um módulo próprio dentro de <code>http</code>. Outro framework pode ter um adaptador ao lado de <code>axum</code>, chamando os mesmos casos de uso.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-axum-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod routes;
 pub mod task_response;
 `}</Code>
@@ -77,8 +82,8 @@ pub mod task_response;
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerEMonteOServidor}>
             <p>Vamos definir o JSON de saída, implementar o handler e ligar a rota aos serviços da aplicação.</p>
-            <Subchapter id="src-features-task-infra-http-task-response-rs" title={<code>src/features/task/infra/http/task_response.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/task_response.rs" checkpoint>{`use serde::Serialize;
+            <Subchapter id="src-features-task-infra-http-task-response-rs" title={<code>src/features/task/infra/http/axum/task_response.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/task_response.rs" checkpoint>{`use serde::Serialize;
 
 use crate::features::task::domain::task::Task;
 
@@ -101,15 +106,15 @@ impl From<Task> for TaskResponse {
 `}</Code>
               <p><code>#[derive(Serialize)]</code> permite produzir JSON a partir da resposta. <code>From&lt;Task&gt; for TaskResponse</code> define como os campos vão da entidade para a resposta. Por isso, no handler, podemos escrever <code>task.into()</code> quando o tipo esperado é <code>TaskResponse</code>.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-create-task-rs" title={<code>src/features/task/infra/http/create_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/create_task.rs" checkpoint>{`use std::sync::Arc;
+            <Subchapter id="src-features-task-infra-http-create-task-rs" title={<code>src/features/task/infra/http/axum/create_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/create_task.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
 use crate::features::task::{
     domain::task::{validate_description, validate_name},
-    infra::{http::task_response::TaskResponse, services::TaskServices},
+    infra::{http::axum::task_response::TaskResponse, services::TaskServices},
 };
 
 #[derive(Deserialize)]
@@ -148,8 +153,8 @@ pub async fn create_task(
               <p><code>CreateTaskRequest</code> representa a entrada. <code>#[derive(Deserialize)]</code> permite preencher seus campos a partir do JSON enviado pelo cliente. O Axum chama o handler com os serviços em <code>State</code> e a entrada em <code>Json</code>. O argumento <code>Json</code> fica por último porque lê o corpo da requisição.</p>
               <p>O <code>Arc&lt;TaskServices&gt;</code> dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::features::task::infra::{http::create_task::create_task, services::TaskServices};
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{http::axum::create_task::create_task, services::TaskServices};
 
 use axum::{Router, routing::post};
 use std::sync::Arc;
@@ -164,7 +169,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
 
 use axum::Router;
 
-use crate::features::task::infra::{http::routes, services::TaskServices};
+use crate::features::task::infra::{http::axum::routes, services::TaskServices};
 
 pub fn router(services: Arc<TaskServices>) -> Router {
     Router::new().merge(routes::router()).with_state(services)
@@ -187,7 +192,7 @@ async fn main() -> Result<(), String> {
         return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
     }
 
-    let database = infra::turso::database::open_database("tasks.db").await?;
+    let database = infra::database::turso::connection::open_database("tasks.db").await?;
 
     let services = Arc::new(TaskServices::new(database));
     let router = app::router::router(services);
@@ -265,7 +270,10 @@ use axum::{
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
-use crate::{features::task::infra::services::TaskServices, infra::turso::database::open_database};
+use crate::{
+    features::task::infra::services::TaskServices,
+    infra::database::turso::connection::open_database,
+};
 
 pub(super) async fn test_app() -> (Router, toasty::Db) {
     let database = open_database(":memory:").await.unwrap();
@@ -537,28 +545,34 @@ async fn native_json_ignores_unknown_fields() {
             │   │       │   └── task.rs
             │   │       ├── infra/
             │   │       │   ├── http/
-            │   │       │   │   ├── create_task.rs
             │   │       │   │   ├── mod.rs
-            │   │       │   │   ├── routes.rs
-            │   │       │   │   └── task_response.rs
+            │   │       │   │   └── axum/
+            │   │       │   │       ├── create_task.rs
+            │   │       │   │       ├── mod.rs
+            │   │       │   │       ├── routes.rs
+            │   │       │   │       └── task_response.rs
             │   │       │   ├── mod.rs
             │   │       │   ├── services.rs
-            │   │       │   └── turso/
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   └── support.rs
-            │   │       │       └── turso_task_repository.rs
+            │   │       │       └── turso/
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   └── support.rs
+            │   │       │           └── turso_task_repository.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

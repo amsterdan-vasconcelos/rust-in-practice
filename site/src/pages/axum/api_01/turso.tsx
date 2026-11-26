@@ -58,8 +58,8 @@ tokio = { version = "1", features = ["macros", "rt"] }
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.prepareOBancoCompartilhado}>
-            <p>Em <code>src/infra/turso</code>, vamos concentrar a função que abre o banco e o SQL que cria a tabela. Comece criando a pasta e ligando os módulos a partir de <code>main.rs</code>.</p>
-            <Code language="bash">{`mkdir -p src/infra/turso
+            <p>Vamos abrir o banco e preparar a tabela antes de implementar o repositório. <code>src/infra/database</code> reúne a infraestrutura de conexão por tecnologia. Em <code>turso</code>, ficam a função que abre o banco e o SQL que cria a tabela.</p>
+            <Code language="bash">{`mkdir -p src/infra/database/turso
 `}</Code>
             <Subchapter id="src-main-rs" title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
@@ -72,17 +72,22 @@ fn main() {
               <p><code>mod infra;</code> conecta a infraestrutura comum. O programa de exemplo ainda imprime a mensagem da primeira aula.</p>
             </Subchapter>
             <Subchapter id="src-infra-mod-rs" title={<code>src/infra/mod.rs</code>}>
-              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod turso;
+              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 `}</Code>
-              <p>A infraestrutura compartilhada passa a declarar o módulo <code>turso</code>.</p>
+              <p>A infraestrutura compartilhada declara <code>database</code>, que agrupa os módulos de conexão.</p>
             </Subchapter>
-            <Subchapter id="src-infra-turso-mod-rs" title={<code>src/infra/turso/mod.rs</code>}>
-              <Code language="rust" path="src/infra/turso/mod.rs" checkpoint>{`pub mod database;
+            <Subchapter id="src-infra-database-mod-rs" title={<code>src/infra/database/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/mod.rs" checkpoint>{`pub mod turso;
 `}</Code>
-              <p>Este é o caminho pelo qual a aplicação vai importar <code>open_database</code>.</p>
+              <p><code>database</code> registra o Turso como a tecnologia de banco usada neste projeto.</p>
             </Subchapter>
-            <Subchapter id="src-infra-turso-schema-sql" title={<code>src/infra/turso/schema.sql</code>}>
-              <Code language="sql" path="src/infra/turso/schema.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
+            <Subchapter id="src-infra-turso-mod-rs" title={<code>src/infra/database/turso/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/turso/mod.rs" checkpoint>{`pub mod connection;
+`}</Code>
+              <p>O módulo <code>connection</code> expõe a função <code>open_database</code> para a aplicação e para os testes.</p>
+            </Subchapter>
+            <Subchapter id="src-infra-turso-schema-sql" title={<code>src/infra/database/turso/schema.sql</code>}>
+              <Code language="sql" path="src/infra/database/turso/schema.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
     description TEXT
@@ -90,8 +95,8 @@ fn main() {
 `}</Code>
               <p>Cada linha em <code>tasks</code> tem um ID, um nome e uma descrição opcional. <code>PRIMARY KEY</code> impede a repetição do ID. <code>NOT NULL</code> exige ID e nome, enquanto a descrição pode ficar em <code>NULL</code> no banco. <code>IF NOT EXISTS</code> permite executar a criação ao reabrir a base.</p>
             </Subchapter>
-            <Subchapter id="src-infra-turso-database-rs" title={<code>src/infra/turso/database.rs</code>}>
-              <Code language="rust" path="src/infra/turso/database.rs" checkpoint>{`use toasty::{Db, sql};
+            <Subchapter id="src-infra-turso-database-rs" title={<code>src/infra/database/turso/connection.rs</code>}>
+              <Code language="rust" path="src/infra/database/turso/connection.rs" checkpoint>{`use toasty::{Db, sql};
 
 pub async fn open_database(path: &str) -> Result<Db, String> {
     let mut database = Db::builder()
@@ -114,8 +119,8 @@ pub async fn open_database(path: &str) -> Result<Db, String> {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.implementeORepositorioDeTarefas}>
-            <p>Agora crie <code>src/features/task/infra/turso</code>. Nela ficam o modelo da linha, o salvamento e a implementação de <code>TaskRepository</code>. O repositório vai receber o banco já aberto pela função do capítulo anterior.</p>
-            <Code language="bash">{`mkdir -p src/features/task/infra/turso
+            <p>Crie <code>src/features/task/infra/repositories/turso</code> para a implementação de <code>TaskRepository</code> feita com Turso. Uma implementação para outro banco pode ficar em outra pasta de <code>repositories</code> e cumprir o mesmo contrato. A implementação desta aula recebe o banco aberto no capítulo anterior.</p>
+            <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso
 `}</Code>
             <p>Declare os módulos da feature antes de escrever a implementação.</p>
             <Subchapter id="src-features-task-mod-rs" title={<code>src/features/task/mod.rs</code>}>
@@ -126,19 +131,24 @@ pub mod infra;
               <p>A feature ganha o módulo <code>infra</code> ao lado de <code>domain</code> e <code>app</code>.</p>
             </Subchapter>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod turso;
+              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
 `}</Code>
-              <p>A infraestrutura da feature declara a pasta onde ficará o adaptador Turso.</p>
+              <p>O módulo <code>repositories</code> reúne as implementações de persistência.</p>
             </Subchapter>
-            <Subchapter id="declare-o-modulo-turso-da-feature" title={<code>src/features/task/infra/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/mod.rs">{`mod save_task;
+            <Subchapter id="src-features-task-infra-repositories-mod-rs" title={<code>src/features/task/infra/repositories/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/mod.rs" checkpoint>{`pub mod turso;
+`}</Code>
+              <p>Esse arquivo registra <code>turso</code> como a implementação usada neste projeto.</p>
+            </Subchapter>
+            <Subchapter id="declare-o-modulo-turso-da-feature" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs">{`mod save_task;
 mod task_row;
 pub mod turso_task_repository;
 `}</Code>
               <p>Cada declaração dá um lugar aos arquivos que vamos escrever. <code>pub mod turso_task_repository;</code> também deixa o repositório disponível para a montagem dos serviços.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-task-row-rs" title={<code>src/features/task/infra/turso/task_row.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/task_row.rs" checkpoint>{`#[derive(Debug, toasty::Model)]
+            <Subchapter id="src-features-task-infra-turso-task-row-rs" title={<code>src/features/task/infra/repositories/turso/task_row.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/task_row.rs" checkpoint>{`#[derive(Debug, toasty::Model)]
 #[table = "tasks"]
 pub struct TaskRow {
     #[key]
@@ -150,8 +160,8 @@ pub struct TaskRow {
               <p><code>TaskRow</code> representa uma linha da tabela. <code>toasty::Model</code> gera as operações do modelo para o Toasty. <code>#[table]</code> indica a tabela e <code>#[key]</code> marca o ID como chave.</p>
               <p>O <code>pub</code> permite que módulos irmãos, como <code>save_task</code>, importem <code>TaskRow</code>. O caminho passa por <code>mod task_row;</code>, declarado em <code>turso</code>. Os campos ficam privados e o código de gravação usa os métodos que o Toasty gera para montar o INSERT.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-save-task-rs" title={<code>src/features/task/infra/turso/save_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/save_task.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-save-task-rs" title={<code>src/features/task/infra/repositories/turso/save_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/save_task.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::domain::task::Task;
 
@@ -177,10 +187,10 @@ pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> 
 `}</Code>
               <p><code>TaskRow::create()</code> monta o INSERT. Quando existe descrição, o código fornece esse texto. Quando ela está ausente, o banco guarda <code>NULL</code>. Clonar o <code>Db</code> dá outro acesso ao mesmo banco.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::turso::save_task::save_task,
+    infra::repositories::turso::save_task::save_task,
 };
 
 use toasty::Db;
@@ -205,11 +215,11 @@ impl TaskRepository for TursoTaskRepository {
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
             <p>Com o repositório implementado, vamos testar a gravação em um banco em memória.</p>
-            <Code language="bash">{`mkdir -p src/features/task/infra/turso/tests
+            <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso/tests
 `}</Code>
             <p>Os testes de persistência vão ficar junto do adaptador, em arquivos por operação.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod save_task;
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod save_task;
 mod task_row;
 pub mod turso_task_repository;
 
@@ -218,14 +228,14 @@ mod tests;
 `}</Code>
               <p>Carregue o módulo <code>tests</code> somente ao compilar os testes.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/turso/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/mod.rs" checkpoint>{`mod saves;
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod saves;
 mod support;
 `}</Code>
               <p>Declare os testes de salvamento e o arquivo de apoio.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-support-rs" title={<code>src/features/task/infra/turso/tests/support.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/support.rs" checkpoint>{`use crate::infra::turso::database::open_database;
+            <Subchapter id="src-features-task-infra-turso-tests-support-rs" title={<code>src/features/task/infra/repositories/turso/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/support.rs" checkpoint>{`use crate::infra::database::turso::connection::open_database;
 use toasty::Db;
 
 pub(super) async fn test_database() -> Db {
@@ -236,10 +246,10 @@ pub(super) async fn test_database() -> Db {
 `}</Code>
               <p><code>:memory:</code> abre um banco em memória para cada cenário.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-saves-rs" title={<code>src/features/task/infra/turso/tests/saves.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/saves.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-tests-saves-rs" title={<code>src/features/task/infra/repositories/turso/tests/saves.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/saves.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 use super::support::test_database;
@@ -337,22 +347,26 @@ async fn rejects_duplicate_id() {
             │   │       │   └── task.rs
             │   │       ├── infra/
             │   │       │   ├── mod.rs
-            │   │       │   └── turso/
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   └── support.rs
-            │   │       │       └── turso_task_repository.rs
+            │   │       │       └── turso/
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   └── support.rs
+            │   │       │           └── turso_task_repository.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

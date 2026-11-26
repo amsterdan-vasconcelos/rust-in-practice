@@ -1,6 +1,6 @@
 use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 use super::support::test_database;

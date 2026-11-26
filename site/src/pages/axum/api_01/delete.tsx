@@ -94,8 +94,8 @@ impl<R: TaskRepository> DeleteTask<R> {
           </Chapter>
           <Chapter {...chapters.implementeAOperacaoNoBanco}>
             <p>Com o contrato definido, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod delete_task;
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_task;
 mod find_tasks;
 mod save_task;
 mod task_row;
@@ -107,8 +107,8 @@ mod tests;
 `}</Code>
               <p><code>mod delete_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-delete-task-rs" title={<code>src/features/task/infra/turso/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/delete_task.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-delete-task-rs" title={<code>src/features/task/infra/repositories/turso/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/delete_task.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::app::interfaces::task_repository::DeleteTaskOutcome;
 
@@ -129,13 +129,13 @@ pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOut
 `}</Code>
               <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::turso::{
+    infra::repositories::turso::{
         delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
         update_task::update_task,
     },
@@ -175,8 +175,8 @@ impl TaskRepository for TursoTaskRepository {
           </Chapter>
           <Chapter {...chapters.conecteOServicoEExponhaARota}>
             <p>Ligue a exclusão ao serviço e exponha <code>{"DELETE /tasks/{id}"}</code>, com resposta vazia em caso de sucesso.</p>
-            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod delete_task;
 pub mod list_tasks;
 pub mod routes;
@@ -191,7 +191,7 @@ use crate::features::task::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -216,8 +216,8 @@ impl TaskServices {
 `}</Code>
               <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/delete_task.rs" checkpoint>{`use std::sync::Arc;
+            <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/axum/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/delete_task.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{
     extract::{Path, State},
@@ -249,8 +249,8 @@ pub async fn delete_task(
 `}</Code>
               <p><code>Path&lt;String&gt;</code> extrai o ID. O <code>match</code> responde <strong>204</strong> com corpo vazio quando a tarefa é excluída, <strong>404</strong> quando o ID estava ausente ou <strong>500</strong> se o repositório devolveu erro.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use std::sync::Arc;
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{
     Router,
@@ -258,7 +258,7 @@ use axum::{
 };
 
 use crate::features::task::infra::{
-    http::{
+    http::axum::{
         create_task::create_task, delete_task::delete_task, list_tasks::list_tasks,
         update_task::update_task,
     },
@@ -439,8 +439,8 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/turso/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/mod.rs" checkpoint>{`mod deletes;
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
 mod saves;
 mod support;
@@ -448,12 +448,12 @@ mod updates;
 `}</Code>
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-deletes-rs" title={<code>src/features/task/infra/turso/tests/deletes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/turso/tests/deletes.rs" checkpoint>{`use super::support::test_database;
+            <Subchapter id="src-features-task-infra-turso-tests-deletes-rs" title={<code>src/features/task/infra/repositories/turso/tests/deletes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use super::support::test_database;
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
     domain::task::Task,
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 #[tokio::test]
@@ -522,7 +522,7 @@ use crate::features::task::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
 pub struct TaskServices {
@@ -548,7 +548,7 @@ impl TaskServices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::turso::database::open_database;
+    use crate::infra::database::turso::connection::open_database;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -719,37 +719,43 @@ async fn persistence_failure_returns_internal_server_error() {
             │   │       │   └── task.rs
             │   │       ├── infra/
             │   │       │   ├── http/
-            │   │       │   │   ├── create_task.rs
-            │   │       │   │   ├── delete_task.rs
-            │   │       │   │   ├── list_tasks.rs
             │   │       │   │   ├── mod.rs
-            │   │       │   │   ├── routes.rs
-            │   │       │   │   ├── task_response.rs
-            │   │       │   │   └── update_task.rs
+            │   │       │   │   └── axum/
+            │   │       │   │       ├── create_task.rs
+            │   │       │   │       ├── delete_task.rs
+            │   │       │   │       ├── list_tasks.rs
+            │   │       │   │       ├── mod.rs
+            │   │       │   │       ├── routes.rs
+            │   │       │   │       ├── task_response.rs
+            │   │       │   │       └── update_task.rs
             │   │       │   ├── mod.rs
             │   │       │   ├── services.rs
-            │   │       │   └── turso/
-            │   │       │       ├── delete_task.rs
-            │   │       │       ├── find_tasks.rs
+            │   │       │   └── repositories/
             │   │       │       ├── mod.rs
-            │   │       │       ├── save_task.rs
-            │   │       │       ├── task_row.rs
-            │   │       │       ├── tests/
-            │   │       │       │   ├── deletes.rs
-            │   │       │       │   ├── mod.rs
-            │   │       │       │   ├── queries.rs
-            │   │       │       │   ├── saves.rs
-            │   │       │       │   ├── support.rs
-            │   │       │       │   └── updates.rs
-            │   │       │       ├── turso_task_repository.rs
-            │   │       │       └── update_task.rs
+            │   │       │       └── turso/
+            │   │       │           ├── delete_task.rs
+            │   │       │           ├── find_tasks.rs
+            │   │       │           ├── mod.rs
+            │   │       │           ├── save_task.rs
+            │   │       │           ├── task_row.rs
+            │   │       │           ├── tests/
+            │   │       │           │   ├── deletes.rs
+            │   │       │           │   ├── mod.rs
+            │   │       │           │   ├── queries.rs
+            │   │       │           │   ├── saves.rs
+            │   │       │           │   ├── support.rs
+            │   │       │           │   └── updates.rs
+            │   │       │           ├── turso_task_repository.rs
+            │   │       │           └── update_task.rs
             │   │       └── mod.rs
             │   ├── infra/
             │   │   ├── mod.rs
-            │   │   └── turso/
-            │   │       ├── database.rs
+            │   │   └── database/
             │   │       ├── mod.rs
-            │   │       └── schema.sql
+            │   │       └── turso/
+            │   │           ├── connection.rs
+            │   │           ├── mod.rs
+            │   │           └── schema.sql
             │   └── main.rs
             └── target/
 `}</Code>

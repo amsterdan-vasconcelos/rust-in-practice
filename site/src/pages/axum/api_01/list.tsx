@@ -20,7 +20,7 @@ const chapters = {
   rodeOsTestesDaAplicacao: { id: "rode-os-testes-da-aplicacao", title: "5. Rode os testes da aplicação" },
   escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "6. Consulte as tarefas no Turso" },
   ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "7. Ligue a consulta ao repositório" },
-  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Prepare o módulo HTTP e os serviços" },
+  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a listagem aos serviços" },
   escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de listagem e registre a rota" },
   testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "10. Teste a listagem no Turso" },
   completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "11. Complete a montagem dos serviços" },
@@ -290,9 +290,15 @@ pub async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
     rows.into_iter().map(TaskRow::into_task).collect()
 }
 `}</Code>
+              <p><code>TaskRow::fields()</code> é gerado por <code>#[derive(toasty::Model)]</code>. Ele oferece métodos que representam os campos do modelo na consulta. <code>fields.name()</code> e <code>fields.id()</code> representam as colunas <code>name</code> e <code>id</code> da tabela. Os valores de cada tarefa só são lidos quando <code>exec(&amp;mut database).await</code> executa a consulta.</p>
+              <p><code>asc()</code> vem de <em>ascending</em> e pede ao banco uma ordenação crescente. <code>fields.name().asc()</code> coloca “Comprar leite” antes de “Estudar Rust”. Se duas tarefas têm o mesmo nome, <code>fields.id().asc()</code> desempata pelo ID, também em ordem crescente. Em SQL, isso corresponde a <code>ORDER BY name ASC, id ASC</code>.</p>
+              <p>A última linha transforma as linhas do banco em tarefas do domínio em três etapas.</p>
+              <ol>
+                <li><code>into_iter()</code> consome a coleção <code>rows</code> e entrega cada <code>TaskRow</code> por valor, seguindo a ordem da consulta.</li>
+                <li><code>map(TaskRow::into_task)</code> chama <code>into_task</code> para cada linha, como em <code>map(|row| row.into_task())</code>. Cada chamada produz um <code>Result&lt;Task, String&gt;</code>.</li>
+                <li><code>collect()</code> percorre o iterador e reúne as tarefas em <code>Ok(Vec&lt;Task&gt;)</code> se todas as conversões derem certo. Ao encontrar o primeiro <code>Err</code>, ele para e retorna esse erro.</li>
+              </ol>
               <p>O import de <code>TaskRow</code> parte da raiz da crate. <code>find_tasks</code> usa <code>pub</code> para que o módulo do repositório possa chamar a função. O módulo continua privado na declaração <code>mod find_tasks;</code>.</p>
-              <p>A consulta ordena primeiro por nome e depois por ID. O ID resolve os empates entre tarefas com o mesmo nome.</p>
-              <p>O <code>map</code> aplica <code>TaskRow::into_task</code> a cada linha. Como essa função devolve um <code>Result</code>, <code>collect</code> reúne as tarefas quando todas deram certo ou devolve o erro da primeira linha inválida.</p>
             </Subchapter>
             <Glossary terms={["map", "result"]} />
           </Chapter>
@@ -330,16 +336,8 @@ impl TaskRepository for TursoTaskRepository {
             </Subchapter>
             <Glossary terms={["clone"]} />
           </Chapter>
-          <Chapter {...chapters.prepareOModuloHttpEOsServicos}>
-            <p>Com a consulta pronta no Turso, declare o módulo HTTP e acrescente a listagem a <code>TaskServices</code>.</p>
-            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-`}</Code>
-              <p>Declare <code>list_tasks</code> antes de escrever o novo handler.</p>
-            </Subchapter>
+          <Chapter {...chapters.prepareOsServicos}>
+            <p>Com o repositório pronto, acrescente o caso de uso <code>ListTasks</code> a <code>TaskServices</code> para que a listagem esteja disponível ao handler na próxima etapa.</p>
             <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
 
@@ -366,7 +364,15 @@ impl TaskServices {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerERegistreARota}>
-            <p>Com <code>services.list</code> disponível, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
+            <p>Com <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+`}</Code>
+              <p>Declare <code>list_tasks</code> antes de escrever o novo handler.</p>
+            </Subchapter>
             <Subchapter id="src-features-task-infra-http-list-tasks-rs" title={<code>src/features/task/infra/http/axum/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/list_tasks.rs" checkpoint>{`use std::sync::Arc;
 

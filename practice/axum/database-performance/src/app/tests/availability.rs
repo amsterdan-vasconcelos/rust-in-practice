@@ -10,8 +10,8 @@ use crate::{
         user::domain::user_id::TEST_USER_ID,
     },
     infra::{
+        database::turso::{connect, test_support::owned_test_database},
         http::error::ApiError,
-        turso::{database::connect, test_support::owned_test_database},
     },
 };
 

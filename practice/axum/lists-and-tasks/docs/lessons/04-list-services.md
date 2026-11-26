@@ -25,8 +25,8 @@ Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados p
 
 <!-- file: src/features/list/infra/mod.rs -->
 ```rust
+pub mod repositories;
 pub mod services;
-pub mod turso;
 ```
 
 ### `src/features/list/infra/services.rs`
@@ -40,7 +40,7 @@ use crate::features::list::app::usecases::{
     update_list::UpdateList,
 };
 
-use super::turso::turso_list_repository::TursoListRepository;
+use super::repositories::turso::turso_list_repository::TursoListRepository;
 
 pub struct ListServices {
     pub create: CreateList<TursoListRepository>,
@@ -69,13 +69,13 @@ mod tests {
     use super::*;
     use crate::{
         features::list::domain::list_name::ListName,
-        infra::turso::database::connection::open_database,
+        infra::database::turso::connection::open_database,
     };
     use toasty::sql;
     #[tokio::test]
     async fn creates_and_persists_a_list_through_services() {
         let database = open_database(":memory:").await.unwrap();
-        let mut connection = crate::infra::turso::database::connection::connect(&database)
+        let mut connection = crate::infra::database::turso::connection::connect(&database)
             .await
             .unwrap();
         let services = ListServices::new(database);

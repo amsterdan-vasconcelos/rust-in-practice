@@ -4,7 +4,7 @@ use crate::features::user::{
     app::usecases::{sign_in::SignIn, sign_up::SignUp},
     infra::{
         argon2_password_hasher::hasher::Argon2PasswordHasher,
-        turso::turso_user_repository::TursoUserRepository,
+        repositories::turso::turso_user_repository::TursoUserRepository,
     },
 };
 
@@ -46,10 +46,10 @@ mod tests {
             domain::{user_email::UserEmail, user_name::UserName, user_password::UserPassword},
             infra::{
                 argon2_password_hasher::hasher::Argon2PasswordHasher,
-                turso::turso_user_repository::TursoUserRepository,
+                repositories::turso::turso_user_repository::TursoUserRepository,
             },
         },
-        infra::turso::database::open_database,
+        infra::database::turso::open_database,
     };
 
     #[tokio::test]

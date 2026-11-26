@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use super::support::{json_body, register_bearer, request_with_authorization, test_app};
 use crate::{
     config::http::TEST_JWT_SECRET, features::user::domain::user_id::TEST_USER_ID,
-    infra::turso::test_support::TEST_SESSION_ID,
+    infra::database::turso::test_support::TEST_SESSION_ID,
 };
 
 const PROTECTED: [(&str, &str); 10] = [

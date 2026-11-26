@@ -2,6 +2,8 @@
 
 [Índice da documentação completa](README.md)
 
+As funções auxiliares do Turso usam `pub` nos módulos declarados com `mod`. Os imports dos modelos de linha usam o caminho a partir de `crate::`.
+
 ## Primeira leitura
 
 A API organiza comportamento por feature. `list`, `task` e `user` seguem a estrutura
@@ -31,14 +33,14 @@ e banco. Os exemplos abaixo usam caminhos relativos a `database-performance/`.
 | `src/features/<feature>/app/interfaces/` | Contratos de repositório e seus resultados/erros. |
 | `src/features/<feature>/infra/services.rs` | Montagem dos use cases com repositórios concretos. |
 | `src/features/<feature>/infra/http/` | Requests, handlers, respostas, rotas e conversões de erros da feature. |
-| `src/features/<feature>/infra/turso/` | Adaptador do contrato; modelos de persistência, SQL e reconstrução das entidades. |
+| `src/features/<feature>/infra/repositories/turso/` | Adaptador do contrato; modelos de persistência, SQL e reconstrução das entidades. |
 | `src/infra/http/server/serve.rs` | Execução e encerramento do servidor HTTP. |
 | `src/infra/http/server/` | Admissão TCP, erros do servidor e seus testes. |
 | `src/infra/http/error/` | Formato de erro público, respostas e conversões dos extractors. |
 | `src/infra/http/authentication.rs` | Extração de Bearer e identidade da requisição. O adaptador de sessões verifica o JWT e o estado no banco. |
 | `src/infra/http/hosts/` | Parsing e validação do destino HTTP. |
-| `src/infra/turso/` | Abertura, pool compartilhado, configuração das conexões e migrations. |
-| `src/infra/turso/database/connection.rs` | Configuração do pool do Toasty e dos empréstimos de conexão. |
+| `src/infra/database/turso/` | Abertura, pool compartilhado, configuração das conexões e migrations. |
+| `src/infra/database/turso/connection.rs` | Configuração do pool do Toasty e dos empréstimos de conexão. |
 | `src/shared/pagination.rs` | Tipos de paginação independentes do HTTP e do Turso. |
 
 `domain` e `app` não importam Axum, Toasty, Turso ou a infraestrutura. O adaptador Turso
@@ -149,10 +151,10 @@ mudar o banco, adicione uma migration, sem reescrever migrations aplicadas.
 | --- | --- |
 | Testes junto de `domain` | Invariantes dos newtypes. |
 | Testes de `app/usecases` | Decisões dos casos de uso com repositório de teste, quando necessário. |
-| `<feature>/infra/turso/tests/` | Persistência real em memória, reconstrução, cascata e planos das consultas. |
+| `<feature>/infra/repositories/turso/tests/` | Persistência real em memória, reconstrução, cascata e planos das consultas. |
 | `src/app/tests/` | Router completo, requests, respostas, schemas e políticas HTTP. |
 | `src/infra/http/server/` | Mecanismos do servidor, limites e prazo de encerramento. |
-| `src/infra/turso/database/tests.rs` | Esquema inicial, reabertura e espera por bloqueios. |
+| `src/infra/database/turso/tests.rs` | Esquema inicial, reabertura e espera por bloqueios. |
 | `tests/` | Binário real, TCP e sinais do processo. |
 | `tests/support/http.rs` | Leitura de respostas completas UTF-8 com Content-Length, incluindo 100 Continue. |
 | `tests/support/server.rs` | Inicialização e limpeza do processo de teste. |

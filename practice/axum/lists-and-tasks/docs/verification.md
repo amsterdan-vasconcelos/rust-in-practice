@@ -80,4 +80,4 @@ Confirme links locais, nomes de arquivos com mod.rs e tabelas de rotas antes de 
 
 ## Organização dos testes
 
-A existência de tests.rs em um arquivo folha não é um erro: `infra/turso/database/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.
+A existência de tests.rs em um arquivo folha não é um erro: `infra/database/turso/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.

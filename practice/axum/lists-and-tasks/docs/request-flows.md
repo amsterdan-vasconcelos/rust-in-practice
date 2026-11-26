@@ -71,4 +71,4 @@ Banco Busy/BusySnapshot → RepositoryError::Busy → 503 service_unavailable
 Falha de leitura ou restrição inesperada → RepositoryError → 500 internal_error
 ```
 
-From permite que ? atravesse essas conversões; ? sozinho não escolhe um status HTTP. As implementações From que conectam erro de negócio a HTTP ficam em infra/http da feature. As que conectam turso::Error aos erros de repositório ficam em infra/turso. Não há Box, #[source] nem impressão de causas originais nesses caminhos.
+From permite que ? atravesse essas conversões; ? sozinho não escolhe um status HTTP. As implementações From que conectam erro de negócio a HTTP ficam em infra/http da feature. As que conectam turso::Error aos erros de repositório ficam em infra/repositories/turso. Não há Box, #[source] nem impressão de causas originais nesses caminhos.

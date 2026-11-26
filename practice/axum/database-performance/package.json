@@ -13,6 +13,6 @@
     "verify": "pnpm run format:check && pnpm run lint && pnpm run test",
     "build": "cargo build --release --locked --bin todo-api",
     "start": "cargo run --release --locked --bin todo-api",
-    "bench:db": "cargo test --release --locked --bin todo-api infra::turso::database::benchmark::measure::measure_database_costs -- --ignored --exact --nocapture --test-threads=1"
+    "bench:db": "cargo test --release --locked --bin todo-api infra::database::turso::benchmark::measure::measure_database_costs -- --ignored --exact --nocapture --test-threads=1"
   }
 }

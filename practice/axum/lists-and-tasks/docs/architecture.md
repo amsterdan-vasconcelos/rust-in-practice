@@ -10,7 +10,7 @@ A organização por feature reúne o que pertence ao mesmo assunto. Dentro de ca
 flowchart LR
     Main[main e AppState] --> Services[infra/services de cada feature]
     Services --> Cases[app/usecases]
-    Services --> Turso[infra/turso da feature]
+    Services --> Turso[infra/repositories/turso da feature]
     HTTP[infra/http da feature] --> Cases
     HTTP --> Adapters[infra/http global]
     Cases --> Traits[app/interfaces]
@@ -18,7 +18,7 @@ flowchart LR
     Cases --> Shared[shared/pagination]
     Turso --> Traits
     Turso --> Domain
-    Turso --> DB[infra/turso/database]
+    Turso --> DB[infra/database/turso]
 ```
 
 A trait está em app: ela declara o que o caso de uso precisa. O adaptador Turso implementa essa trait; o caso de uso não importa Turso. A aplicação e o domínio não importam Axum, serde, Toasty ou Turso. thiserror e uuid são auxiliares usados nos valores e erros Rust, sem escolher HTTP ou banco. Tokio aparece nos testes async da aplicação, não no código dos seus casos de uso.
@@ -84,24 +84,26 @@ src/
 │   │   │   │   ├── mod.rs
 │   │   │   │   ├── routes.rs
 │   │   │   │   └── update_list.rs
-│   │   │   ├── turso/
-│   │   │   │   ├── tests/
-│   │   │   │   │   ├── deletes.rs
-│   │   │   │   │   ├── mod.rs
-│   │   │   │   │   ├── queries.rs
-│   │   │   │   │   ├── query_plans.rs
-│   │   │   │   │   ├── saves.rs
-│   │   │   │   │   ├── support.rs
-│   │   │   │   │   └── updates.rs
-│   │   │   │   ├── delete_list.rs
-│   │   │   │   ├── error.rs
-│   │   │   │   ├── find_list.rs
-│   │   │   │   ├── find_lists.rs
-│   │   │   │   ├── list_row.rs
+│   │   │   ├── repositories/
 │   │   │   │   ├── mod.rs
-│   │   │   │   ├── save_list.rs
-│   │   │   │   ├── turso_list_repository.rs
-│   │   │   │   └── update_list.rs
+│   │   │   │   └── turso/
+│   │   │   │       ├── tests/
+│   │   │   │       │   ├── deletes.rs
+│   │   │   │       │   ├── mod.rs
+│   │   │   │       │   ├── queries.rs
+│   │   │   │       │   ├── query_plans.rs
+│   │   │   │       │   ├── saves.rs
+│   │   │   │       │   ├── support.rs
+│   │   │   │       │   └── updates.rs
+│   │   │   │       ├── delete_list.rs
+│   │   │   │       ├── error.rs
+│   │   │   │       ├── find_list.rs
+│   │   │   │       ├── find_lists.rs
+│   │   │   │       ├── list_row.rs
+│   │   │   │       ├── mod.rs
+│   │   │   │       ├── save_list.rs
+│   │   │   │       ├── turso_list_repository.rs
+│   │   │   │       └── update_list.rs
 │   │   │   ├── mod.rs
 │   │   │   └── services.rs
 │   │   └── mod.rs
@@ -140,23 +142,25 @@ src/
 │   │   │   │   ├── routes.rs
 │   │   │   │   ├── task_response.rs
 │   │   │   │   └── update_task.rs
-│   │   │   ├── turso/
-│   │   │   │   ├── tests/
-│   │   │   │   │   ├── deletes.rs
-│   │   │   │   │   ├── mod.rs
-│   │   │   │   │   ├── queries.rs
-│   │   │   │   │   ├── query_plans.rs
-│   │   │   │   │   ├── saves.rs
-│   │   │   │   │   ├── support.rs
-│   │   │   │   │   └── updates.rs
-│   │   │   │   ├── delete_task.rs
-│   │   │   │   ├── error.rs
-│   │   │   │   ├── find_tasks_by_list.rs
+│   │   │   ├── repositories/
 │   │   │   │   ├── mod.rs
-│   │   │   │   ├── save_task.rs
-│   │   │   │   ├── task_row.rs
-│   │   │   │   ├── turso_task_repository.rs
-│   │   │   │   └── update_task.rs
+│   │   │   │   └── turso/
+│   │   │   │       ├── tests/
+│   │   │   │       │   ├── deletes.rs
+│   │   │   │       │   ├── mod.rs
+│   │   │   │       │   ├── queries.rs
+│   │   │   │       │   ├── query_plans.rs
+│   │   │   │       │   ├── saves.rs
+│   │   │   │       │   ├── support.rs
+│   │   │   │       │   └── updates.rs
+│   │   │   │       ├── delete_task.rs
+│   │   │   │       ├── error.rs
+│   │   │   │       ├── find_tasks_by_list.rs
+│   │   │   │       ├── mod.rs
+│   │   │   │       ├── save_task.rs
+│   │   │   │       ├── task_row.rs
+│   │   │   │       ├── turso_task_repository.rs
+│   │   │   │       └── update_task.rs
 │   │   │   ├── mod.rs
 │   │   │   └── services.rs
 │   │   └── mod.rs
@@ -168,18 +172,18 @@ src/
 │   │   ├── mod.rs
 │   │   ├── pagination.rs
 │   │   └── path.rs
-│   ├── turso/
-│   │   ├── database/
-│   │   │   ├── connection.rs
-│   │   │   ├── mod.rs
-│   │   │   ├── error.rs
-│   │   │   └── tests.rs
-│   │   ├── migrations/
-│   │   │   ├── 0001_create_lists.sql
-│   │   │   ├── 0002_create_tasks.sql
-│   │   │   ├── 0003_index_lists.sql
-│   │   │   └── 0004_index_tasks.sql
-│   │   └── mod.rs
+│   ├── database/
+│   │   ├── mod.rs
+│   │   └── turso/
+│   │       ├── connection.rs
+│   │       ├── error.rs
+│   │       ├── migrations/
+│   │       │   ├── 0001_create_lists.sql
+│   │       │   ├── 0002_create_tasks.sql
+│   │       │   ├── 0003_index_lists.sql
+│   │       │   └── 0004_index_tasks.sql
+│   │       ├── mod.rs
+│   │       └── tests.rs
 │   └── mod.rs
 ├── shared/
 │   ├── mod.rs
@@ -202,18 +206,18 @@ src/
 | features/*/app/usecases | Orquestração com um repositório genérico R |
 | features/*/infra/services.rs | Seleção do repositório concreto e montagem dos casos de uso |
 | features/*/infra/http | DTOs de request/response, handlers, rotas e conversões de erro da feature |
-| features/*/infra/turso | Modelos Toasty, SQL parametrizado, implementação da trait e conversões de erro do driver |
+| features/*/infra/repositories/turso | Modelos Toasty, SQL parametrizado, implementação da trait e conversões de erro do driver |
 | [src/infra/http](../src/infra/http/mod.rs) | ApiJson, ApiPath, ApiPagination, PageResponse e ApiError |
-| [src/infra/turso/database/connection.rs](../src/infra/turso/database/connection.rs) | Abertura e configuração de cada conexão |
+| [src/infra/database/turso/connection.rs](../src/infra/database/turso/connection.rs) | Abertura e configuração de cada conexão |
 | [src/shared/pagination.rs](../src/shared/pagination.rs) | Validação de limites e construção de Page<T> |
 
 ## Organização de módulos e imports
 
-Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da pasta: app/mod.rs, app/tests/mod.rs, app/tests/pagination/mod.rs e infra/turso/database/mod.rs. Um módulo simples pode continuar em um arquivo, como shared/pagination.rs. Um pequeno bloco #[cfg(test)] inline não exige criar uma pasta só para ele.
+Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da pasta: app/mod.rs, app/tests/mod.rs, app/tests/pagination/mod.rs e infra/database/turso/mod.rs. Um módulo simples pode continuar em um arquivo, como shared/pagination.rs. Um pequeno bloco #[cfg(test)] inline não exige criar uma pasta só para ele.
 
 Os imports que começam em crate são agrupados em um use por escopo quando possível. list_routes e task_routes são aliases para os módulos de rotas, deixando a composição legível sem conflito entre as funções router.
 
-Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Há helpers e adaptadores com pub(super) restritos à infraestrutura ou aos testes. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
+Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios Turso, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de testes usam `pub(super)` para acesso pelo módulo pai. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
 
 ## Montagem e compartilhamento
 

@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use crate::{
     app::router::build_app,
     config::http::HttpConfig,
-    infra::{http::hosts::HostsConfig, turso::database::open_database},
+    infra::{database::turso::open_database, http::hosts::HostsConfig},
 };
 
 #[tokio::test]

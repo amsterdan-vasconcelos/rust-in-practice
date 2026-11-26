@@ -109,6 +109,6 @@ Consulte o [contrato completo](docs/http-api.md) para PUT/DELETE, códigos de er
 
 ## Estrutura e escopo
 
-app/mod.rs reexporta o router de app/router.rs; app/tests/mod.rs organiza testes de listas, tarefas, erros e paginação. Cada feature contém domain, app e infra. infra/turso/database/mod.rs abre a base e configura conexões; shared/pagination.rs não depende de HTTP nem banco.
+app/mod.rs reexporta o router de app/router.rs; app/tests/mod.rs organiza testes de listas, tarefas, erros e paginação. Cada feature contém domain, app e infra. infra/database/turso/connection.rs abre a base e configura conexões; shared/pagination.rs não depende de HTTP nem banco.
 
 O Toasty gerencia as conexões a partir de um `toasty::Db` compartilhado. Os adaptadores usam modelos de persistência próprios. A API tem erros simples e configuração local. Os scripts SQL são idempotentes, mas não formam um sistema de migrations com histórico. A [árvore completa](docs/architecture.md) e as [decisões didáticas](docs/decisions.md) registram esses limites.

@@ -11,7 +11,7 @@ async fn main() -> Result<(), String> {
     }
 
     let database_path = "todo.db";
-    let database = infra::turso::database::connection::open_database(database_path)
+    let database = infra::database::turso::connection::open_database(database_path)
         .await
         .map_err(|error| format!("não foi possível abrir o banco {database_path}: {error}"))?;
     let state = app_state::AppState::new(database);

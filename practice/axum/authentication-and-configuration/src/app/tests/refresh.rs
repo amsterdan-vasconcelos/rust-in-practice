@@ -14,7 +14,7 @@ use crate::{
     app::router::build_app,
     config::http::{HttpConfig, TEST_JWT_SECRET},
     features::user::infra::jwt::JwtIssuer,
-    infra::turso::database::{connect, open_database},
+    infra::database::turso::{connect, open_database},
 };
 
 #[tokio::test]

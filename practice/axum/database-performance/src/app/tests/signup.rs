@@ -10,9 +10,9 @@ use crate::{
     features::user::{
         app::interfaces::user_repository::UserRepository,
         domain::{user_email::UserEmail, user_id::UserId},
-        infra::turso::turso_user_repository::TursoUserRepository,
+        infra::repositories::turso::turso_user_repository::TursoUserRepository,
     },
-    infra::turso::database::{connect, open_database},
+    infra::database::turso::{connect, open_database},
 };
 
 async fn signup_app() -> (Router, Db) {

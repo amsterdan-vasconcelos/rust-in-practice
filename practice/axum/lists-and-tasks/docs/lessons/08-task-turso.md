@@ -22,27 +22,36 @@ Nenhuma dependência nova nesta aula.
 
 Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
 
+O adaptador da feature de tarefas fica em `src/features/task/infra/repositories/turso`. As novas migrações entram em `src/infra/database/turso/migrations`.
+
 ### `src/features/task/infra/mod.rs`
 
 <!-- file: src/features/task/infra/mod.rs -->
 ```rust
+pub mod repositories;
+```
+
+### `src/features/task/infra/repositories/mod.rs`
+
+<!-- file: src/features/task/infra/repositories/mod.rs -->
+```rust
 pub mod turso;
 ```
 
-### `src/features/task/infra/turso/delete_task.rs`
+### `src/features/task/infra/repositories/turso/delete_task.rs`
 
-<!-- file: src/features/task/infra/turso/delete_task.rs -->
+<!-- file: src/features/task/infra/repositories/turso/delete_task.rs -->
 ```rust
 use crate::{
     features::task::{
         app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepositoryError},
         domain::task_id::TaskId,
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
 };
 use toasty::{Db, sql};
 
-pub(super) async fn delete_task(
+pub async fn delete_task(
     database: &Db,
     id: TaskId,
 ) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
@@ -60,13 +69,13 @@ pub(super) async fn delete_task(
 }
 ```
 
-### `src/features/task/infra/turso/error.rs`
+### `src/features/task/infra/repositories/turso/error.rs`
 
-<!-- file: src/features/task/infra/turso/error.rs -->
+<!-- file: src/features/task/infra/repositories/turso/error.rs -->
 ```rust
 use crate::{
     features::task::app::interfaces::task_repository::TaskRepositoryError,
-    infra::turso::database::error::is_constraint,
+    infra::database::turso::error::is_constraint,
 };
 
 impl From<toasty::Error> for TaskRepositoryError {
@@ -82,17 +91,19 @@ impl From<toasty::Error> for TaskRepositoryError {
 }
 ```
 
-### `src/features/task/infra/turso/find_tasks_by_list.rs`
+### `src/features/task/infra/repositories/turso/find_tasks_by_list.rs`
 
-<!-- file: src/features/task/infra/turso/find_tasks_by_list.rs -->
+<!-- file: src/features/task/infra/repositories/turso/find_tasks_by_list.rs -->
 ```rust
-use super::task_row::TaskRow;
 use crate::{
     features::{
         list::domain::list_id::ListId,
-        task::{app::interfaces::task_repository::TaskRepositoryError, domain::task::Task},
+        task::{
+            app::interfaces::task_repository::TaskRepositoryError, domain::task::Task,
+            infra::repositories::turso::task_row::TaskRow,
+        },
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
     shared::pagination::Pagination,
 };
 
@@ -109,7 +120,7 @@ pub(super) const SQL: &str =
              WHERE lists.id = ?1
              ORDER BY tasks_page.name, tasks_page.id";
 
-pub(super) async fn find_tasks_by_list(
+pub async fn find_tasks_by_list(
     database: &Db,
     list_id: ListId,
     pagination: Pagination,
@@ -137,9 +148,9 @@ pub(super) async fn find_tasks_by_list(
 }
 ```
 
-### `src/features/task/infra/turso/mod.rs`
+### `src/features/task/infra/repositories/turso/mod.rs`
 
-<!-- file: src/features/task/infra/turso/mod.rs -->
+<!-- file: src/features/task/infra/repositories/turso/mod.rs -->
 ```rust
 mod delete_task;
 mod error;
@@ -153,24 +164,21 @@ mod update_task;
 mod tests;
 ```
 
-### `src/features/task/infra/turso/save_task.rs`
+### `src/features/task/infra/repositories/turso/save_task.rs`
 
-<!-- file: src/features/task/infra/turso/save_task.rs -->
+<!-- file: src/features/task/infra/repositories/turso/save_task.rs -->
 ```rust
 use crate::{
     features::task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepositoryError},
         domain::task::Task,
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
 };
 
 use toasty::{Db, schema::db::Type, sql};
 
-pub(super) async fn save_task(
-    database: &Db,
-    task: &Task,
-) -> Result<SaveTaskOutcome, TaskRepositoryError> {
+pub async fn save_task(database: &Db, task: &Task) -> Result<SaveTaskOutcome, TaskRepositoryError> {
     let mut connection = connect(database).await?;
     let description = task
         .description
@@ -197,9 +205,9 @@ pub(super) async fn save_task(
 }
 ```
 
-### `src/features/task/infra/turso/task_row.rs`
+### `src/features/task/infra/repositories/turso/task_row.rs`
 
-<!-- file: src/features/task/infra/turso/task_row.rs -->
+<!-- file: src/features/task/infra/repositories/turso/task_row.rs -->
 ```rust
 use crate::features::{
     list::domain::list_id::ListId,
@@ -222,7 +230,7 @@ pub struct TaskRow {
 }
 
 impl TaskRow {
-    pub(super) fn into_task(self) -> Result<Task, TaskRepositoryError> {
+    pub fn into_task(self) -> Result<Task, TaskRepositoryError> {
         let id: TaskId = self
             .id
             .parse()
@@ -252,9 +260,9 @@ impl TaskRow {
 }
 ```
 
-### `src/features/task/infra/turso/tests/deletes.rs`
+### `src/features/task/infra/repositories/turso/tests/deletes.rs`
 
-<!-- file: src/features/task/infra/turso/tests/deletes.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/deletes.rs -->
 ```rust
 use toasty::sql;
 
@@ -262,12 +270,12 @@ use super::support::{saved_task, test_database};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
-        infra::turso::turso_list_repository::TursoListRepository,
+        infra::repositories::turso::turso_list_repository::TursoListRepository,
     },
     task::{
         app::interfaces::task_repository::{DeleteTaskOutcome, SaveTaskOutcome, TaskRepository},
         domain::{task::Task, task_id::TaskId, task_name::TaskName},
-        infra::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
     },
 };
 
@@ -333,7 +341,7 @@ async fn missing_task_returns_not_found() {
 #[tokio::test]
 async fn deleting_list_cascades_to_tasks() {
     let (database, task) = saved_task(None).await;
-    let mut connection = crate::infra::turso::database::connection::connect(&database)
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     let lists = TursoListRepository::new(database.clone());
@@ -352,9 +360,9 @@ async fn deleting_list_cascades_to_tasks() {
 }
 ```
 
-### `src/features/task/infra/turso/tests/mod.rs`
+### `src/features/task/infra/repositories/turso/tests/mod.rs`
 
-<!-- file: src/features/task/infra/turso/tests/mod.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/mod.rs -->
 ```rust
 mod deletes;
 mod queries;
@@ -364,9 +372,9 @@ mod support;
 mod updates;
 ```
 
-### `src/features/task/infra/turso/tests/queries.rs`
+### `src/features/task/infra/repositories/turso/tests/queries.rs`
 
-<!-- file: src/features/task/infra/turso/tests/queries.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/queries.rs -->
 ```rust
 use toasty::sql;
 
@@ -375,14 +383,14 @@ use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
         domain::{list::List, list_id::ListId, list_name::ListName},
-        infra::turso::turso_list_repository::TursoListRepository,
+        infra::repositories::turso::turso_list_repository::TursoListRepository,
     },
     task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
     },
 };
 
@@ -528,7 +536,7 @@ async fn deleted_list_returns_none_instead_of_empty_tasks() {
 #[tokio::test]
 async fn rejects_stored_description_above_domain_limit() {
     let (database, task) = saved_task(None).await;
-    let mut connection = crate::infra::turso::database::connection::connect(&database)
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     sql::statement("UPDATE tasks SET description = ?1 WHERE id = ?2")
@@ -546,9 +554,9 @@ async fn rejects_stored_description_above_domain_limit() {
 }
 ```
 
-### `src/features/task/infra/turso/tests/query_plans.rs`
+### `src/features/task/infra/repositories/turso/tests/query_plans.rs`
 
-<!-- file: src/features/task/infra/turso/tests/query_plans.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/query_plans.rs -->
 ```rust
 use toasty::sql;
 
@@ -558,7 +566,7 @@ use super::support::test_database;
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
     let database = test_database().await;
-    let mut connection = crate::infra::turso::database::connection::connect(&database)
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     let rows = sql::query(format!("EXPLAIN QUERY PLAN {SQL}"))
@@ -581,9 +589,9 @@ async fn listing_uses_its_composite_index() {
 }
 ```
 
-### `src/features/task/infra/turso/tests/saves.rs`
+### `src/features/task/infra/repositories/turso/tests/saves.rs`
 
-<!-- file: src/features/task/infra/turso/tests/saves.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/saves.rs -->
 ```rust
 use toasty::sql;
 
@@ -593,17 +601,17 @@ use crate::{
         list::{
             app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
             domain::list_id::ListId,
-            infra::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::turso::turso_list_repository::TursoListRepository,
         },
         task::{
             app::interfaces::task_repository::{
                 SaveTaskOutcome, TaskRepository, TaskRepositoryError,
             },
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
         },
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
 };
 
 #[tokio::test]
@@ -671,7 +679,7 @@ async fn foreign_key_still_rejects_direct_insert_without_list() {
     assert!(
         result
             .as_ref()
-            .is_err_and(crate::infra::turso::database::error::is_constraint)
+            .is_err_and(crate::infra::database::turso::error::is_constraint)
     );
 }
 
@@ -688,7 +696,7 @@ async fn saves_task_without_description() {
 #[tokio::test]
 async fn save_reports_missing_list_without_inserting_task() {
     let database = test_database().await;
-    let mut connection = crate::infra::turso::database::connection::connect(&database)
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     let repository = TursoTaskRepository::new(database);
@@ -721,7 +729,7 @@ async fn save_reports_missing_list_without_inserting_task() {
 
 async fn check_saved_description(description: Option<&str>) {
     let (database, task) = saved_task(description).await;
-    let mut connection = crate::infra::turso::database::connection::connect(&database)
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     let rows = sql::query("SELECT name, list_id, description FROM tasks WHERE id = ?1")
@@ -749,9 +757,9 @@ async fn check_saved_description(description: Option<&str>) {
 }
 ```
 
-### `src/features/task/infra/turso/tests/support.rs`
+### `src/features/task/infra/repositories/turso/tests/support.rs`
 
-<!-- file: src/features/task/infra/turso/tests/support.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/support.rs -->
 ```rust
 use toasty::Db;
 
@@ -760,17 +768,17 @@ use crate::{
         list::{
             app::interfaces::list_repository::ListRepository,
             domain::{list::List, list_id::ListId, list_name::ListName},
-            infra::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::turso::turso_list_repository::TursoListRepository,
         },
         task::{
             app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
             },
-            infra::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
         },
     },
-    infra::turso::database::connection::open_database,
+    infra::database::turso::connection::open_database,
 };
 
 pub(super) async fn test_database() -> Db {
@@ -804,9 +812,9 @@ pub(super) async fn saved_task(description: Option<&str>) -> (Db, Task) {
 }
 ```
 
-### `src/features/task/infra/turso/tests/updates.rs`
+### `src/features/task/infra/repositories/turso/tests/updates.rs`
 
-<!-- file: src/features/task/infra/turso/tests/updates.rs -->
+<!-- file: src/features/task/infra/repositories/turso/tests/updates.rs -->
 ```rust
 use toasty::sql;
 
@@ -817,9 +825,9 @@ use crate::{
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
 };
 
 async fn check_update(description: Option<&str>) {
@@ -928,9 +936,9 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
 }
 ```
 
-### `src/features/task/infra/turso/turso_task_repository.rs`
+### `src/features/task/infra/repositories/turso/turso_task_repository.rs`
 
-<!-- file: src/features/task/infra/turso/turso_task_repository.rs -->
+<!-- file: src/features/task/infra/repositories/turso/turso_task_repository.rs -->
 ```rust
 use super::{
     delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
@@ -992,19 +1000,19 @@ impl TaskRepository for TursoTaskRepository {
 }
 ```
 
-### `src/features/task/infra/turso/update_task.rs`
+### `src/features/task/infra/repositories/turso/update_task.rs`
 
-<!-- file: src/features/task/infra/turso/update_task.rs -->
+<!-- file: src/features/task/infra/repositories/turso/update_task.rs -->
 ```rust
-use super::task_row::TaskRow;
 use crate::{
     features::task::{
         app::interfaces::task_repository::TaskRepositoryError,
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
+        infra::repositories::turso::task_row::TaskRow,
     },
-    infra::turso::database::connection::connect,
+    infra::database::turso::connection::connect,
 };
 use toasty::{
     Db,
@@ -1012,7 +1020,7 @@ use toasty::{
     sql,
 };
 
-pub(super) async fn update_task(
+pub async fn update_task(
     database: &Db,
     id: TaskId,
     name: &TaskName,
@@ -1052,9 +1060,9 @@ pub mod domain;
 pub mod infra;
 ```
 
-### `src/infra/turso/database/mod.rs`
+### `src/infra/database/turso/mod.rs`
 
-<!-- file: src/infra/turso/database/mod.rs -->
+<!-- file: src/infra/database/turso/mod.rs -->
 ```rust
 pub mod connection;
 pub mod error;
@@ -1063,9 +1071,9 @@ pub mod error;
 mod tests;
 ```
 
-### `src/infra/turso/database/connection.rs`
+### `src/infra/database/turso/connection.rs`
 
-<!-- file: src/infra/turso/database/connection.rs -->
+<!-- file: src/infra/database/turso/connection.rs -->
 ```rust
 use toasty::{Connection, Db, Error, sql};
 
@@ -1077,10 +1085,10 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
     let mut connection = connect(&database).await?;
 
     for statement in [
-        include_str!("../migrations/0001_create_lists.sql"),
-        include_str!("../migrations/0002_create_tasks.sql"),
-        include_str!("../migrations/0003_index_lists.sql"),
-        include_str!("../migrations/0004_index_tasks.sql"),
+        include_str!("migrations/0001_create_lists.sql"),
+        include_str!("migrations/0002_create_tasks.sql"),
+        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0004_index_tasks.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;
     }
@@ -1097,9 +1105,9 @@ pub async fn connect(database: &Db) -> Result<Connection, Error> {
 }
 ```
 
-### `src/infra/turso/database/tests.rs`
+### `src/infra/database/turso/tests.rs`
 
-<!-- file: src/infra/turso/database/tests.rs -->
+<!-- file: src/infra/database/turso/tests.rs -->
 ```rust
 use toasty::sql;
 
@@ -1147,7 +1155,7 @@ async fn initializes_legacy_database_without_losing_existing_lists() {
             .await
             .unwrap();
         let mut connection = connect(&database).await.unwrap();
-        sql::statement(include_str!("../migrations/0001_create_lists.sql"))
+        sql::statement(include_str!("migrations/0001_create_lists.sql"))
             .exec(&mut connection)
             .await
             .unwrap();
@@ -1255,7 +1263,7 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
         assert!(
             result
                 .as_ref()
-                .is_err_and(crate::infra::turso::database::error::is_constraint),
+                .is_err_and(crate::infra::database::turso::error::is_constraint),
             "cada conexão deveria aplicar a chave estrangeira: {result:?}"
         );
     }
@@ -1267,9 +1275,9 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
 }
 ```
 
-### `src/infra/turso/migrations/0002_create_tasks.sql`
+### `src/infra/database/turso/migrations/0002_create_tasks.sql`
 
-<!-- file: src/infra/turso/migrations/0002_create_tasks.sql -->
+<!-- file: src/infra/database/turso/migrations/0002_create_tasks.sql -->
 ```sql
 CREATE TABLE IF NOT EXISTS tasks (
  id TEXT PRIMARY KEY NOT NULL,
@@ -1279,9 +1287,9 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 ```
 
-### `src/infra/turso/migrations/0004_index_tasks.sql`
+### `src/infra/database/turso/migrations/0004_index_tasks.sql`
 
-<!-- file: src/infra/turso/migrations/0004_index_tasks.sql -->
+<!-- file: src/infra/database/turso/migrations/0004_index_tasks.sql -->
 ```sql
 CREATE INDEX IF NOT EXISTS tasks_list_name_id_idx ON tasks(list_id, name, id);
 ```

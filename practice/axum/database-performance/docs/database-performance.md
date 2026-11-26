@@ -10,7 +10,7 @@ tem um guia próprio.
 Dentro de `database-performance/`:
 
 ```sh
-cargo test --release --locked --bin todo-api infra::turso::database::benchmark::measure::measure_database_costs -- --ignored --exact --nocapture --test-threads=1
+cargo test --release --locked --bin todo-api infra::database::turso::benchmark::measure::measure_database_costs -- --ignored --exact --nocapture --test-threads=1
 ```
 
 O atalho `pnpm run bench:db` executa o mesmo comando.
@@ -115,7 +115,7 @@ investigar variação entre execuções, repita o comando e preserve sua saída 
 
 ## Código do experimento
 
-`src/infra/turso/database/benchmark/` contém a coordenação em `measure.rs`, os casos
+`src/infra/database/turso/benchmark/` contém a coordenação em `measure.rs`, os casos
 em `cases.rs` e a preparação e limpeza do banco em `fixtures.rs`.
 Os scripts Node que organizavam relatórios no monorepo de origem não estão
 nesta pasta. O comando Cargo acima executa diretamente a implementação Rust.

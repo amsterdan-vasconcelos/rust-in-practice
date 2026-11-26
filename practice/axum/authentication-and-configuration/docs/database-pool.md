@@ -42,9 +42,9 @@ cobertos nos [testes de persistência](persistence.md).
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [database/connection.rs](../src/infra/turso/database/connection.rs) | Configura o pool, aplica migrations e prepara cada conexão emprestada. |
-| [sql.rs](../src/infra/turso/sql.rs) | Classifica falhas vindas do pool e do driver Turso. |
-| [database/pool_tests/](../src/infra/turso/database/pool_tests) | Verifica limite, timeout, reutilização, integridade referencial e recuperação após cancelamento. |
+| [turso/connection.rs](../src/infra/database/turso/connection.rs) | Configura o pool, aplica migrations e prepara cada conexão emprestada. |
+| [sql.rs](../src/infra/database/turso/sql.rs) | Classifica falhas vindas do pool e do driver Turso. |
+| [turso/pool_tests/](../src/infra/database/turso/pool_tests) | Verifica limite, timeout, reutilização, integridade referencial e recuperação após cancelamento. |
 
 Execute a partir de `authentication-and-configuration/`.
 

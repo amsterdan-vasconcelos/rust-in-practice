@@ -1,5 +1,5 @@
 use crate::{
-    app::router::router, app_state::AppState, infra::turso::database::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
 };
 use axum::{
     Router,
@@ -17,7 +17,7 @@ pub(super) async fn test_app_with_connection() -> (Router, Connection) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::turso::database::connection::connect(&database)
+    let connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     (router(AppState::new(database)), connection)

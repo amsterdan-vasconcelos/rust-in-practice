@@ -5,7 +5,7 @@ use crate::features::task::app::usecases::{
     update_task::UpdateTask,
 };
 
-use super::turso::turso_task_repository::TursoTaskRepository;
+use super::repositories::turso::turso_task_repository::TursoTaskRepository;
 
 pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
@@ -35,7 +35,7 @@ mod tests {
             list::{domain::list_name::ListName, infra::services::ListServices},
             task::{app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName},
         },
-        infra::turso::database::connection::open_database,
+        infra::database::turso::connection::open_database,
     };
 
     #[tokio::test]

@@ -30,7 +30,7 @@ declarados no manifesto fazem parte da configuração de compilação.
 
 | Crate | Declaração | Onde é usada | Papel no projeto |
 | --- | --- | --- | --- |
-| `turso` | `0.8.3` | `src/infra/turso/sql.rs` | Identifica a causa original de uma violação de constraint. |
+| `turso` | `0.8.3` | `src/infra/database/turso/sql.rs` | Identifica a causa original de uma violação de constraint. |
 | `toasty`, `toasty-core`, `toasty-driver-turso` | Revisão Git `674e77a` | Infraestrutura de persistência | Modelos, pool, driver Turso, queries parametrizadas, transações e migrations com a feature `migration`. |
 | `uuid` | `1.29.2` | `ListId`, `TaskId`, fixtures e testes | Gera UUID v4 e interpreta/formata identificadores. |
 | `thiserror` | `2.0.21` | Domínio, contratos de repositório, configuração, migrations e startup | Deriva implementações de erro e declara mensagens, conversões e causas. |

@@ -236,15 +236,15 @@ use crate::{
         list::{
             app::interfaces::list_repository::ListRepository,
             domain::{list::List, list_id::ListId, list_name::ListName},
-            infra::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::turso::turso_list_repository::TursoListRepository,
         },
         task::{
             app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
         },
     },
-    infra::turso::database::connection::open_database,
+    infra::database::turso::connection::open_database,
 };
 
 use axum::Router;
@@ -357,7 +357,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
 <!-- file: src/app/tests/support.rs -->
 ```rust
 use crate::{
-    app::router::router, app_state::AppState, infra::turso::database::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
 };
 use axum::{
     Router,
@@ -375,7 +375,7 @@ pub(super) async fn test_app_with_connection() -> (Router, Connection) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::turso::database::connection::connect(&database)
+    let connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     (router(AppState::new(database)), connection)
@@ -1083,8 +1083,8 @@ pub async fn update_task(
 <!-- file: src/features/task/infra/mod.rs -->
 ```rust
 pub mod http;
+pub mod repositories;
 pub mod services;
-pub mod turso;
 ```
 
 ## Verificação antes de avançar

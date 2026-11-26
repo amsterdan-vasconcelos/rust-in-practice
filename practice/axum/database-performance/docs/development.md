@@ -113,9 +113,9 @@ os testes e os textos OpenAPI que descrevem os valores.
 | `src/features/list/app/usecases/*.rs`, módulos `tests` | Casos de uso de lista com repositório em memória e propagação de causas. |
 | `src/features/task/app/usecases/tests/` | Casos de uso de tarefas isolados, com fake, ausência, paginação e falhas. |
 | `src/features/*/infra/services.rs`, módulos `tests` | Montagem dos serviços e compartilhamento da base. |
-| `src/features/*/infra/turso/tests/` | SQL real, reconstrução, exclusões, atualizações e planos de consulta. |
-| `src/infra/turso/database/tests.rs` | Migrations do Toasty, integridade do esquema e bloqueios. |
-| `src/infra/turso/database/pool_tests/` | Capacidade, reutilização, cancelamento e recuperação de conexões. |
+| `src/features/*/infra/repositories/turso/tests/` | SQL real, reconstrução, exclusões, atualizações e planos de consulta. |
+| `src/infra/database/turso/tests.rs` | Migrations do Toasty, integridade do esquema e bloqueios. |
+| `src/infra/database/turso/pool_tests/` | Capacidade, reutilização, cancelamento e recuperação de conexões. |
 | `src/app/tests/` | Router com banco real, sem abrir servidor TCP; CRUD, validação, OpenAPI e middlewares. |
 | `src/config/tests/` e módulos HTTP locais | Parsing de configurações e detalhes dos componentes. |
 | `tests/` | Binário em processo separado: startup, TCP, cabeçalhos, hosts e shutdown. |
@@ -167,7 +167,7 @@ Siga a direção `domain -> app -> infra`:
    ausência esperada e `Err` para falhas técnicas.
 3. **Caso de uso:** implemente a coordenação em `app/usecases/`, com `execute`
    associado ao tipo do caso de uso e dependência do trait do repositório.
-4. **Persistência:** crie a operação SQL em arquivo próprio de `infra/turso/`,
+4. **Persistência:** crie a operação SQL em arquivo próprio de `infra/repositories/turso/`,
    delegue pelo adaptador e use os conversores de linhas e erros da feature.
    Se necessário, acrescente o SQL em `toasty/migrations/` e registre a versão em `toasty/history.toml`.
 5. **HTTP:** defina request, conversão `IntoCommand`, handler e resposta. Use

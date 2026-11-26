@@ -331,7 +331,7 @@ mod support;
 <!-- file: src/app/tests/support.rs -->
 ```rust
 use crate::{
-    app::router::router, app_state::AppState, infra::turso::database::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
 };
 use axum::{
     Router,
@@ -349,7 +349,7 @@ pub(super) async fn test_app_with_connection() -> (Router, Connection) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::turso::database::connection::connect(&database)
+    let connection = crate::infra::database::turso::connection::connect(&database)
         .await
         .expect("a conexão deveria abrir");
     (router(AppState::new(database)), connection)
@@ -706,8 +706,8 @@ pub async fn update_list(
 <!-- file: src/features/list/infra/mod.rs -->
 ```rust
 pub mod http;
+pub mod repositories;
 pub mod services;
-pub mod turso;
 ```
 
 ### `src/infra/http/error.rs`
@@ -1125,8 +1125,8 @@ mod tests {
 
 <!-- file: src/infra/mod.rs -->
 ```rust
+pub mod database;
 pub mod http;
-pub mod turso;
 ```
 
 ### `src/main.rs`
@@ -1151,7 +1151,7 @@ async fn main() -> Result<(), String> {
     }
 
     let database_path = "todo.db";
-    let database = infra::turso::database::connection::open_database(database_path)
+    let database = infra::database::turso::connection::open_database(database_path)
         .await
         .map_err(|error| format!("não foi possível abrir o banco {database_path}: {error}"))?;
     let state = app_state::AppState::new(database);

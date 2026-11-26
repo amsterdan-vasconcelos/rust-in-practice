@@ -12,7 +12,7 @@ use crate::{
         domain::user_id::UserId,
         infra::jwt::{ACCESS_TOKEN_TTL_SECONDS, JwtIssuer, VerifiedToken},
     },
-    infra::turso::database::connect,
+    infra::database::turso::connect,
 };
 
 const REFRESH_TOKEN_TTL_SECONDS: u64 = 7 * 24 * 60 * 60;

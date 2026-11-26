@@ -33,7 +33,7 @@ Não conclua que uma suíte em outro sistema executou todos esses mesmos cenári
 | features/list/app/usecases, inline | Decisões de negócio e falhas com fake |
 | features/task/app/usecases/tests/mod.rs | Criação, listagem, atualização e exclusão sem Turso |
 | features/user/app/usecases/tests/mod.rs | Cadastro e login com repositório e hasher falsos |
-| features/*/infra/turso/tests/mod.rs | SQL real, mapeamento, isolamento, restrições e planos |
+| features/*/infra/repositories/turso/tests/mod.rs | SQL real, mapeamento, isolamento, restrições e planos |
 | features/*/infra/services, inline | Montagem concreta dos serviços |
 | app/tests/mod.rs | Rotas/middlewares, validação, OpenAPI e estado persistido |
 | app/tests/authentication.rs | Proteção de rotas, validação dos tokens e segurança no OpenAPI |
@@ -42,13 +42,13 @@ Não conclua que uma suíte em outro sistema executou todos esses mesmos cenári
 | app/tests/signout.rs | Revogação persistente da sessão, com outro login da mesma conta ainda válido |
 | app/tests/tasks/schemas.rs | Schemas e operações OpenAPI de tarefas |
 | config/tests/mod.rs | Valores de configuração e erros de entrada |
-| infra/turso/database/tests.rs | Esquema inicial, reabertura, constraints e bloqueios |
-| infra/turso/database/pool_tests/mod.rs | Capacidade, reutilização, cancelamento e recuperação |
+| infra/database/turso/tests.rs | Esquema inicial, reabertura, constraints e bloqueios |
+| infra/database/turso/pool_tests/mod.rs | Capacidade, reutilização, cancelamento e recuperação |
 | infra/http e shared | Políticas e mecanismos em seus próprios módulos |
 | tests/ | Inicialização, TCP real, hosts, prazo de cabeçalhos, shutdown e exportação |
 
 Quando há uma pasta de subtestes, seu ponto de entrada é mod.rs. Um arquivo
-folha como infra/turso/database/tests.rs continua válido sem uma pasta vazia.
+folha como infra/database/turso/tests.rs continua válido sem uma pasta vazia.
 Os testes de banco usam o mesmo migrador e esquema que o startup da aplicação.
 
 ## Regras para manter a suíte
@@ -82,7 +82,7 @@ ignorado permanece manual e não foi executado nesta revisão.
 
 ## Benchmark manual
 
-O caso `infra::turso::database::benchmark::measure::measure_database_costs` permanece
+O caso `infra::database::turso::benchmark::measure::measure_database_costs` permanece
 ignorado por padrão. O [guia do experimento](database-performance.md) traz o
 comando Cargo com `--release`, filtro exato e `--ignored`, além dos dados e
 limites da medição. Ele imprime JSON; não gera relatórios HTTP.
@@ -165,14 +165,14 @@ features::user::app::usecases::tests::sign_up::repository_failure_is_not_reporte
 ### Repositório de usuários
 
 ```text
-features::user::infra::turso::tests::queries::finds_user_by_normalized_email_with_hash
-features::user::infra::turso::tests::queries::missing_email_returns_none
-features::user::infra::turso::tests::queries::query_failure_is_not_reported_as_missing_user
-features::user::infra::turso::tests::queries::rejects_invalid_stored_fields_preserving_their_causes
-features::user::infra::turso::tests::saves::duplicate_email_does_not_replace_existing_user
-features::user::infra::turso::tests::saves::duplicate_id_is_a_constraint_error_not_duplicate_email
-features::user::infra::turso::tests::saves::save_failure_preserves_original_cause
-features::user::infra::turso::tests::saves::saves_all_user_columns
+features::user::infra::repositories::turso::tests::queries::finds_user_by_normalized_email_with_hash
+features::user::infra::repositories::turso::tests::queries::missing_email_returns_none
+features::user::infra::repositories::turso::tests::queries::query_failure_is_not_reported_as_missing_user
+features::user::infra::repositories::turso::tests::queries::rejects_invalid_stored_fields_preserving_their_causes
+features::user::infra::repositories::turso::tests::saves::duplicate_email_does_not_replace_existing_user
+features::user::infra::repositories::turso::tests::saves::duplicate_id_is_a_constraint_error_not_duplicate_email
+features::user::infra::repositories::turso::tests::saves::save_failure_preserves_original_cause
+features::user::infra::repositories::turso::tests::saves::saves_all_user_columns
 ```
 
 ### Argon2
@@ -228,39 +228,39 @@ features::task::app::usecases::tests::update_task::updates_only_requested_task_a
 ### Adaptadores SQL
 
 ```text
-features::list::infra::turso::tests::deletes::delete_returns_not_found_for_missing_id
-features::list::infra::turso::tests::deletes::deletes_existing_list
-features::list::infra::turso::tests::queries::finds_list_by_id
-features::list::infra::turso::tests::queries::finds_saved_lists
-features::list::infra::turso::tests::queries::rejects_invalid_data_from_database
-features::list::infra::turso::tests::queries::returns_empty_when_no_lists_exist
-features::list::infra::turso::tests::queries::returns_none_for_missing_id
-features::list::infra::turso::tests::query_plans::listing_uses_its_composite_index
-features::list::infra::turso::tests::saves::rejects_a_duplicate_list_id
-features::list::infra::turso::tests::saves::saves_a_list_in_turso
-features::list::infra::turso::tests::updates::update_returns_not_found_for_missing_id
-features::list::infra::turso::tests::updates::updates_list_name
-features::task::infra::turso::tests::deletes::deletes_only_requested_task_and_keeps_list
-features::task::infra::turso::tests::deletes::deleting_list_cascades_to_tasks
-features::task::infra::turso::tests::deletes::missing_task_returns_not_found
-features::task::infra::turso::tests::queries::deleted_list_returns_none_instead_of_empty_tasks
-features::task::infra::turso::tests::queries::excludes_tasks_from_other_lists
-features::task::infra::turso::tests::queries::existing_list_without_tasks_returns_empty
-features::task::infra::turso::tests::queries::missing_list_returns_none
-features::task::infra::turso::tests::queries::reads_absent_description
-features::task::infra::turso::tests::queries::reads_all_tasks_in_name_order
-features::task::infra::turso::tests::queries::reads_description
-features::task::infra::turso::tests::queries::rejects_stored_description_above_domain_limit
-features::task::infra::turso::tests::query_plans::listing_uses_its_composite_index
-features::task::infra::turso::tests::saves::creating_task_after_list_deletion_returns_list_not_found
-features::task::infra::turso::tests::saves::foreign_key_still_rejects_direct_insert_without_list
-features::task::infra::turso::tests::saves::save_reports_missing_list_without_inserting_task
-features::task::infra::turso::tests::saves::saves_task_with_description
-features::task::infra::turso::tests::saves::saves_task_without_description
-features::task::infra::turso::tests::saves::saving_duplicate_task_remains_a_constraint_error
-features::task::infra::turso::tests::updates::missing_task_returns_none
-features::task::infra::turso::tests::updates::removes_description
-features::task::infra::turso::tests::updates::updates_name_and_description
+features::list::infra::repositories::turso::tests::deletes::delete_returns_not_found_for_missing_id
+features::list::infra::repositories::turso::tests::deletes::deletes_existing_list
+features::list::infra::repositories::turso::tests::queries::finds_list_by_id
+features::list::infra::repositories::turso::tests::queries::finds_saved_lists
+features::list::infra::repositories::turso::tests::queries::rejects_invalid_data_from_database
+features::list::infra::repositories::turso::tests::queries::returns_empty_when_no_lists_exist
+features::list::infra::repositories::turso::tests::queries::returns_none_for_missing_id
+features::list::infra::repositories::turso::tests::query_plans::listing_uses_its_composite_index
+features::list::infra::repositories::turso::tests::saves::rejects_a_duplicate_list_id
+features::list::infra::repositories::turso::tests::saves::saves_a_list_in_turso
+features::list::infra::repositories::turso::tests::updates::update_returns_not_found_for_missing_id
+features::list::infra::repositories::turso::tests::updates::updates_list_name
+features::task::infra::repositories::turso::tests::deletes::deletes_only_requested_task_and_keeps_list
+features::task::infra::repositories::turso::tests::deletes::deleting_list_cascades_to_tasks
+features::task::infra::repositories::turso::tests::deletes::missing_task_returns_not_found
+features::task::infra::repositories::turso::tests::queries::deleted_list_returns_none_instead_of_empty_tasks
+features::task::infra::repositories::turso::tests::queries::excludes_tasks_from_other_lists
+features::task::infra::repositories::turso::tests::queries::existing_list_without_tasks_returns_empty
+features::task::infra::repositories::turso::tests::queries::missing_list_returns_none
+features::task::infra::repositories::turso::tests::queries::reads_absent_description
+features::task::infra::repositories::turso::tests::queries::reads_all_tasks_in_name_order
+features::task::infra::repositories::turso::tests::queries::reads_description
+features::task::infra::repositories::turso::tests::queries::rejects_stored_description_above_domain_limit
+features::task::infra::repositories::turso::tests::query_plans::listing_uses_its_composite_index
+features::task::infra::repositories::turso::tests::saves::creating_task_after_list_deletion_returns_list_not_found
+features::task::infra::repositories::turso::tests::saves::foreign_key_still_rejects_direct_insert_without_list
+features::task::infra::repositories::turso::tests::saves::save_reports_missing_list_without_inserting_task
+features::task::infra::repositories::turso::tests::saves::saves_task_with_description
+features::task::infra::repositories::turso::tests::saves::saves_task_without_description
+features::task::infra::repositories::turso::tests::saves::saving_duplicate_task_remains_a_constraint_error
+features::task::infra::repositories::turso::tests::updates::missing_task_returns_none
+features::task::infra::repositories::turso::tests::updates::removes_description
+features::task::infra::repositories::turso::tests::updates::updates_name_and_description
 ```
 
 ### Serviços
@@ -418,17 +418,17 @@ infra::http::server::tests::shutdown_deadline_starts_at_signal_and_expires_after
 ### Banco, pool e migrations
 
 ```text
-infra::turso::database::pool_tests::capacity::cancelled_waiter_does_not_lose_capacity
-infra::turso::database::pool_tests::capacity::clones_share_limit_and_waiting_has_a_deadline
-infra::turso::database::pool_tests::recovery::cancelling_a_transaction_rolls_back_and_restores_capacity
-infra::turso::database::pool_tests::recovery::unfinished_transaction_rolls_back_and_releases_write_lock
-infra::turso::database::pool_tests::reuse::configures_foreign_keys_again_when_reusing_a_connection
-infra::turso::database::pool_tests::reuse::reuses_connection_after_success_and_sql_error
-infra::turso::database::tests::fresh_schema_requires_an_existing_owner_for_every_list
-infra::turso::database::tests::initial_migration_rejects_a_legacy_database_without_changing_application_data
-infra::turso::database::tests::opening_an_existing_database_skips_its_applied_migration
-infra::turso::database::tests::waiting_write_returns_busy_after_timeout
-infra::turso::database::tests::waiting_write_succeeds_when_other_transaction_releases_lock
+infra::database::turso::pool_tests::capacity::cancelled_waiter_does_not_lose_capacity
+infra::database::turso::pool_tests::capacity::clones_share_limit_and_waiting_has_a_deadline
+infra::database::turso::pool_tests::recovery::cancelling_a_transaction_rolls_back_and_restores_capacity
+infra::database::turso::pool_tests::recovery::unfinished_transaction_rolls_back_and_releases_write_lock
+infra::database::turso::pool_tests::reuse::configures_foreign_keys_again_when_reusing_a_connection
+infra::database::turso::pool_tests::reuse::reuses_connection_after_success_and_sql_error
+infra::database::turso::tests::fresh_schema_requires_an_existing_owner_for_every_list
+infra::database::turso::tests::initial_migration_rejects_a_legacy_database_without_changing_application_data
+infra::database::turso::tests::opening_an_existing_database_skips_its_applied_migration
+infra::database::turso::tests::waiting_write_returns_busy_after_timeout
+infra::database::turso::tests::waiting_write_succeeds_when_other_transaction_releases_lock
 ```
 
 ### Paginação compartilhada
@@ -460,5 +460,5 @@ shared::pagination::tests::validates_limit_and_preserves_offset
 ### Benchmark manual
 
 ```text
-infra::turso::database::benchmark::measure::measure_database_costs
+infra::database::turso::benchmark::measure::measure_database_costs
 ```

@@ -5,7 +5,7 @@ use crate::features::list::{
         create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
         update_list::UpdateList,
     },
-    infra::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::turso_list_repository::TursoListRepository,
 };
 
 pub struct ListServices {
@@ -35,7 +35,7 @@ mod tests {
     use super::*;
     use crate::{
         features::{list::domain::list_name::ListName, user::domain::user_id::test_user_id},
-        infra::turso::test_support::owned_test_database,
+        infra::database::turso::test_support::owned_test_database,
     };
     use toasty::sql;
     #[tokio::test]

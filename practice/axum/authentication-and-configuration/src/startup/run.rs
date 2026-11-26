@@ -38,7 +38,7 @@ async fn serve(
     database: config::database::DatabaseConfig,
     http: config::http::HttpConfig,
 ) -> Result<(), StartupError> {
-    let pool = infra::turso::database::open_database(&database.path)
+    let pool = infra::database::turso::open_database(&database.path)
         .await
         .map_err(|source| StartupError::Database {
             path: database.path,

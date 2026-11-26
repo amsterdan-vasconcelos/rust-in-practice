@@ -5,16 +5,16 @@ use crate::{
         list::{
             app::interfaces::list_repository::ListRepository,
             domain::{list::List, list_id::ListId, list_name::ListName},
-            infra::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::turso::turso_list_repository::TursoListRepository,
         },
         task::{
             app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
         },
         user::domain::user_id::test_user_id,
     },
-    infra::turso::test_support::owned_test_database,
+    infra::database::turso::test_support::owned_test_database,
 };
 
 use axum::Router;

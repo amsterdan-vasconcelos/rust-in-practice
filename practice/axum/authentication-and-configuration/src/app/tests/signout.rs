@@ -12,7 +12,7 @@ use crate::{
     app::router::build_app,
     config::http::{HttpConfig, TEST_JWT_SECRET},
     features::user::domain::user_id::TEST_USER_ID,
-    infra::turso::database::open_database,
+    infra::database::turso::open_database,
 };
 
 #[tokio::test]

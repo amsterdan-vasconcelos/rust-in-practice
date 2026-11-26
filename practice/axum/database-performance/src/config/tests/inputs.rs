@@ -6,7 +6,7 @@ use axum::{
 use tower::ServiceExt;
 
 use crate::{
-    app::router::build_app, config::http::TEST_JWT_SECRET, infra::turso::database::open_database,
+    app::router::build_app, config::http::TEST_JWT_SECRET, infra::database::turso::open_database,
 };
 
 #[tokio::test]

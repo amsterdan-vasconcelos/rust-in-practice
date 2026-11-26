@@ -1,10 +1,8 @@
 use toasty::Db;
 
-use crate::features::task::domain::task::Task;
+use crate::features::task::{domain::task::Task, infra::repositories::turso::task_row::TaskRow};
 
-use super::task_row::TaskRow;
-
-pub(super) async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
+pub async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
     let mut database = database.clone();
     let fields = TaskRow::fields();
     let rows = TaskRow::all()

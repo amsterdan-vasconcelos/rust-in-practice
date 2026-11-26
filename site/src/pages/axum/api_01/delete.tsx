@@ -13,18 +13,19 @@ const objectives = [
 ]
 
 const chapters = {
-  escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
-  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "2. Escreva a exclusão no Turso" },
-  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "3. Ligue a exclusão ao repositório" },
-  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "4. Prepare o módulo HTTP e os serviços" },
-  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "5. Escreva o handler de exclusão e registre a rota" },
-  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "6. Prepare o repositório em memória" },
-  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "7. Teste o caso de uso de exclusão" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "8. Teste a exclusão no Turso" },
-  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "9. Complete a montagem dos serviços" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de exclusão" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
+  atualizeOContrato: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Atualize o contrato do repositório" },
+  implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de exclusão" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "3. Escreva a exclusão no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "4. Ligue a exclusão ao repositório" },
+  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "5. Prepare o módulo HTTP e os serviços" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "6. Escreva o handler de exclusão e registre a rota" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "8. Teste o caso de uso de exclusão" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a exclusão no Turso" },
+  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "10. Complete a montagem dos serviços" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de exclusão" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
 }
 
 export default function DeleteLesson() {
@@ -43,19 +44,8 @@ export default function DeleteLesson() {
         <LessonBody>
           <p>A última operação do CRUD é apagar uma tarefa pelo ID. O cliente vai usar <code>DELETE /tasks/&#123;id&#125;</code>.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
-          <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
-            <p>Comece pelo contrato que permite remover uma tarefa pelo identificador e informar se ela existia.</p>
-            <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod test_repository;
-`}</Code>
-              <p>Acrescente <code>delete_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
-            </Subchapter>
+          <Chapter {...chapters.atualizeOContrato}>
+            <p>Antes de escrever o caso de uso, defina no contrato como o repositório distingue uma tarefa removida de um ID ausente.</p>
             <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::features::task::domain::task::Task;
 
@@ -79,6 +69,22 @@ pub trait TaskRepository {
 }
 `}</Code>
               <p><code>delete</code> recebe o ID emprestado. <code>Deleted</code> confirma a exclusão e <code>NotFound</code> informa que o registro estava ausente. Uma falha técnica continua representada por <code>Err</code>.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.implementeOCasoDeUso}>
+            <p>Com o contrato de <code>delete</code> definido, declare <code>delete_task</code> e implemente o caso de uso que encaminha o ID ao repositório.</p>
+            <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+`}</Code>
+              <p>Acrescente <code>delete_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
+            </Subchapter>
+            <Subchapter id="implemente-delete-task-rs" title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/delete_task.rs">{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
 
 pub struct DeleteTask<R> {

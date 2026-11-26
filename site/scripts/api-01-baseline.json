@@ -204,7 +204,7 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/find_tasks.rs",
-      "sha256": "c026f257d14a99835a313d8d6ab198177c83f93b75744bc10e5af226bb1ea228"
+      "sha256": "8ac3ec0169f7f9f9fdd24e13749087b7362c93d72899783bd8857531d386f62d"
     },
     {
       "path": "src/features/task/infra/repositories/turso/mod.rs",

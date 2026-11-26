@@ -13,19 +13,20 @@ const objectives = [
 ]
 
 const chapters = {
-  escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
-  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "2. Escreva a atualização no Turso" },
-  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "3. Ligue a atualização ao repositório" },
-  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "4. Prepare o módulo HTTP e os serviços" },
-  escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "5. Escreva o handler de atualização" },
-  registreARota: { id: "registre-a-rota-de-atualizacao", title: "6. Registre a rota de atualização" },
-  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare o repositório em memória" },
-  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "8. Teste o caso de uso de atualização" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a atualização no Turso" },
-  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "10. Complete a montagem dos serviços" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de atualização" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
+  atualizeOContrato: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Atualize o contrato do repositório" },
+  implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de atualização" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "3. Escreva a atualização no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "4. Ligue a atualização ao repositório" },
+  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "5. Prepare o módulo HTTP e os serviços" },
+  escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "6. Escreva o handler de atualização" },
+  registreARota: { id: "registre-a-rota-de-atualizacao", title: "7. Registre a rota de atualização" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "8. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "9. Teste o caso de uso de atualização" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "10. Teste a atualização no Turso" },
+  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "11. Complete a montagem dos serviços" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "12. Teste a rota de atualização" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "13. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "14. Confira sua árvore de arquivos" },
 }
 
 export default function UpdateLesson() {
@@ -44,18 +45,8 @@ export default function UpdateLesson() {
         <LessonBody>
           <p>Agora vamos mudar o nome e a descrição de uma tarefa que já existe. O cliente envia o ID na URL e os novos dados no corpo de <code>PUT /tasks/&#123;id&#125;</code>.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
-          <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
-            <p>Comece pelo caso de uso que valida os novos dados e pede ao repositório que atualize a tarefa identificada.</p>
-            <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod test_repository;
-`}</Code>
-              <p>Acrescente <code>update_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
-            </Subchapter>
+          <Chapter {...chapters.atualizeOContrato}>
+            <p>Antes de escrever o caso de uso, defina no contrato como o repositório informa se atualizou a tarefa ou se o ID estava ausente.</p>
             <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::features::task::domain::task::Task;
 
@@ -72,6 +63,21 @@ pub trait TaskRepository {
 }
 `}</Code>
               <p><code>update</code> recebe a tarefa com os novos dados. O resultado <code>Updated</code> significa que o registro foi encontrado e atualizado. <code>NotFound</code> significa que o ID estava ausente. <code>Err</code> ainda representa falha.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.implementeOCasoDeUso}>
+            <p>Com o contrato de <code>update</code> definido, declare <code>update_task</code> e implemente o caso de uso que valida os dados e chama o repositório.</p>
+            <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod test_repository;
+`}</Code>
+              <p>Acrescente <code>update_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
+            </Subchapter>
+            <Subchapter id="implemente-update-task-rs" title={<code>src/features/task/app/usecases/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs">{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,

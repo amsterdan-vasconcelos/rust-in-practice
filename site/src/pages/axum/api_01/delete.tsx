@@ -15,17 +15,16 @@ const objectives = [
 const chapters = {
   atualizeOContrato: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Atualize o contrato do repositório" },
   implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de exclusão" },
-  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "3. Escreva a exclusão no Turso" },
-  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "4. Ligue a exclusão ao repositório" },
-  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "5. Prepare o módulo HTTP e os serviços" },
-  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "6. Escreva o handler de exclusão e registre a rota" },
-  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare o repositório em memória" },
-  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "8. Teste o caso de uso de exclusão" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a exclusão no Turso" },
-  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "10. Complete a montagem dos serviços" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de exclusão" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "3. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "4. Teste o caso de uso de exclusão" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "5. Escreva a exclusão no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "6. Ligue a exclusão ao repositório" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "7. Teste a exclusão no Turso" },
+  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a exclusão aos serviços" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de exclusão e registre a rota" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de exclusão" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
 }
 
 export default function DeleteLesson() {
@@ -104,196 +103,6 @@ impl<R: TaskRepository> DeleteTask<R> {
               <p><code>DeleteTask::execute</code> recebe o ID e passa uma referência ao repositório. Ele devolve o resultado da operação para que o handler decida qual resposta HTTP enviar.</p>
             </Subchapter>
             <Glossary terms={["as_ref", "result"]} />
-          </Chapter>
-          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
-            <p>Com o contrato definido, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_task;
-mod find_tasks;
-mod save_task;
-mod task_row;
-pub mod turso_task_repository;
-mod update_task;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p><code>mod delete_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
-            </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-delete-task-rs" title={<code>src/features/task/infra/repositories/turso/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/delete_task.rs" checkpoint>{`use toasty::Db;
-
-use crate::features::task::app::interfaces::task_repository::DeleteTaskOutcome;
-
-pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, String> {
-    let mut database = database.clone();
-    let affected = toasty::sql::statement("DELETE FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database)
-        .await
-        .map_err(|_| "não foi possível excluir a tarefa".to_string())?;
-
-    Ok(if affected > 0 {
-        DeleteTaskOutcome::Deleted
-    } else {
-        DeleteTaskOutcome::NotFound
-    })
-}
-`}</Code>
-              <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
-            </Subchapter>
-          </Chapter>
-          <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
-            <p>A função SQL já informa se uma linha foi removida. Ligue-a ao método <code>delete</code> do repositório para expor esse resultado ao caso de uso.</p>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
-
-use crate::features::task::{
-    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
-    domain::task::Task,
-    infra::repositories::turso::{
-        delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
-        update_task::update_task,
-    },
-};
-
-#[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
-}
-
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
-        Self { database }
-    }
-}
-
-impl TaskRepository for TursoTaskRepository {
-    async fn save(&self, task: &Task) -> Result<(), String> {
-        save_task(&self.database, task).await
-    }
-
-    async fn find_all(&self) -> Result<Vec<Task>, String> {
-        find_tasks(&self.database).await
-    }
-
-    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
-        update_task(&self.database, task).await
-    }
-
-    async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String> {
-        delete_task(&self.database, id).await
-    }
-}
-`}</Code>
-              <p>Acrescente <code>delete</code> à implementação da trait do repositório. O método delega a exclusão para a função SQL.</p>
-            </Subchapter>
-          </Chapter>
-          <Chapter {...chapters.prepareOModuloHttpEOsServicos}>
-            <p>Com a exclusão implementada no Turso, declare o módulo HTTP e disponibilize o novo caso de uso em <code>TaskServices</code>.</p>
-            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-pub mod update_task;
-`}</Code>
-              <p>Declare <code>delete_task</code> antes de escrever o novo handler.</p>
-            </Subchapter>
-            <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
-
-use crate::features::task::{
-    app::usecases::{
-        create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
-        update_task::UpdateTask,
-    },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
-};
-
-pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
-}
-
-impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
-
-        Self {
-            create: CreateTask::new(repository.clone()),
-            list: ListTasks::new(repository.clone()),
-            update: UpdateTask::new(repository.clone()),
-            delete: DeleteTask::new(repository),
-        }
-    }
-}
-`}</Code>
-              <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
-            </Subchapter>
-          </Chapter>
-          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
-            <p>Com o serviço disponível, escreva o handler para <code>DELETE /tasks/&#123;id&#125;</code> e registre a rota, que responde sem corpo quando a remoção dá certo.</p>
-            <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/axum/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/delete_task.rs" checkpoint>{`use std::sync::Arc;
-
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-};
-
-use crate::features::task::{
-    app::interfaces::task_repository::DeleteTaskOutcome, infra::services::TaskServices,
-};
-
-pub async fn delete_task(
-    State(services): State<Arc<TaskServices>>,
-    Path(id): Path<String>,
-) -> Result<StatusCode, (StatusCode, String)> {
-    let outcome = services.delete.execute(id).await.map_err(|_| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "não foi possível excluir a tarefa".to_string(),
-        )
-    })?;
-
-    match outcome {
-        DeleteTaskOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
-        DeleteTaskOutcome::NotFound => {
-            Err((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))
-        }
-    }
-}
-`}</Code>
-              <p><code>Path&lt;String&gt;</code> extrai o ID. O <code>match</code> responde <strong>204</strong> com corpo vazio quando a tarefa é excluída, <strong>404</strong> quando o ID estava ausente ou <strong>500</strong> se o repositório devolveu erro.</p>
-            </Subchapter>
-            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use std::sync::Arc;
-
-use axum::{
-    Router,
-    routing::{post, put},
-};
-
-use crate::features::task::infra::{
-    http::axum::{
-        create_task::create_task, delete_task::delete_task, list_tasks::list_tasks,
-        update_task::update_task,
-    },
-    services::TaskServices,
-};
-
-pub fn router() -> Router<Arc<TaskServices>> {
-    Router::new()
-        .route("/tasks", post(create_task).get(list_tasks))
-        .route("/tasks/{id}", put(update_task).delete(delete_task))
-}
-`}</Code>
-              <p><code>.delete(delete_task)</code> acrescenta o DELETE ao caminho que já atende PUT. O método da requisição define qual handler vai executar.</p>
-            </Subchapter>
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Antes de testar o caso de uso, ensine o repositório em memória a remover somente a tarefa com o ID solicitado.</p>
@@ -463,9 +272,137 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.</p>
             </Subchapter>
+            <Subchapter id="delete-provisorio" title="Mantenha o adaptador compilável">
+              <p>O Cargo compila a crate inteira, mesmo quando filtramos os testes. Como o contrato passou a exigir <code>delete</code>, use esta versão provisória do adaptador até implementar a operação no Turso. Os testes do caso de uso chamam o repositório em memória.</p>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs">{`use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+    infra::repositories::turso::{
+        find_tasks::find_tasks, save_task::save_task, update_task::update_task,
+    },
+};
+
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct TursoTaskRepository {
+    database: Db,
+}
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        save_task(&self.database, task).await
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        find_tasks(&self.database).await
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        update_task(&self.database, task).await
+    }
+
+    async fn delete(&self, _id: &str) -> Result<DeleteTaskOutcome, String> {
+        Err("exclusão de tarefas ainda não implementada".to_string())
+    }
+}
+`}</Code>
+            </Subchapter>
+            <p>Na raiz de <code>tasks-api</code>, rode os testes do caso de uso.</p>
+            <Code language="bash">{`cargo test features::task::app::usecases::delete_task::tests
+`}</Code>
+            <p>O resumo deve mostrar <strong>3 testes aprovados</strong>.</p>
+          </Chapter>
+          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
+            <p>Com o caso de uso testado em memória, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_task;
+mod find_tasks;
+mod save_task;
+mod task_row;
+pub mod turso_task_repository;
+mod update_task;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p><code>mod delete_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-turso-delete-task-rs" title={<code>src/features/task/infra/repositories/turso/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/delete_task.rs" checkpoint>{`use toasty::Db;
+
+use crate::features::task::app::interfaces::task_repository::DeleteTaskOutcome;
+
+pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, String> {
+    let mut database = database.clone();
+    let affected = toasty::sql::statement("DELETE FROM tasks WHERE id = ?1")
+        .bind(id)
+        .exec(&mut database)
+        .await
+        .map_err(|_| "não foi possível excluir a tarefa".to_string())?;
+
+    Ok(if affected > 0 {
+        DeleteTaskOutcome::Deleted
+    } else {
+        DeleteTaskOutcome::NotFound
+    })
+}
+`}</Code>
+              <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
+            <p>A função SQL já informa se uma linha foi removida. Ligue-a ao método <code>delete</code> do repositório para expor esse resultado ao caso de uso. Substitua a versão provisória do adaptador pelo arquivo completo abaixo.</p>
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
+
+use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
+    domain::task::Task,
+    infra::repositories::turso::{
+        delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
+        update_task::update_task,
+    },
+};
+
+#[derive(Clone)]
+pub struct TursoTaskRepository {
+    database: Db,
+}
+
+impl TursoTaskRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+
+impl TaskRepository for TursoTaskRepository {
+    async fn save(&self, task: &Task) -> Result<(), String> {
+        save_task(&self.database, task).await
+    }
+
+    async fn find_all(&self) -> Result<Vec<Task>, String> {
+        find_tasks(&self.database).await
+    }
+
+    async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String> {
+        update_task(&self.database, task).await
+    }
+
+    async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String> {
+        delete_task(&self.database, id).await
+    }
+}
+`}</Code>
+              <p>Acrescente <code>delete</code> à implementação da trait do repositório. O método delega a exclusão para a função SQL.</p>
+            </Subchapter>
           </Chapter>
           <Chapter {...chapters.testeAOperacaoNoTurso}>
-            <p>Agora use o Turso para verificar a remoção de apenas um registro, o resultado para um ID ausente e a falha de execução do SQL.</p>
+            <p>Antes de expor a exclusão por HTTP, teste a operação pelo próprio repositório. Os testes chamam <code>delete()</code> com um banco Turso em memória.</p>
             <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
@@ -541,10 +478,14 @@ async fn returns_delete_failure() {
 `}</Code>
               <p><strong>Turso · 3 testes novos.</strong> A suíte confere que só o registro escolhido é apagado, que um ID ausente é tratado como <code>NotFound</code> e que falhas são propagadas.</p>
             </Subchapter>
+            <p>Na raiz de <code>tasks-api</code>, execute os testes do repositório para a exclusão.</p>
+            <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::deletes
+`}</Code>
+            <p>O resumo deve mostrar <strong>3 testes aprovados</strong>.</p>
           </Chapter>
-          <Chapter {...chapters.completeOsServicos}>
-            <p>Com os testes de persistência escritos, salve a versão completa de <code>TaskServices</code>, incluindo o teste de criação que já existia.</p>
-            <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
+          <Chapter {...chapters.prepareOsServicos}>
+            <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com a exclusão verificada no Turso, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>DeleteTask</code> a <code>TaskServices</code> e preserva o teste da aula de criação.</p>
+            <Subchapter id="prepare-os-servicos" title={<code id="src-features-task-infra-services-rs" class="scroll-mt-4">src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::{
@@ -613,7 +554,77 @@ mod tests {
     }
 }
 `}</Code>
-              <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
+              <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
+            <p>Com o serviço disponível, passe para a camada HTTP. Declare o módulo e escreva o handler para <code>DELETE /tasks/&#123;id&#125;</code> e registre a rota, que responde sem corpo quando a remoção dá certo.</p>
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+pub mod update_task;
+`}</Code>
+              <p>Declare <code>delete_task</code> antes de escrever o novo handler.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/axum/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/delete_task.rs" checkpoint>{`use std::sync::Arc;
+
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+};
+
+use crate::features::task::{
+    app::interfaces::task_repository::DeleteTaskOutcome, infra::services::TaskServices,
+};
+
+pub async fn delete_task(
+    State(services): State<Arc<TaskServices>>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, String)> {
+    let outcome = services.delete.execute(id).await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "não foi possível excluir a tarefa".to_string(),
+        )
+    })?;
+
+    match outcome {
+        DeleteTaskOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteTaskOutcome::NotFound => {
+            Err((StatusCode::NOT_FOUND, "tarefa não encontrada".to_string()))
+        }
+    }
+}
+`}</Code>
+              <p><code>Path&lt;String&gt;</code> extrai o ID. O <code>match</code> responde <strong>204</strong> com corpo vazio quando a tarefa é excluída, <strong>404</strong> quando o ID estava ausente ou <strong>500</strong> se o repositório devolveu erro.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use std::sync::Arc;
+
+use axum::{
+    Router,
+    routing::{post, put},
+};
+
+use crate::features::task::infra::{
+    http::axum::{
+        create_task::create_task, delete_task::delete_task, list_tasks::list_tasks,
+        update_task::update_task,
+    },
+    services::TaskServices,
+};
+
+pub fn router() -> Router<Arc<TaskServices>> {
+    Router::new()
+        .route("/tasks", post(create_task).get(list_tasks))
+        .route("/tasks/{id}", put(update_task).delete(delete_task))
+}
+`}</Code>
+              <p><code>.delete(delete_task)</code> acrescenta o DELETE ao caminho que já atende PUT. O método da requisição define qual handler vai executar.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.testeARotaHttp}>

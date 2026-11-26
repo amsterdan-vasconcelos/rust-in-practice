@@ -21,12 +21,11 @@ const chapters = {
   escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "6. Consulte as tarefas no Turso" },
   ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "7. Ligue a consulta ao repositório" },
   prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a listagem aos serviços" },
-  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de listagem e registre a rota" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "10. Teste a listagem no Turso" },
-  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "11. Complete a montagem dos serviços" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "12. Teste a rota de listagem" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "13. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "14. Confira sua árvore de arquivos" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a listagem no Turso" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "10. Escreva o handler de listagem e registre a rota" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de listagem" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
 }
 
 export default function ListLesson() {
@@ -337,9 +336,9 @@ impl TaskRepository for TursoTaskRepository {
             <Glossary terms={["clone"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
-            <p>Com o repositório pronto, acrescente o caso de uso <code>ListTasks</code> a <code>TaskServices</code> para que a listagem esteja disponível ao handler na próxima etapa.</p>
-            <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
+            <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com o repositório pronto, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>ListTasks</code> a <code>TaskServices</code> para disponibilizar a listagem ao handler e preserva o teste da aula de criação.</p>
+            <Subchapter id="prepare-os-servicos" title={<code id="src-features-task-infra-services-rs" class="scroll-mt-4">src/features/task/infra/services.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
 use crate::features::task::{
     app::usecases::{create_task::CreateTask, list_tasks::ListTasks},
@@ -359,68 +358,50 @@ impl TaskServices {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::database::turso::connection::open_database;
+
+    #[tokio::test]
+    async fn creates_and_persists_task_through_services() {
+        let database = open_database(":memory:")
+            .await
+            .expect("o banco deveria abrir");
+
+        let services = TaskServices::new(database.clone());
+
+        let task = services
+            .create
+            .execute(
+                "  Estudar Rust  ".to_string(),
+                Some("Ler sobre ownership".to_string()),
+            )
+            .await
+            .expect("a tarefa deveria ser criada");
+
+        assert_eq!(task.name, "Estudar Rust");
+
+        let mut database = database;
+        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(task.id.as_str())
+            .exec(&mut database)
+            .await
+            .expect("a consulta deveria funcionar");
+
+        assert_eq!(rows.len(), 1);
+        let fields = rows[0].as_record_unwrap();
+        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
+        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+    }
+}
 `}</Code>
               <p><code>TaskServices</code> passa a ter <code>create</code> e <code>list</code>. Como os construtores recebem o repositório por valor, um fica com o clone e o outro recebe o valor original.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
-            <p>Com <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
-            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
-pub mod list_tasks;
-pub mod routes;
-pub mod task_response;
-`}</Code>
-              <p>Declare <code>list_tasks</code> antes de escrever o novo handler.</p>
-            </Subchapter>
-            <Subchapter id="src-features-task-infra-http-list-tasks-rs" title={<code>src/features/task/infra/http/axum/list_tasks.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/list_tasks.rs" checkpoint>{`use std::sync::Arc;
-
-use axum::{Json, extract::State, http::StatusCode};
-
-use crate::features::task::infra::{
-    http::axum::task_response::TaskResponse, services::TaskServices,
-};
-
-pub async fn list_tasks(
-    State(services): State<Arc<TaskServices>>,
-) -> Result<Json<Vec<TaskResponse>>, (StatusCode, String)> {
-    let tasks = services.list.execute().await.map_err(|_| {
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "não foi possível listar as tarefas".to_string(),
-        )
-    })?;
-
-    let mut response = Vec::new();
-
-    for task in tasks {
-        response.push(TaskResponse::from(task));
-    }
-
-    Ok(Json(response))
-}
-`}</Code>
-              <p>Depois de chamar <code>services.list.execute()</code>, o handler percorre o vetor e transforma cada tarefa em <code>TaskResponse</code>. O retorno <code>Json(response)</code> vira um array JSON, inclusive <code>[]</code> para uma lista vazia.</p>
-            </Subchapter>
-            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{
-    http::axum::{create_task::create_task, list_tasks::list_tasks},
-    services::TaskServices,
-};
-
-use axum::{Router, routing::post};
-use std::sync::Arc;
-pub fn router() -> Router<Arc<TaskServices>> {
-    Router::new().route("/tasks", post(create_task).get(list_tasks))
-}
-`}</Code>
-              <p><code>post(create_task).get(list_tasks)</code> reúne os dois métodos na mesma rota. O Axum escolhe o handler pelo método da requisição.</p>
-            </Subchapter>
-            <Glossary terms={["json"]} />
-          </Chapter>
           <Chapter {...chapters.testeAOperacaoNoTurso}>
-            <p>Agora use o Turso para conferir a ordenação das tarefas e o tratamento de registros inválidos ou falhas de consulta.</p>
+            <p>Antes de expor a listagem por HTTP, teste a consulta pelo próprio repositório. Os testes chamam <code>find_all()</code> com um banco Turso em memória.</p>
             <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
@@ -518,71 +499,66 @@ async fn rejects_invalid_fields_stored_in_database() {
 `}</Code>
               <p><strong>Turso · 4 testes novos.</strong> A consulta é exercitada com banco vazio, registros fora de ordem, falha na leitura e dados armazenados que violam as regras do domínio.</p>
             </Subchapter>
+            <p>Na raiz de <code>tasks-api</code>, rode os quatro testes de consulta do repositório.</p>
+            <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::queries
+`}</Code>
+            <p>O Cargo ainda compila a crate inteira. O filtro executa só os testes da consulta, e a rota <code>GET /tasks</code> será implementada na próxima etapa.</p>
           </Chapter>
-          <Chapter {...chapters.completeOsServicos}>
-            <p>Com os testes de persistência escritos, salve a versão completa de <code>TaskServices</code>, incluindo o teste de criação que já existia.</p>
-            <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
+            <p>Com a consulta testada no Turso e <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
+            <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
+pub mod list_tasks;
+pub mod routes;
+pub mod task_response;
+`}</Code>
+              <p>Declare <code>list_tasks</code> antes de escrever o novo handler.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-infra-http-list-tasks-rs" title={<code>src/features/task/infra/http/axum/list_tasks.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/list_tasks.rs" checkpoint>{`use std::sync::Arc;
 
-use crate::features::task::{
-    app::usecases::{create_task::CreateTask, list_tasks::ListTasks},
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+use axum::{Json, extract::State, http::StatusCode};
+
+use crate::features::task::infra::{
+    http::axum::task_response::TaskResponse, services::TaskServices,
 };
 
-pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-}
-impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
-        Self {
-            create: CreateTask::new(repository.clone()),
-            list: ListTasks::new(repository),
-        }
+pub async fn list_tasks(
+    State(services): State<Arc<TaskServices>>,
+) -> Result<Json<Vec<TaskResponse>>, (StatusCode, String)> {
+    let tasks = services.list.execute().await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "não foi possível listar as tarefas".to_string(),
+        )
+    })?;
+
+    let mut response = Vec::new();
+
+    for task in tasks {
+        response.push(TaskResponse::from(task));
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::infra::database::turso::connection::open_database;
-
-    #[tokio::test]
-    async fn creates_and_persists_task_through_services() {
-        let database = open_database(":memory:")
-            .await
-            .expect("o banco deveria abrir");
-
-        let services = TaskServices::new(database.clone());
-
-        let task = services
-            .create
-            .execute(
-                "  Estudar Rust  ".to_string(),
-                Some("Ler sobre ownership".to_string()),
-            )
-            .await
-            .expect("a tarefa deveria ser criada");
-
-        assert_eq!(task.name, "Estudar Rust");
-
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
-
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
-    }
+    Ok(Json(response))
 }
 `}</Code>
-              <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
+              <p>Depois de chamar <code>services.list.execute()</code>, o handler percorre o vetor e transforma cada tarefa em <code>TaskResponse</code>. O retorno <code>Json(response)</code> vira um array JSON, inclusive <code>[]</code> para uma lista vazia.</p>
             </Subchapter>
+            <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{
+    http::axum::{create_task::create_task, list_tasks::list_tasks},
+    services::TaskServices,
+};
+
+use axum::{Router, routing::post};
+use std::sync::Arc;
+pub fn router() -> Router<Arc<TaskServices>> {
+    Router::new().route("/tasks", post(create_task).get(list_tasks))
+}
+`}</Code>
+              <p><code>post(create_task).get(list_tasks)</code> reúne os dois métodos na mesma rota. O Axum escolhe o handler pelo método da requisição.</p>
+            </Subchapter>
+            <Glossary terms={["json"]} />
           </Chapter>
           <Chapter {...chapters.testeARotaHttp}>
             <p>Com os serviços montados, envie requisições ao router e confira o status e o array JSON, inclusive quando não houver tarefas.</p>

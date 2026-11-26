@@ -54,11 +54,11 @@ O site usa as partes de `@ui-sdk/solid` para diálogo, navegação, ações, rol
 
 ### Editar uma aula
 
-Edite seu arquivo TSX em [src/pages/axum/api_01/](src/pages/axum/api_01/). Use `LessonLayout` com três arrays: `breadcrumbs` para o caminho no topo, `navigation` para a lista de aulas e `outline` para o menu “Nesta aula”. Dentro dele, componha `Lesson` com `LessonTitle`, `LessonDescription`, `Chapter` e `Subchapter`. Declare o título e o ID de cada capítulo em `chapters` e use o mesmo item em `Chapter` e no array `outline`.
+Siga o [guia de autoria do site](AGENTS.md). Para editar uma aula da API 01, abra o arquivo correspondente em [src/pages/axum/api_01/](src/pages/axum/api_01/). Use `LessonLayout` com três arrays: `breadcrumbs` para o caminho no topo, `navigation` para a lista de aulas e `outline` para o menu “Nesta aula”. Dentro dele, componha `Lesson` com `LessonTitle`, `LessonDescription`, `Chapter` e `Subchapter`. Declare o título e o ID de cada capítulo em `chapters` e use o mesmo item em `Chapter` e no array `outline`. Abra o capítulo com uma transição antes do primeiro exemplo.
 
 Use `<Code language="rust">` para um exemplo. Passe também `path` quando o código pertence a um arquivo. Marque com `checkpoint` o bloco completo que deve entrar na verificação cumulativa da aula. Use um template literal sem interpolação para o código.
 
-O [glossário compartilhado](src/components/glossary/terms/) tem um arquivo TSX por termo. Use `<Glossary terms={["clone", "debug", "trait"]} />` ao final do tópico e escolha os termos que ajudam a entender aquela explicação. As definições e os exemplos devem servir a vários cursos.
+O [glossário compartilhado](src/components/glossary/terms/) tem um arquivo TSX por termo. Quando houver termos a explicar, coloque um único `<Glossary terms={["clone", "debug", "trait"]} />` como último filho direto de `Chapter`. As definições e os exemplos devem servir a vários cursos.
 
 A [API 01 em Rust](../practice/axum/tasks-api/README.md) é a referência executável. Com as dependências do site instaladas, rode `python3 scripts/check-api-01-lessons.py` dentro de `site/` para reconstruir e testar os checkpoints. Os [guias técnicos](../practice/axum/tasks-api/docs/README.md) acompanham o repositório.
 

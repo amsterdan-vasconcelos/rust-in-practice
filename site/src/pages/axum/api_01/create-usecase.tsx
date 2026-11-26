@@ -15,8 +15,10 @@ const objectives = [
 const chapters = {
   prepareOIdentificador: { id: "1-prepare-o-identificador", title: "1. Prepare o identificador" },
   crieOCasoDeUso: { id: "2-crie-o-caso-de-uso", title: "2. Crie o caso de uso" },
-  acrescenteERodeOsTestes: { id: "3-acrescente-e-rode-os-testes", title: "3. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "4. Confira sua árvore de arquivos" },
+  prepareOsTestes: { id: "3-acrescente-e-rode-os-testes", title: "3. Prepare os testes do caso de uso" },
+  monteORepositorioEmMemoria: { id: "4-monte-o-repositorio-em-memoria", title: "4. Monte o repositório em memória" },
+  testeACriacaoDeTarefas: { id: "5-teste-a-criacao-de-tarefas", title: "5. Teste a criação de tarefas" },
+  confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "6. Confira sua árvore de arquivos" },
 }
 
 export default function CreateUsecaseLesson() {
@@ -36,12 +38,14 @@ export default function CreateUsecaseLesson() {
           <p>Vamos escrever a operação que cria uma tarefa e pede para salvá-la. Primeiro vamos montar a operação. Depois, vamos testá-la com um repositório em memória.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.prepareOIdentificador}>
+            <p>Cada tarefa precisa de um identificador próprio. Vamos usar a biblioteca <code>uuid</code> para gerá-lo e criar a pasta do caso de uso.</p>
             <Code language="bash">{`cargo add uuid@1 --features v4
 mkdir -p src/features/task/app/usecases
 `}</Code>
             <p>A biblioteca <code>uuid</code> fornece <code>Uuid::new_v4()</code>, que vai gerar o identificador da tarefa. A pasta <code>usecases</code> será onde escrevemos essa operação.</p>
           </Chapter>
           <Chapter {...chapters.crieOCasoDeUso}>
+            <p>Com o gerador de identificadores disponível, declare os módulos e escreva a operação que valida e salva a tarefa.</p>
             <Subchapter id="src-features-task-app-mod-rs" title={<code>src/features/task/app/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
@@ -76,10 +80,11 @@ impl<R: TaskRepository> CreateTask<R> {
 `}</Code>
               <p>Em <code>CreateTask&lt;R&gt;</code>, <code>R</code> é o tipo de repositório escolhido quando chamamos <code>new</code>. A restrição <code>R: TaskRepository</code> garante que o tipo sabe salvar a tarefa.</p>
               <p>Em <code>execute</code>, geramos o identificador, chamamos <code>Task::new</code> e pedimos ao repositório que grave a tarefa. O primeiro <code>?</code> devolve um erro de validação. O <code>?</code> depois de <code>.await</code> devolve uma falha de gravação. Só chegamos a <code>Ok(task)</code> quando as duas etapas dão certo.</p>
-              <Glossary terms={["generics", "result", "question_mark", "async"]} />
             </Subchapter>
+            <Glossary terms={["generics", "result", "question_mark", "async"]} />
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsTestes}>
+          <Chapter {...chapters.prepareOsTestes}>
+            <p>O caso de uso já está pronto. Agora vamos preparar o Tokio e declarar o módulo de apoio aos testes.</p>
             <Code language="bash">{`cargo add tokio@1 --dev --features macros,rt
 `}</Code>
             <p>Vamos executar funções de teste assíncronas. <code>--dev</code> registra o Tokio entre as dependências dos testes. <code>macros</code> fornece <code>#[tokio::test]</code> e <code>rt</code> habilita o runtime que executa essas funções.</p>
@@ -104,8 +109,11 @@ tokio = { version = "1", features = ["macros", "rt"] }
 mod test_repository;
 `}</Code>
               <p><code>#[cfg(test)]</code> carrega o repositório em memória quando compilamos os testes.</p>
-              <Glossary terms={["cfg_test"]} />
             </Subchapter>
+            <Glossary terms={["cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters.monteORepositorioEmMemoria}>
+            <p>Vamos implementar <code>TaskRepository</code> em memória para observar o que o caso de uso grava e simular falhas.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;
@@ -130,8 +138,11 @@ impl TaskRepository for InMemoryTaskRepository {
 }
 `}</Code>
               <p>Este repositório guarda tarefas em um vetor. Já vimos <code>Clone</code> na entidade: aqui, <code>task.clone()</code> coloca uma cópia no vetor mesmo que <code>save</code> tenha recebido só uma referência. O <code>Mutex</code> permite alterar o vetor por meio de <code>&amp;self</code> enquanto o método mantém a trava. O campo <code>fail_on_save</code> ajuda a simular um erro de gravação.</p>
-              <Glossary terms={["clone", "as_ref", "mutex"]} />
             </Subchapter>
+            <Glossary terms={["clone", "as_ref", "mutex"]} />
+          </Chapter>
+          <Chapter {...chapters.testeACriacaoDeTarefas}>
+            <p>Com o repositório em memória pronto, substitua <code>create_task.rs</code> pela versão completa e rode os testes da criação.</p>
             <Subchapter id="src-features-task-app-usecases-create-task-rs" title={<code>src/features/task/app/usecases/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use uuid::Uuid;
 

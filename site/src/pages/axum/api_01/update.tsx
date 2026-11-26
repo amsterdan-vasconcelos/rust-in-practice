@@ -37,6 +37,7 @@ export default function UpdateLesson() {
           <p>Agora vamos mudar o nome e a descrição de uma tarefa que já existe. O cliente envia o ID na URL e os novos dados no corpo de <code>PUT /tasks/&#123;id&#125;</code>.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
+            <p>Comece pelo caso de uso que valida os novos dados e pede ao repositório que atualize a tarefa identificada.</p>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -93,10 +94,11 @@ impl<R: TaskRepository> UpdateTask<R> {
 }
 `}</Code>
               <p>O caso de uso passa o ID recebido a <code>Task::new</code> para validar os novos dados. Se o repositório atualizar a tarefa, devolve <code>Ok(Some(task))</code>. Se o ID estiver ausente, devolve <code>Ok(None)</code>. Um erro de validação ou persistência sai como <code>Err</code>.</p>
-              <Glossary terms={["result", "option"]} />
             </Subchapter>
+            <Glossary terms={["result", "option"]} />
           </Chapter>
           <Chapter {...chapters.implementeAOperacaoNoBanco}>
+            <p>Com a operação definida, implemente a atualização no Turso e trate o caso em que nenhuma linha corresponde ao identificador.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
@@ -173,6 +175,7 @@ impl TaskRepository for TursoTaskRepository {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.conecteOServicoEExponhaARota}>
+            <p>Conecte a atualização ao serviço e use o identificador da URL em <code>{"PUT /tasks/{id}"}</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -258,7 +261,6 @@ pub async fn update_task(
 `}</Code>
               <p><code>Path&lt;String&gt;</code> retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar <code>null</code>, o novo valor será <code>None</code> e a descrição anterior será removida.</p>
               <p>Depois de validar a entrada e executar a atualização, <code>ok_or</code> transforma <code>None</code> em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.</p>
-              <Glossary terms={["option"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::features::task::infra::{
@@ -279,8 +281,10 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>put(update_task)</code> registra o método PUT no caminho de uma tarefa específica, <code>/tasks/&#123;id&#125;</code>.</p>
             </Subchapter>
+            <Glossary terms={["option"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Vamos conferir se a atualização persiste os dados, preserva as outras tarefas e responde corretamente quando o identificador não existe.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},

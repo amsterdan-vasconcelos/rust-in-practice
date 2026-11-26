@@ -36,8 +36,8 @@ export default function HttpCreateLesson() {
         <LessonBody>
           <p>Chegamos à primeira rota. Com <code>POST /tasks</code>, o cliente envia o nome e a descrição em JSON e recebe a tarefa criada.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
-          <Glossary terms={["json_format"]} />
           <Chapter {...chapters.prepareAsDependenciasDoServidor}>
+            <p>Vamos instalar as bibliotecas para receber requisições, converter JSON e executar o servidor assíncrono.</p>
             <Code language="bash">{`cargo add axum@0.8.9
 cargo add serde@1 --features derive
 cargo rm tokio --dev
@@ -47,6 +47,7 @@ mkdir -p src/features/task/infra/http src/app
             <p>Axum vai receber as requisições e Serde vai converter os dados JSON. O Tokio passa a ser uma dependência da aplicação porque agora o programa precisa de um runtime para escutar conexões.</p>
           </Chapter>
           <Chapter {...chapters.declareOsModulosHttp}>
+            <p>Com as dependências instaladas, ligue à aplicação os módulos que vão conter o router e os arquivos da rota.</p>
             <Code language="rust" path="src/main.rs">{`mod app;
 mod features;
 mod infra;
@@ -75,6 +76,7 @@ pub mod task_response;
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerEMonteOServidor}>
+            <p>Vamos definir o JSON de saída, implementar o handler e ligar a rota aos serviços da aplicação.</p>
             <Subchapter id="src-features-task-infra-http-task-response-rs" title={<code>src/features/task/infra/http/task_response.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/task_response.rs" checkpoint>{`use serde::Serialize;
 
@@ -98,7 +100,6 @@ impl From<Task> for TaskResponse {
 }
 `}</Code>
               <p><code>#[derive(Serialize)]</code> permite produzir JSON a partir da resposta. <code>From&lt;Task&gt; for TaskResponse</code> define como os campos vão da entidade para a resposta. Por isso, no handler, podemos escrever <code>task.into()</code> quando o tipo esperado é <code>TaskResponse</code>.</p>
-              <Glossary terms={["from_into"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-http-create-task-rs" title={<code>src/features/task/infra/http/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/create_task.rs" checkpoint>{`use std::sync::Arc;
@@ -146,7 +147,6 @@ pub async fn create_task(
 `}</Code>
               <p><code>CreateTaskRequest</code> representa a entrada. <code>#[derive(Deserialize)]</code> permite preencher seus campos a partir do JSON enviado pelo cliente. O Axum chama o handler com os serviços em <code>State</code> e a entrada em <code>Json</code>. O argumento <code>Json</code> fica por último porque lê o corpo da requisição.</p>
               <p>O <code>Arc&lt;TaskServices&gt;</code> dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.</p>
-              <Glossary terms={["state", "json", "arc"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::features::task::infra::{http::create_task::create_task, services::TaskServices};
@@ -171,7 +171,6 @@ pub fn router(services: Arc<TaskServices>) -> Router {
 }
 `}</Code>
               <p><code>merge</code> reúne as rotas da feature. <code>with_state(services)</code> fornece o estado que o handler recebe como <code>State</code>.</p>
-              <Glossary terms={["state"]} />
             </Subchapter>
             <Subchapter id="src-main-rs" title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod app;
@@ -211,10 +210,11 @@ async fn main() -> Result<(), String> {
 `}</Code>
               <p>O <code>main</code> abre <code>tasks.db</code>, cria os serviços e chama o router. Depois, <code>TcpListener::bind</code> abre o endereço local <code>127.0.0.1:3000</code> e <code>axum::serve</code> executa o servidor.</p>
               <p>A checagem de argumentos vem antes de abrir o banco. Se abrir a porta ou executar o servidor falhar, <code>map_err</code> inclui a mensagem do erro original na <code>String</code> retornada.</p>
-              <Glossary terms={["map_err", "question_mark"]} />
             </Subchapter>
+            <Glossary terms={["from_into", "state", "json", "arc", "map_err", "question_mark", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Com a rota montada, vamos enviar requisições ao router e conferir os status e os corpos das respostas.</p>
             <Code language="bash">{`cargo add tower@0.5 --dev --features util
 cargo add serde_json@1 --dev
 mkdir -p src/app/tests
@@ -246,7 +246,6 @@ tower = { version = "0.5", features = ["util"] }
 mod tests;
 `}</Code>
               <p>O <code>#[cfg(test)]</code> carrega os testes do router só quando eles forem compilados.</p>
-              <Glossary terms={["cfg_test"]} />
             </Subchapter>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
@@ -503,6 +502,7 @@ async fn native_json_ignores_unknown_fields() {
 `}</Code>
               <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. Para experimentar a rota em um servidor local, você pode iniciar a API com <code>cargo run</code>. Essa execução cria <code>tasks.db</code> na pasta do projeto.</p>
             </Subchapter>
+            <Glossary terms={["cfg_test"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

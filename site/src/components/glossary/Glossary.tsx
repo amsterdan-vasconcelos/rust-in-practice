@@ -99,7 +99,7 @@ export function Glossary(props: { terms: readonly GlossaryTerm[] }) {
   if (!controller) throw new Error("Glossary precisa de um GlossaryProvider.")
 
   return (
-    <div role="group" aria-label="Glossário do tópico">
+    <div role="group" aria-label="Glossário do capítulo">
       <Separator decorative class="h-px bg-line" />
       <div class="flex flex-wrap items-center gap-x-[.4rem] gap-y-[.2rem] pt-[.35rem] text-sm text-muted">
         <span class="font-[650]">Glossário</span>

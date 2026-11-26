@@ -10,6 +10,6 @@ A trilha começa em um projeto novo e instala dependências conforme elas entram
 - Acrescente código por etapas e explique cada trecho logo depois de mostrá-lo.
 - Inclua os testes quando a aula chegar ao comportamento que eles verificam.
 - Termine com os comandos adequados à etapa e a árvore de arquivos, quando útil para conferir o projeto.
-- Use o glossário ao fim de um tópico para os conceitos que ajudam a acompanhá-lo.
+- Abra cada `Chapter` com um título e uma transição. Quando houver termos a explicar, coloque o `Glossary` no fim do capítulo. [Regras de autoria do site](../../../../site/AGENTS.md#capítulos-e-transições)
 
 Os totais esperados por aula ficam em [course.ts](../../../../site/src/pages/axum/api_01/course.ts). O [inventário de testes](testing.md) descreve os 57 testes da API 01 concluída. Ao mudar os blocos de uma aula, confira os checkpoints da trilha e o exemplo apresentado no site.

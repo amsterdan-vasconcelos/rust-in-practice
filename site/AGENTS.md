@@ -1,11 +1,11 @@
-# Regras para os cursos do Rust em Prática
+# Regras de construção e autoria do site
 
-Este guia vale para quem cria ou revisa cursos em `site/`. Use a aula de domínio da API 01 como modelo de composição e de sequência didática. Consulte o README para instalar e executar o site. [Aula de domínio da API 01](src/pages/axum/api_01/domain.tsx) · [README do site](README.md)
+Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar qualquer curso em `site/`. Use a aula de domínio da API 01 como referência de composição. Consulte o README para instalar e executar o site. [Aula de domínio da API 01](src/pages/axum/api_01/domain.tsx) · [README do site](README.md)
 
 ## Páginas e navegação
 
 - Escreva as aulas diretamente em TSX, com uma página por aula e uma pasta por curso em `src/pages/`. Use `index.tsx` para a página inicial do curso. Quando houver trilhas, agrupe as páginas em subpastas, como `src/pages/axum/api_01/`.
-- Mantenha URLs próprias e estáveis, com slugs em minúsculas separados por hífens, como `/api-01/domain`. Registre as rotas no Solid Router com carregamento por `lazy`. Use a lista de aulas do `course.ts` para compartilhar ordem, grupos, URLs e paginação. Preserve as URLs já publicadas.
+- Mantenha URLs próprias e estáveis, com slugs em minúsculas separados por hífens, como `/api-01/domain`. Registre as rotas no Solid Router com carregamento por `lazy`. Mantenha um `course.ts` por curso para compartilhar a ordem das aulas, os grupos, as URLs e a paginação. Preserve as URLs já publicadas.
 - Mantenha o SSR. Uma visita direta deve entregar o texto da aula com título e descrição específicos, definidos com `usePageMetadata`. Use links reais na navegação. O roteador assume as transições entre páginas depois da hidratação.
 - Use `SiteLayout` para o cabeçalho e o rodapé. No cabeçalho, a marca leva à home e o GitHub abre em outra aba. Mostre a localização logo abaixo, por exemplo **Início › Axum › API 01**.
 - Use `CatalogCards` nas páginas de catálogo. Mostre título, objetivo e ação clara para abrir um curso ou uma trilha. Apresente conteúdo previsto como “Em breve”, com link a partir do momento em que a rota estiver disponível.
@@ -13,11 +13,30 @@ Este guia vale para quem cria ou revisa cursos em `site/`. Use a aula de domíni
 ## Layout e componentes da aula
 
 - Use `LessonLayout` com `breadcrumbs`, `navigation`, `outline` e `children`. Em telas largas, a lista de aulas fica à esquerda, o conteúdo no centro e “Nesta aula” à direita. Em telas menores, mantenha a lista e o índice acessíveis acima do conteúdo conforme o layout compartilhado.
-- Componha a aula com `Lesson`, `LessonTitle`, `LessonDescription` e `LessonBody`. Use `Chapter` e `Subchapter` para a hierarquia. Defina os capítulos uma vez e reutilize a mesma lista de títulos e IDs no conteúdo e no índice. Use `LessonPagination` ao final, quando houver sequência de aulas.
+- Componha a aula com `Lesson`, `LessonTitle`, `LessonDescription` e `LessonBody`. Use `LessonPagination` ao final, quando houver sequência de aulas.
 - Mantenha em `src/components/` as peças usadas em mais de uma página. Os componentes compostos recebem dados e `children`, e a página decide a ordem do conteúdo. Reutilize os componentes do UI SDK da Vercel (`@ui-sdk/solid`) quando houver uma peça apropriada. Escreva componentes próprios para o que o SDK ainda não oferece e para compor as peças em torno do conteúdo da aula.
 - Preserve a semântica e o teclado. Use um `h1` para o título principal, mantenha o destino `#conteudo` do link “Ir para o conteúdo” e marque a página atual na navegação. O índice usa links `#id` com rolagem suave quando a pessoa permite movimento. Preserve o foco visível e o acesso às aulas com JavaScript desativado. [Layout da aula](src/components/lesson/LessonLayout.tsx) · [Componentes de conteúdo](src/components/lesson/Lesson.tsx)
 
-A composição de uma aula segue esta ordem.
+## Capítulos e transições
+
+- Dentro de `LessonBody`, marque cada nova etapa com `Chapter`. Todo capítulo tem `id` único na página e `title` obrigatório, exibido como `h2`. Use um título que anuncie a ação, como “Prepare os testes do caso de uso”.
+- Comece com uma transição curta que explique o que será feito e por que a etapa entra agora. Escreva a transição antes de comandos, código ou nomes de arquivos.
+- Use `Subchapter` para organizar arquivos e detalhes da mesma etapa. Quando o objetivo mudar, como ao passar da implementação para os testes, abra outro `Chapter`.
+- Declare os títulos e IDs em `chapters`, na ordem de leitura. Use os mesmos dados em `Chapter` e no índice “Nesta aula”. Preserve os IDs existentes para manter os links diretos.
+- Quando houver glossário, reúna os termos em um único `Glossary` como último filho direto de `Chapter`, depois dos subtítulos, do código e das explicações.
+
+Exemplo de definição de um capítulo.
+
+```ts
+const chapters = {
+  prepareOsTestes: {
+    id: "prepare-os-testes",
+    title: "Prepare os testes do caso de uso",
+  },
+}
+```
+
+Use essa definição no corpo e no índice.
 
 ```tsx
 <LessonLayout
@@ -29,8 +48,10 @@ A composição de uma aula segue esta ordem.
     <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
     <LessonDescription items={objectives} />
     <LessonBody>
-      <Chapter {...chapters.primeiroPasso}>
-        {/* Comandos, código e explicação deste passo. */}
+      <Chapter {...chapters.prepareOsTestes}>
+        <p>Com o caso de uso pronto, declare o módulo de apoio que será compilado junto com os testes.</p>
+        {/* Mostre e explique a declaração do módulo. */}
+        <Glossary terms={["cfg_test"]} />
       </Chapter>
     </LessonBody>
   </Lesson>
@@ -55,7 +76,7 @@ A composição de uma aula segue esta ordem.
 
 ## Glossário compartilhado
 
-- Coloque `<Glossary terms={["clone", "debug", "trait"]} />` no fim do tópico ou subtópico. Selecione apenas os termos que ajudam a entender aquela explicação. Uma ocorrência incidental como `None` em uma impressão de depuração pode ficar só como código inline.
+- Selecione para o `Glossary` apenas os termos que ajudam a entender o capítulo. Uma ocorrência incidental como `None` em uma impressão de depuração pode ficar só como código inline.
 - Reutilize entradas existentes. Para um termo novo, crie um arquivo TSX em `src/components/glossary/terms/`, use um identificador `snake_case` e registre-o em `src/components/glossary/terms.ts`. Exporte a entrada com `satisfies GlossaryEntry`.
 - Escreva `label` e `description` de forma que sirvam a qualquer curso. Comece pela ideia principal e use dados e tipos simples. Reserve o contexto específico da aula para a própria página. Use `example` para código demonstrável e `steps` para explicar a sequência quando isso ajudar.
 - Quando uma trait explicar o comportamento, mostre um `impl` manual ou o trecho pertinente da biblioteca. Leve da explicação básica ao detalhe técnico. Em `?`, por exemplo, mostre a mesma operação com `match` e com `?` antes de entrar em `Try`. Preencha `implementation` com `TraitImplementation` para o trecho vinculado à fonte e indique quando a versão exibida é um recorte ou adaptação didática.
@@ -65,5 +86,8 @@ A composição de uma aula segue esta ordem.
 ## Conferência antes de publicar
 
 - Rode `pnpm check` e `pnpm build` dentro de `site/`. Abra a URL direta da aula e percorra a navegação do curso. Confira o índice, a paginação, os blocos longos e o glossário com teclado, em desktop e celular.
+- Percorra os capítulos na ordem do índice. Confira se cada título e transição aparecem antes dos exemplos e se o glossário, quando presente, encerra o capítulo.
 - Confira se os comandos e blocos podem ser copiados na ordem apresentada. Em cursos de construção de projetos, use o código executável de referência para verificar os exemplos. Mantenha a referência executável fora de `site/`. As aulas devem trazer arquivos e comandos suficientes para o aluno montar o próprio projeto, e o site deve rodar a partir de `site/`.
-- Na API 01, marque com `checkpoint` apenas a última versão completa de cada arquivo alterado na aula. Use `path` literal relativo à raiz da API e um template literal sem interpolação. Ao mudar os checkpoints, confira `expectedTests` em `course.ts` e rode `python3 scripts/check-api-01-lessons.py` dentro de `site/`. Mantenha o baseline alinhado ao projeto de referência quando o código da API mudar. [Verificador de checkpoints](scripts/check-api-01-lessons.py)
+### Verificação de checkpoints da API 01
+
+Marque com `checkpoint` apenas a última versão completa de cada arquivo alterado na aula. Use `path` literal relativo à raiz da API e um template literal sem interpolação. Ao mudar os checkpoints, confira `expectedTests` em `course.ts` e rode `python3 scripts/check-api-01-lessons.py` dentro de `site/`. Mantenha o baseline alinhado ao projeto de referência quando o código da API mudar. [Verificador de checkpoints](scripts/check-api-01-lessons.py)

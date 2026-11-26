@@ -35,6 +35,7 @@ export default function ServicesLesson() {
           <p>O caso de uso e o repositório já existem. Vamos juntar os dois em um serviço que a camada HTTP poderá receber na próxima aula.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.monteOServicoDeTarefas}>
+            <p>Vamos ligar o caso de uso ao repositório Turso em <code>TaskServices</code>, que recebe o banco já aberto.</p>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod services;
 pub mod turso;
@@ -61,10 +62,11 @@ impl TaskServices {
 `}</Code>
               <p><code>TaskServices::new</code> recebe o banco aberto, cria o repositório do Turso e o entrega a <code>CreateTask::new</code>. Por isso o campo tem o tipo <code>CreateTask&lt;TursoTaskRepository&gt;</code>.</p>
               <p>O construtor monta valores. A gravação assíncrona continua em <code>execute</code>, quando chamarmos o caso de uso.</p>
-              <Glossary terms={["generics", "async"]} />
             </Subchapter>
+            <Glossary terms={["generics", "async"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Agora vamos conferir se o serviço montado consegue criar e salvar uma tarefa.</p>
             <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 

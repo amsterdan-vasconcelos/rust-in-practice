@@ -36,6 +36,7 @@ export default function RepositoryContractLesson() {
           <p>A tarefa já sabe quais dados são válidos. Agora a aplicação precisa de uma forma de pedir que a tarefa seja salva. Vamos escrever esse contrato usando só Rust.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado.</p>
           <Chapter {...chapters.declareOsModulosDaAplicacao}>
+            <p>Vamos criar o caminho dos módulos que vai ligar a feature de tarefas à interface do repositório.</p>
             <Code language="bash">{`mkdir -p src/features/task/app/interfaces
 `}</Code>
             <p>Essa pasta guarda as interfaces da aplicação. Declare os módulos até chegar ao arquivo que vai conter o contrato.</p>
@@ -57,6 +58,7 @@ pub mod domain;
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.declareOContrato}>
+            <p>A aplicação precisa pedir que uma tarefa seja salva. A trait descreve essa operação para qualquer implementação de repositório.</p>
             <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::features::task::domain::task::Task;
 
@@ -71,10 +73,11 @@ pub trait TaskRepository {
                 <li><code>Ok(())</code> confirma a gravação. <code>Err(String)</code> traz a mensagem de falha.</li>
                 <li><code>async fn</code> permite que uma implementação espere uma operação, por exemplo, uma gravação no banco. Nesta aula, estamos só declarando a assinatura.</li>
               </ul>
-              <Glossary terms={["trait", "as_ref", "result", "async"]} />
             </Subchapter>
+            <Glossary terms={["trait", "as_ref", "result", "async"]} />
           </Chapter>
           <Chapter {...chapters.confiraOProjeto}>
+            <p>Rode a suíte para verificar se a declaração da trait compila junto com os testes que já existiam.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>A trait só acrescentou uma assinatura. Os <strong>9 testes do domínio</strong> continuam sendo toda a suíte deste ponto.</p>

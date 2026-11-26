@@ -37,6 +37,7 @@ export default function TursoLesson() {
           <p>O caso de uso já pede para gravar tarefas. Primeiro vamos preparar a abertura do banco Turso. Depois vamos escrever o repositório que recebe esse banco e salva as tarefas.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.instaleOSuporteAoBanco}>
+            <p>Vamos adicionar ao projeto a dependência que permite abrir e usar o Turso local.</p>
             <Code language="bash">{`cargo add toasty --git https://github.com/tokio-rs/toasty.git --rev 674e77a4547a353aee67f8635dd2f3f496d267c5 --no-default-features --features turso
 `}</Code>
             <p>O Toasty é a biblioteca pela qual vamos acessar o Turso. <code>--rev</code> fixa a revisão usada pelo curso. A opção <code>--features turso</code> habilita o driver que roda o banco no próprio programa.</p>
@@ -175,7 +176,6 @@ pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> 
 }
 `}</Code>
               <p><code>TaskRow::create()</code> monta o INSERT. Quando existe descrição, o código fornece esse texto. Quando ela está ausente, o banco guarda <code>NULL</code>. Clonar o <code>Db</code> dá outro acesso ao mesmo banco.</p>
-              <Glossary terms={["clone"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
@@ -200,10 +200,11 @@ impl TaskRepository for TursoTaskRepository {
 }
 `}</Code>
               <p>O adaptador guarda o <code>Db</code> e implementa a trait da aplicação. Quando recebe <code>save</code>, delega a gravação para a função que acabamos de escrever.</p>
-              <Glossary terms={["trait"]} />
             </Subchapter>
+            <Glossary terms={["clone", "trait"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Com o repositório implementado, vamos testar a gravação em um banco em memória.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/turso/tests
 `}</Code>
             <p>Os testes de persistência vão ficar junto do adaptador, em arquivos por operação.</p>

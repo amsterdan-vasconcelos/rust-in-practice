@@ -37,6 +37,7 @@ export default function ListLesson() {
           <p>Agora o cliente pode consultar as tarefas salvas com <code>GET /tasks</code>. A resposta vai ser uma lista em JSON.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
+            <p>Comece pelo contrato do repositório e pelo caso de uso que pede a lista de tarefas.</p>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -75,6 +76,7 @@ impl<R: TaskRepository> ListTasks<R> {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.implementeAOperacaoNoBanco}>
+            <p>Com o contrato definido, vamos consultar as tarefas no Turso e converter as linhas em entidades do domínio.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
@@ -127,7 +129,6 @@ pub(super) async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
 `}</Code>
               <p>A consulta ordena primeiro por nome e depois por ID. O ID resolve os empates entre tarefas com o mesmo nome.</p>
               <p>O <code>map</code> aplica <code>TaskRow::into_task</code> a cada linha. Como essa função devolve um <code>Result</code>, <code>collect</code> reúne as tarefas quando todas deram certo ou devolve o erro da primeira linha inválida.</p>
-              <Glossary terms={["map", "result"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
@@ -158,10 +159,11 @@ impl TaskRepository for TursoTaskRepository {
 }
 `}</Code>
               <p><code>find_all</code> chama a função de consulta. O <code>derive(Clone)</code> permite copiar o repositório, pois seu único campo é um <code>Db</code> clonável. Os clones acessam o mesmo banco.</p>
-              <Glossary terms={["clone"]} />
             </Subchapter>
+            <Glossary terms={["map", "result", "clone"]} />
           </Chapter>
           <Chapter {...chapters.conecteOServicoEExponhaARota}>
+            <p>Ligue a consulta ao serviço e exponha o resultado em <code>GET /tasks</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -219,7 +221,6 @@ pub async fn list_tasks(
 }
 `}</Code>
               <p>Depois de chamar <code>services.list.execute()</code>, o handler percorre o vetor e transforma cada tarefa em <code>TaskResponse</code>. O retorno <code>Json(response)</code> vira um array JSON, inclusive <code>[]</code> para uma lista vazia.</p>
-              <Glossary terms={["json"]} />
             </Subchapter>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::features::task::infra::{
@@ -235,8 +236,10 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>post(create_task).get(list_tasks)</code> reúne os dois métodos na mesma rota. O Axum escolhe o handler pelo método da requisição.</p>
             </Subchapter>
+            <Glossary terms={["json"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Vamos testar a listagem no caso de uso, no Turso e na rota HTTP, incluindo o retorno de uma lista vazia.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;

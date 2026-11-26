@@ -58,14 +58,14 @@ repository.fail_on_save = true;
 };
 `}</Code>
             <p>Na segunda versão, inicializamos o campo que queremos mudar no próprio literal. <code>..Default::default()</code> preenche os demais campos com seus valores padrão. Essa é a forma usada nos testes da trilha.</p>
-            <Glossary terms={["default"]} />
             <p><strong>Conversão de uma descrição opcional</strong></p>
             <Code language="rust">{`let description = description.map(|text| text.to_string());
 `}</Code>
             <p><code>map</code> chama a função quando existe texto, transforma o <code>&amp;str</code> em <code>String</code> e mantém o valor dentro de <code>Some</code>. Se o valor inicial for <code>None</code>, o resultado também é <code>None</code>.</p>
-            <Glossary terms={["option", "map", "to_string"]} />
+            <Glossary terms={["default", "option", "map", "to_string"]} />
           </Chapter>
           <Chapter {...chapters.confiraOProjeto}>
+            <p>Com a revisão dos arquivos concluída, rode as ferramentas de qualidade na raiz da API.</p>
             <Code language="bash">{`cargo fmt --check
 cargo clippy --all-targets
 cargo test

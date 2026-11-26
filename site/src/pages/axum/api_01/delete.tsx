@@ -37,6 +37,7 @@ export default function DeleteLesson() {
           <p>A última operação do CRUD é apagar uma tarefa pelo ID. O cliente vai usar <code>DELETE /tasks/&#123;id&#125;</code>.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
+            <p>Comece pelo contrato que permite remover uma tarefa pelo identificador e informar se ela existia.</p>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
 pub mod delete_task;
@@ -88,10 +89,11 @@ impl<R: TaskRepository> DeleteTask<R> {
 }
 `}</Code>
               <p><code>DeleteTask::execute</code> recebe o ID e passa uma referência ao repositório. Ele devolve o resultado da operação para que o handler decida qual resposta HTTP enviar.</p>
-              <Glossary terms={["as_ref", "result"]} />
             </Subchapter>
+            <Glossary terms={["as_ref", "result"]} />
           </Chapter>
           <Chapter {...chapters.implementeAOperacaoNoBanco}>
+            <p>Com o contrato definido, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/turso/mod.rs" checkpoint>{`mod delete_task;
 mod find_tasks;
@@ -172,6 +174,7 @@ impl TaskRepository for TursoTaskRepository {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.conecteOServicoEExponhaARota}>
+            <p>Ligue a exclusão ao serviço e exponha <code>{"DELETE /tasks/{id}"}</code>, com resposta vazia em caso de sucesso.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
 pub mod delete_task;
@@ -272,6 +275,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
+            <p>Vamos verificar que só a tarefa escolhida é excluída e que uma nova tentativa devolve o erro esperado.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use std::sync::Mutex;
 

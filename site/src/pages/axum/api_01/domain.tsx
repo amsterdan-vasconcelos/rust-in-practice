@@ -82,20 +82,20 @@ pub struct Task {
               <li><code>description</code> usa <code>Option&lt;String&gt;</code>, que representa um texto opcional. <code>Some(texto)</code> guarda uma descrição, inclusive uma string vazia. <code>None</code> indica que a descrição está ausente.</li>
             </ul>
             <p>Esses dados e as regras que vamos escrever ficam no domínio da API.</p>
-            <Glossary terms={["option"]} />
             <Subchapter id="o-que-derive-faz" title={<>O que <code>derive</code> faz</>}>
               <p>Uma trait descreve uma capacidade que um tipo pode oferecer. <code>#[derive(Debug, Clone)]</code> pede ao compilador para gerar automaticamente a implementação dessas duas traits para <code>Task</code>.</p>
               <ul>
                 <li><strong><code>Debug</code></strong> permite inspecionar os campos da tarefa. Se <code>task</code> for uma tarefa, <code>println!("&#123;task:?&#125;");</code> pode imprimir <code>Task &#123; id: "task-1", name: "Estudar Rust", description: None &#125;</code>.</li>
                 <li><strong><code>Clone</code></strong> permite obter uma cópia explícita. <code>let copia = task.clone();</code> cria outra <code>Task</code> com os mesmos dados. A variável <code>task</code> continua disponível depois da cópia.</li>
               </ul>
-              <Glossary terms={["clone", "debug", "trait"]} />
             </Subchapter>
             <Subchapter id="por-que-a-struct-e-os-campos-tem-pub" title={<>Por que a struct e os campos têm <code>pub</code></>}>
               <p>Em <code>pub struct Task</code>, o <code>pub</code> permite que outros módulos usem o tipo <code>Task</code> pelo caminho do módulo. Cada campo tem sua própria visibilidade. O <code>pub</code> de <code>name</code>, por exemplo, permite ler <code>task.name</code> diretamente. Isso ajuda quando outra parte da API precisa salvar a tarefa ou mostrar seus dados. Os campos públicos também podem ser alterados se a tarefa estiver em uma variável mutável. Vamos usar o construtor para aplicar as regras ao criar uma tarefa.</p>
             </Subchapter>
+            <Glossary terms={["option", "clone", "debug", "trait"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteAValidacaoDoNome}>
+            <p>A estrutura já guarda o nome. Agora vamos retirar os espaços das pontas e rejeitar nomes vazios ou longos demais.</p>
             <Code language="rust" path="src/features/task/domain/task.rs">{`const MAX_NAME_LENGTH: usize = 200;
 
 #[derive(Debug, Clone)]
@@ -131,6 +131,7 @@ pub fn validate_name(value: String) -> Result<String, String> {
             <Glossary terms={["result", "strings", "to_owned", "to_string"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteAValidacaoDaDescricao}>
+            <p>A descrição é opcional. Quando houver texto, a validação precisa apenas respeitar o limite de tamanho.</p>
             <Code language="rust" path="src/features/task/domain/task.rs">{`const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 5_000;
 
@@ -170,6 +171,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
             <p>A função nova, <code>validate_description</code>, recebe o texto de uma descrição que está presente. Ela só verifica o limite de 5.000 caracteres. Se estiver dentro do limite, devolve o mesmo texto, com os espaços e as quebras de linha preservados. Uma string vazia também é válida. A função é pública para que o HTTP possa conferir a descrição antes de criar a tarefa.</p>
           </Chapter>
           <Chapter {...chapters.useAsValidacoesAoCriarATarefa}>
+            <p>As duas validações já estão definidas. Use-as em <code>Task::new</code> para verificar os dados na criação.</p>
             <Code language="rust" path="src/features/task/domain/task.rs">{`const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 5_000;
 
@@ -228,6 +230,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
             <Glossary terms={["result", "option", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsPrimeirosTestes}>
+            <p>Com a criação da tarefa pronta, vamos testar as entradas aceitas e os erros de validação.</p>
             <Subchapter id="src-features-task-domain-task-rs" title={<code>src/features/task/domain/task.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 5_000;
@@ -384,8 +387,8 @@ mod tests {
               <Code language="bash">{`cargo test
 `}</Code>
               <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
-              <Glossary terms={["cfg_test", "macro_bang"]} />
             </Subchapter>
+            <Glossary terms={["cfg_test", "macro_bang"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

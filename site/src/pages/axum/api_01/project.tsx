@@ -121,7 +121,7 @@ cd practice/axum/tasks-api
                                 inicializado na pasta principal do curso.
                             </li>
                         </ul>
-                        <Glossary terms={["cargo"]} />
+                      <Glossary terms={["cargo"]} />
                     </Chapter>
                     <Chapter {...chapters.vejaOsArquivosCriados}>
                         <p>
@@ -145,7 +145,6 @@ cd practice/axum/tasks-api
     println!("Hello, world!");
 }
 `}</Code>
-                            <Glossary terms={["macro_bang"]} />
                         </Subchapter>
                         <Subchapter
                             id="cargo-toml"
@@ -170,8 +169,8 @@ edition = "2024"
 
 [dependencies]
 `}</Code>
-                            <Glossary terms={["cargo"]} />
                         </Subchapter>
+                      <Glossary terms={["macro_bang", "cargo"]} />
                     </Chapter>
                     <Chapter {...chapters.rodeOPrograma}>
                         <p>

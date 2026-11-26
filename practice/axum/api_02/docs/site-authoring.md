@@ -20,7 +20,7 @@ O parser aceita rust, sql e toml nesses blocos. Não inclua Cargo.lock como um b
 
 ## Sequência editorial
 
-1. Apresente a API 01 como curso prévio e a API 02 como outra construção do zero.
+1. Apresente a criação da API 02 desde a primeira etapa com Cargo.
 2. Mostre o objetivo observável e os pré-requisitos da aula.
 3. Instale apenas dependências que serão usadas naquele checkpoint.
 4. Mostre domínio, depois aplicação com fake, depois adaptador concreto.
@@ -41,7 +41,7 @@ As aulas de aplicação apresentam o contrato final das operações da feature e
 - Lista inexistente versus lista existente sem tarefas no LEFT JOIN.
 - AppState/Arc dos serviços versus Database clonado.
 
-Os diagramas Mermaid dos guias podem servir de base. As visualizações devem usar os nomes da aula atual e distinguir os padrões do pool do Toasty dos limites explícitos configurados na API 03.
+Os diagramas Mermaid dos guias podem servir de base. As visualizações devem usar os nomes da aula atual e indicar que o projeto usa os padrões do pool do Toasty.
 
 ## Contratos e exemplos
 

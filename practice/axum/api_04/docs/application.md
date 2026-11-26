@@ -4,9 +4,10 @@
 
 ## Finalidade
 
-A `api_04` ensina autenticação e autorização no projeto `rust-in-practice`. O backend permite organizar tarefas em listas como
-“Escola” e “Compras”. Cada usuário autenticado opera sobre suas próprias listas
-e as tarefas dessas listas.
+A API 04 usa um serviço de listas e tarefas para estudar o desempenho do
+Turso. O [benchmark do banco](database-performance.md) mede os custos das
+conexões e das consultas de paginação. Cada usuário autenticado opera sobre
+suas próprias listas e tarefas.
 
 As features `list` e `task` têm domínio, aplicação e adaptadores HTTP/Turso.
 A feature `user` usa `SignUp` para receber

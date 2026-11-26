@@ -44,36 +44,36 @@ Todos os caminhos são relativos à pasta `api_01`.
 
 | Arquivo ou pasta | Responsabilidade |
 | --- | --- |
-| [Cargo.toml](../../practice/axum/api_01/Cargo.toml) | Dependências e features usadas nesta etapa |
-| [Cargo.lock](../../practice/axum/api_01/Cargo.lock) | Versões resolvidas para reproduzir o executável |
-| [main.rs](../../practice/axum/api_01/src/main.rs) | Abre `tasks.db`, monta serviços, router e listener em `127.0.0.1:3000` |
-| [app/mod.rs](../../practice/axum/api_01/src/app/mod.rs) | Declara os módulos router e tests |
-| [app/router.rs](../../practice/axum/api_01/src/app/router.rs) | Une o router da feature e fornece `Arc<TaskServices>` |
-| [app/tests/mod.rs](../../practice/axum/api_01/src/app/tests/mod.rs) | Declara testes HTTP por operação e support |
-| [app/tests/support.rs](../../practice/axum/api_01/src/app/tests/support.rs) | Abre banco em memória, monta app, envia requisições das quatro operações e lê respostas |
-| [features/task/domain/task.rs](../../practice/axum/api_01/src/features/task/domain/task.rs) | Task, construtor, validação de nome/descrição e nove testes |
-| [task_repository.rs](../../practice/axum/api_01/src/features/task/app/interfaces/task_repository.rs) | Contrato independente de persistência concreta |
-| [create_task.rs](../../practice/axum/api_01/src/features/task/app/usecases/create_task.rs) | Gera ID, constrói a tarefa e salva |
-| [list_tasks.rs](../../practice/axum/api_01/src/features/task/app/usecases/list_tasks.rs) | Solicita a coleção ordenada ao repositório |
-| [update_task.rs](../../practice/axum/api_01/src/features/task/app/usecases/update_task.rs) | Valida a substituição e diferencia ausência de falha |
-| [delete_task.rs](../../practice/axum/api_01/src/features/task/app/usecases/delete_task.rs) | Solicita exclusão e devolve se houve tarefa afetada |
-| [test_repository.rs](../../practice/axum/api_01/src/features/task/app/usecases/test_repository.rs) | Fake de teste com vetor, Mutex e indicadores de falha |
-| [services.rs](../../practice/axum/api_01/src/features/task/infra/services.rs) | Monta os quatro casos de uso com repositórios concretos |
-| [http/routes.rs](../../practice/axum/api_01/src/features/task/infra/http/routes.rs) | Associa métodos/caminhos aos handlers |
-| [http/create_task.rs](../../practice/axum/api_01/src/features/task/infra/http/create_task.rs) | Request de criação, validação de entrada, chamada e 201 |
-| [http/list_tasks.rs](../../practice/axum/api_01/src/features/task/infra/http/list_tasks.rs) | Converte a coleção para JSON e responde 200 |
-| [http/update_task.rs](../../practice/axum/api_01/src/features/task/infra/http/update_task.rs) | Request de substituição, Path e conversão de None para 404 |
-| [http/delete_task.rs](../../practice/axum/api_01/src/features/task/infra/http/delete_task.rs) | Path, 204 sem corpo, 404 e 500 |
-| [http/task_response.rs](../../practice/axum/api_01/src/features/task/infra/http/task_response.rs) | DTO serializável e From<Task> |
-| [turso/turso_task_repository.rs](../../practice/axum/api_01/src/features/task/infra/turso/turso_task_repository.rs) | Guarda `toasty::Db` e implementa a trait delegando às operações |
-| [turso/task_row.rs](../../practice/axum/api_01/src/features/task/infra/turso/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
-| [turso/save_task.rs](../../practice/axum/api_01/src/features/task/infra/turso/save_task.rs) | INSERT gerado por `TaskRow::create()` |
-| [turso/find_tasks.rs](../../practice/axum/api_01/src/features/task/infra/turso/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
-| [turso/update_task.rs](../../practice/axum/api_01/src/features/task/infra/turso/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
-| [turso/delete_task.rs](../../practice/axum/api_01/src/features/task/infra/turso/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
-| [turso/tests/mod.rs](../../practice/axum/api_01/src/features/task/infra/turso/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
-| [infra/turso/database.rs](../../practice/axum/api_01/src/infra/turso/database.rs) | Abre o banco e executa o SQL inicial |
-| [infra/turso/schema.sql](../../practice/axum/api_01/src/infra/turso/schema.sql) | Cria a única tabela |
+| [Cargo.toml](../Cargo.toml) | Dependências e features usadas nesta etapa |
+| [Cargo.lock](../Cargo.lock) | Versões resolvidas para reproduzir o executável |
+| [main.rs](../src/main.rs) | Abre `tasks.db`, monta serviços, router e listener em `127.0.0.1:3000` |
+| [app/mod.rs](../src/app/mod.rs) | Declara os módulos router e tests |
+| [app/router.rs](../src/app/router.rs) | Une o router da feature e fornece `Arc<TaskServices>` |
+| [app/tests/mod.rs](../src/app/tests/mod.rs) | Declara testes HTTP por operação e support |
+| [app/tests/support.rs](../src/app/tests/support.rs) | Abre banco em memória, monta app, envia requisições das quatro operações e lê respostas |
+| [features/task/domain/task.rs](../src/features/task/domain/task.rs) | Task, construtor, validação de nome/descrição e nove testes |
+| [task_repository.rs](../src/features/task/app/interfaces/task_repository.rs) | Contrato independente de persistência concreta |
+| [create_task.rs](../src/features/task/app/usecases/create_task.rs) | Gera ID, constrói a tarefa e salva |
+| [list_tasks.rs](../src/features/task/app/usecases/list_tasks.rs) | Solicita a coleção ordenada ao repositório |
+| [update_task.rs](../src/features/task/app/usecases/update_task.rs) | Valida a substituição e diferencia ausência de falha |
+| [delete_task.rs](../src/features/task/app/usecases/delete_task.rs) | Solicita exclusão e devolve se houve tarefa afetada |
+| [test_repository.rs](../src/features/task/app/usecases/test_repository.rs) | Fake de teste com vetor, Mutex e indicadores de falha |
+| [services.rs](../src/features/task/infra/services.rs) | Monta os quatro casos de uso com repositórios concretos |
+| [http/routes.rs](../src/features/task/infra/http/routes.rs) | Associa métodos/caminhos aos handlers |
+| [http/create_task.rs](../src/features/task/infra/http/create_task.rs) | Request de criação, validação de entrada, chamada e 201 |
+| [http/list_tasks.rs](../src/features/task/infra/http/list_tasks.rs) | Converte a coleção para JSON e responde 200 |
+| [http/update_task.rs](../src/features/task/infra/http/update_task.rs) | Request de substituição, Path e conversão de None para 404 |
+| [http/delete_task.rs](../src/features/task/infra/http/delete_task.rs) | Path, 204 sem corpo, 404 e 500 |
+| [http/task_response.rs](../src/features/task/infra/http/task_response.rs) | DTO serializável e From<Task> |
+| [turso/turso_task_repository.rs](../src/features/task/infra/turso/turso_task_repository.rs) | Guarda `toasty::Db` e implementa a trait delegando às operações |
+| [turso/task_row.rs](../src/features/task/infra/turso/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
+| [turso/save_task.rs](../src/features/task/infra/turso/save_task.rs) | INSERT gerado por `TaskRow::create()` |
+| [turso/find_tasks.rs](../src/features/task/infra/turso/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
+| [turso/update_task.rs](../src/features/task/infra/turso/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
+| [turso/delete_task.rs](../src/features/task/infra/turso/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
+| [turso/tests/mod.rs](../src/features/task/infra/turso/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
+| [infra/turso/database.rs](../src/infra/turso/database.rs) | Abre o banco e executa o SQL inicial |
+| [infra/turso/schema.sql](../src/infra/turso/schema.sql) | Cria a única tabela |
 
 ## Três representações da tarefa
 

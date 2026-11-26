@@ -1,6 +1,6 @@
 # Contrato HTTP da API 02
 
-[Índice](README.md) · [Fluxos](request-flows.md) · [Comparação com API 01](api-01-comparison.md)
+[Índice](README.md) · [Fluxos](request-flows.md)
 
 Base local: http://127.0.0.1:3000. O servidor usa todo.db no diretório de execução. Todos os dados são compartilhados entre clientes; não há autenticação, usuário/tenant ou autorização por recurso.
 

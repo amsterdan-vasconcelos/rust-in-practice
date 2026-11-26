@@ -2,7 +2,7 @@
 
 [Executar e experimentar as rotas](../README.md)
 
-Esta documentação descreve a API 02 concluída e fornece uma trilha para reconstruí-la do zero. A API 01 é o curso anterior, não um diretório de fontes a ser copiado. A estratégia de migrar campos String gradualmente foi substituída por duas construções independentes.
+Esta documentação descreve a API 02 concluída e fornece uma trilha para reconstruí-la do zero.
 
 ## Escopo e fonte de verdade
 
@@ -12,7 +12,7 @@ O código atual é a fonte de verdade. Os blocos completos das aulas são checkp
 
 ## Aulas para construir do zero
 
-Use uma pasta de estudo nova, sem sobrescrever api_01 ou api_02. Instale somente as dependências indicadas na aula. Rode os testes antes de avançar para a próxima camada. Cada arquivo listado é uma substituição completa; um arquivo não listado mantém a versão anterior.
+Use uma pasta de estudo nova, separada da implementação de referência. Instale somente as dependências indicadas na aula. Rode os testes antes de avançar para a próxima camada. Cada arquivo listado é uma substituição completa; um arquivo não listado mantém a versão anterior.
 
 | Aula | Resultado | Testes | Dependências novas |
 | --- | --- | --- | --- |
@@ -40,10 +40,8 @@ As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por ca
 | [Contrato HTTP](http-api.md) | Métodos, DTOs, status, validações e exemplos curl |
 | [Persistência](persistence.md) | Esquema, conexões, SQL condicional, transação, índices e reabertura |
 | [Testes e inventário](testing.md) | Entender responsabilidades e consultar todos os 128 nomes |
-| [Diferenças para a API 01](api-01-comparison.md) | Comparar comportamento, estrutura e novos conceitos |
 | [Decisões e limites](decisions.md) | Preservar o escopo didático e evitar promessas não implementadas |
 | [Conceitos de Rust](rust-concepts.md) | Consultar newtypes, From, map, transpose, Arc e módulos |
-| [Comparação com a referência](reference-comparison.md) | Identificar o que ainda não foi trazido para esta aula |
 | [Preparação do site](site-authoring.md) | Consumir conteúdo e metadados de forma consistente |
 | [Verificação e reprodução](verification.md) | Reexecutar aulas e conferir baseline |
 

@@ -1,12 +1,11 @@
-# Documentação do backend
+# API 03 — autenticação e autorização
 
-Este é o ponto de entrada da documentação da `api_03`, a etapa de autenticação
-em `rust-in-practice`. Os capítulos descrevem o código atual,
-incluindo o pool de conexões, as proteções HTTP e os testes.
+Este projeto ensina cadastro, login com JWT, renovação e encerramento de
+sessões e controle de acesso a listas e tarefas por usuário. Os guias cobrem
+a implementação e os testes dessas regras.
 
 A API 03 é um projeto independente no curso. Comece com `cargo new` em uma
-pasta de estudos e um banco vazio exclusivo desta etapa. As APIs anteriores
-servem apenas como base conceitual. Veja o [início da construção](development.md#construir-do-zero).
+pasta de estudos e use um banco vazio. Veja o [início da construção](development.md#construir-do-zero).
 
 ## Roteiro para quem está chegando
 

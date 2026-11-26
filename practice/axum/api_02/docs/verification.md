@@ -74,15 +74,10 @@ são um roteiro manual de uso por TCP.
 
 Se um hash divergir, não atualize o baseline apenas para apagar o erro. Primeiro descubra se houve mudança legítima de código ou um bloco antigo. Atualize os testes, os arquivos completos das aulas, os totais/metadados e os guias afetados. O baseline contém hashes de src/, Cargo.toml e Cargo.lock; não congela o texto dos próprios guias.
 
-A API 01 tem sua própria trilha e seus próprios checkpoints. Não troque suas contagens pela quantidade atual da API 02. Se uma decisão anterior falava em copiar a API 01 para migrar aos poucos, a trilha atual da API 02 substitui essa estratégia.
-
 ## Verificação editorial
 
 Confirme links locais, nomes de arquivos com mod.rs e tabelas de rotas antes de publicar o site. Não confunda o código final de arquitetura com o estado da aula inicial. Blocos explicativos sem marcador file não devem ser instalados como arquivos pelo site. Quando uma aula mudar, execute a reconstrução completa para detectar efeitos nos capítulos seguintes.
 
-## Conferência cruzada entre as versões
+## Organização dos testes
 
-A API 01 tem 57 testes e a API 02 tem 128. Cada trilha começa com um
-projeto e um banco próprios.
-
-A existência de tests.rs em um arquivo folha não é um erro: na API 02, infra/turso/database/tests.rs não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.
+A existência de tests.rs em um arquivo folha não é um erro: `infra/turso/database/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.

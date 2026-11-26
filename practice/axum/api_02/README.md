@@ -1,12 +1,11 @@
 # API 02 — listas e tarefas com Rust, Axum, Turso e Toasty
 
-API didática organizada por feature e por camadas domain → app → infra. Esta é uma construção independente da API 01, com newtypes, listas, erros tipados, adaptadores HTTP e paginação. O curso anterior serve de base conceitual; seus fontes não precisam ser copiados.
+API didática organizada por feature e por camadas domain → app → infra. O projeto é construído do zero com newtypes, listas, erros tipados, adaptadores HTTP e paginação.
 
 ## Documentação para aprender e ensinar
 
 - [Índice e 12 aulas para construir do zero](docs/README.md)
 - [Estrutura atual e arquitetura](docs/architecture.md)
-- [Diferenças para a API 01](docs/api-01-comparison.md)
 - [Contrato HTTP e exemplos de todas as rotas](docs/http-api.md)
 - [Testes e inventário dos 128 testes](docs/testing.md)
 - [Persistência, SQL e conexões](docs/persistence.md)

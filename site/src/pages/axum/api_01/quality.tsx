@@ -71,7 +71,7 @@ cargo clippy --all-targets
 cargo test
 `}</Code>
             <p><code>cargo fmt --check</code> confere a formatação. O Clippy aponta padrões que podem ser melhorados. Com <code>--all-targets</code>, ele revisa também os arquivos de teste. <code>cargo test</code> executa esses testes.</p>
-            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/rust-in-practice/blob/main/docs/api_01/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
+            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/rust-in-practice/blob/main/practice/axum/api_01/docs/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

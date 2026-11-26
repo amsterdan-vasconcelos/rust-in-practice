@@ -7,7 +7,6 @@
   "lesson_count": 12,
   "teaching_policy": {
     "build_from_zero": true,
-    "copy_api_01_sources": false,
     "dependencies_only_when_used": true,
     "domain_and_app_before_infra": true,
     "tests_before_next_layer": true,
@@ -28,7 +27,7 @@
       "expected_tests": 0,
       "dependencies_added": [],
       "learning_objectives": [
-        "Criar uma crate binária separada da API 01",
+        "Criar uma crate binária com Cargo",
         "Executar Cargo no diretório que contém Cargo.toml"
       ],
       "files": [

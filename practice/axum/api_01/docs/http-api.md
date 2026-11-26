@@ -1,6 +1,6 @@
 # Contrato HTTP da API 01
 
-[Índice](README.md) · [Exemplos curl](../../practice/axum/api_01/README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
+[Índice](README.md) · [Exemplos curl](../README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
 
 ## Endereço e representação
 
@@ -27,7 +27,7 @@ Não há GET /tasks/{id}, listas, health check ou OpenAPI nesta versão. O Route
 | name | POST, PUT e respostas | String obrigatória, normalizada e validada |
 | description | POST, PUT e respostas | String ou null; ausente na entrada equivale a None |
 
-Os DTOs de request não possuem `deny_unknown_fields`. Portanto, campos JSON extras são ignorados pelo comportamento padrão do Serde. Isso é diferente da referência mais avançada, que rejeita campos desconhecidos. Um campo extra `id` não define a identidade da tarefa.
+Os DTOs de request não possuem `deny_unknown_fields`. Portanto, campos JSON extras são ignorados pelo comportamento padrão do Serde. Um campo extra `id` não define a identidade da tarefa.
 
 Os parâmetros são Path<String>. Não se faz parse de UUID nas rotas: um texto qualquer que não corresponda a um registro é ausência, não automaticamente 400.
 
@@ -129,4 +129,4 @@ A redação detalhada das rejeições de Json pertence ao Axum; os testes verifi
 
 ## Verificação do contrato
 
-Os testes HTTP estão em [app/tests](../../practice/axum/api_01/src/app/tests/mod.rs). Eles executam o router via Tower oneshot, com banco real em memória. A ausência de listener nos testes evita depender da porta 3000, mas significa que eles não testam TCP real, cabeçalhos recebidos por socket ou sinais de processo.
+Os testes HTTP estão em [app/tests](../src/app/tests/mod.rs). Eles executam o router via Tower oneshot, com banco real em memória. A ausência de listener nos testes evita depender da porta 3000, mas significa que eles não testam TCP real, cabeçalhos recebidos por socket ou sinais de processo.

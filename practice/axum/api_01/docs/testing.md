@@ -62,9 +62,9 @@ app/tests mantém arquivos por operação, declarados por mod.rs. support centra
 
 Os handlers continuam usando Json e Path nativos do Axum. O helper json_body é exclusivo dos testes: confere Content-Type e lê a resposta; não é ApiJson nem um novo extrator da aplicação. Erros permanecem texto simples e são lidos por text_body.
 
-POST verifica UUID gerado, normalização, persistência, validação, rejeições nativas e que campos desconhecidos são ignorados pelo DTO atual. Esse último cenário registra uma diferença deliberada da API 02. GET verifica array, ordenação e vazio. PUT observa os dados persistidos e a tarefa que deve ser preservada, além de omissão/null, validação e falha. DELETE verifica 204 sem corpo, exclusão seletiva, repetição, ausência e falha.
+POST verifica UUID gerado, normalização, persistência, validação, rejeições nativas e que campos desconhecidos são ignorados pelo DTO atual. GET verifica array, ordenação e vazio. PUT observa os dados persistidos e a tarefa que deve ser preservada, além de omissão/null, validação e falha. DELETE verifica 204 sem corpo, exclusão seletiva, repetição, ausência e falha.
 
-O router é chamado por Tower::oneshot, sem rede TCP, porta 3000 ou execução do main. Não se introduzem tipos e adaptadores da API 02 nesta suíte.
+O router é chamado por Tower::oneshot, sem rede TCP, porta 3000 ou execução do main.
 
 ## Crescimento por aula
 
@@ -86,7 +86,7 @@ O router é chamado por Tower::oneshot, sem rede TCP, porta 3000 ou execução d
 
 A suíte verifica alguns dados armazenados inválidos, sem cobrir toda corrupção possível ou reparação de banco. Não comprova rede real, todas as rejeições do Axum, concorrência, durabilidade em disco, reabertura ou migração de esquema. A inicialização do banco é exercitada pelos testes SQL, serviços e HTTP, mas não existe um teste de ciclo de vida em arquivo nesta aula.
 
-O crescimento da suíte não transforma a API 01 na API 02: a primeira mantém strings, erros String, coleção sem paginação e Axum nativo. Os blocos das aulas e o baseline acompanham a revisão para preservar a reprodução do curso.
+Os blocos das aulas e o baseline acompanham a revisão para preservar a reprodução do curso.
 
 ## Inventário dos 57 testes
 

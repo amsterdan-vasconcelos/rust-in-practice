@@ -1,4 +1,4 @@
-# API 03 — autenticação e rotas por usuário
+# API 03 — autenticação e autorização
 
 API REST em Rust com Axum, utoipa, Toasty e Turso local. A API inclui
 cadastro, login, logout e isolamento de listas e tarefas por conta. O login
@@ -7,7 +7,7 @@ token para renovar o acesso durante a sessão.
 Esta pasta não inclui frontend.
 
 A API 03 é construída do zero em um projeto próprio, iniciado com `cargo new`
-e um banco vazio. As APIs anteriores servem apenas como base conceitual.
+e um banco vazio.
 Siga o [início da construção](docs/development.md#construir-do-zero) para criar
 seu projeto. Este repositório contém a implementação de referência concluída.
 

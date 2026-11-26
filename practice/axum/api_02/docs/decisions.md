@@ -1,10 +1,10 @@
 # Decisões e limites da API 02
 
-[Índice](README.md) · [Comparação com API 01](api-01-comparison.md)
+[Índice](README.md)
 
-## Construir outra vez, com novos conceitos desde o começo
+## Construção do projeto
 
-A tentativa de copiar a API 01 e trocar campos por newtypes em vários passos foi descartada. O custo de adaptar aplicação, SQL, DTOs e fixtures ao mesmo tempo atrapalhou a aula. A API 02 tem seu próprio roteiro do zero. A API 01 continua ilustrando strings e Axum puro; a API 02 introduz tipos e adaptações desde as camadas em que eles fazem sentido.
+O roteiro parte de uma crate nova. Os newtypes entram nas primeiras camadas para explicitar as regras do domínio. Os adaptadores HTTP entram quando as operações são expostas pelo roteador.
 
 ## Escopo preservado
 

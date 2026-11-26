@@ -53,7 +53,7 @@ A chave de tasks.list_id referencia lists.id e tem ON DELETE CASCADE. Nomes e id
 
 A pasta se chama migrations, mas esta versão não mantém tabela de histórico, versão aplicada, rollback ou alteração incremental de colunas. Os scripts não migram automaticamente um esquema incompatível já existente. Uma falha durante a inicialização não é revertida por uma transação que englobe todos os scripts.
 
-Use um arquivo de banco separado para cada API. A [API 03](../../api_03/docs/persistence.md#migrations) começa com um banco vazio e registra as versões no histórico do Toasty.
+Use um arquivo de banco vazio para começar o projeto.
 
 Na trilha didática, a aula 03 usa só tabela/índice de listas. A aula 08 completa os scripts e testa tarefas. Isso evita introduzir tabelas sem o domínio correspondente. Na versão concluída, os quatro arquivos são sempre carregados.
 

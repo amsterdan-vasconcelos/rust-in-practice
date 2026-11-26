@@ -12,9 +12,8 @@ cargo new api_04 --name todo-api --edition 2024
 cd api_04
 ```
 
-Use as APIs anteriores apenas como base conceitual. Implemente as features e
-configure a infraestrutura neste projeto novo. Consulte o código deste
-repositório como referência de implementação.
+Implemente as features e configure a infraestrutura no projeto novo. Consulte
+o código deste repositório como referência de implementação.
 
 Na primeira execução do servidor implementado, use um banco vazio e exclusivo
 desta API. Indique um arquivo novo em `DATABASE_PATH`, como `todo.db` no

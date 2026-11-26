@@ -1,16 +1,15 @@
 # API 01 — Tarefas com Rust, Axum e Turso
 
-Primeira versão didática de uma API de tarefas. A aplicação possui uma única feature (`task`), organizada em domínio, aplicação e infraestrutura. Usa strings nos campos da entidade, erros como mensagens e extractors nativos do Axum (`Json`, `State` e `Path`).
+Projeto didático de uma API de tarefas. A aplicação possui uma única feature (`task`), organizada em domínio, aplicação e infraestrutura. Usa strings nos campos da entidade, erros como mensagens e extractors nativos do Axum (`Json`, `State` e `Path`).
 
 ## Material completo de ensino e evolução
 
-O [site](../../../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](../../../docs/api_01/README.md) reúne arquitetura, HTTP, persistência, testes e orientações para a próxima API.
+O [site](../../../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](docs/README.md) reúne arquitetura, HTTP, persistência e testes.
 
 - [Construir do zero](../../../site/src/pages/axum/api_01/project.tsx)
-- [Contrato HTTP](../../../docs/api_01/http-api.md)
-- [Decisões e simplificações](../../../docs/api_01/decisions.md)
-- [Preparar a API 02](../../../docs/api_01/api-02.md)
-- [Verificar as aulas](../../../docs/api_01/verification.md)
+- [Contrato HTTP](docs/http-api.md)
+- [Decisões e simplificações](docs/decisions.md)
+- [Verificar as aulas](docs/verification.md)
 
 ## Requisitos
 
@@ -215,4 +214,4 @@ o nome da tarefa não pode ser vazio
 | `src/features/task/infra/turso/` | Implementação do repositório e operações SQL |
 | `src/infra/turso/` | Abertura do banco e criação inicial da tabela |
 
-O domínio e a aplicação permanecem independentes de Axum, Toasty e Turso. Newtypes, paginação, extractors customizados, erros HTTP padronizados e OpenAPI estão fora do escopo desta versão. A adoção de cada recurso em outra API será uma decisão didática explícita, não uma obrigação de reproduzir todos os mecanismos da referência.
+O domínio e a aplicação permanecem independentes de Axum, Toasty e Turso. Newtypes, paginação, extractors customizados, erros HTTP padronizados e OpenAPI estão fora do escopo desta versão.

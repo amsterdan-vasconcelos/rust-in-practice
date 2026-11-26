@@ -10,7 +10,7 @@
 
 ## Construção e decisões
 
-Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adapters e o envelope ApiError são introduzidos nesta API, pois a API 01 já mostrou a experiência nativa. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. Não publique os exemplos de tarefas antes da aula 10.
+Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. Não publique os exemplos de tarefas antes da aula 10.
 
 ## Comandos
 

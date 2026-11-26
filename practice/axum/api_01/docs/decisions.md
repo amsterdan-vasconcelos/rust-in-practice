@@ -1,12 +1,12 @@
 # Decisões da API 01
 
-[Índice](README.md) · [Próxima versão](api-02.md)
+[Índice](README.md)
 
-Estas decisões são parte do material de ensino. Simplificações deliberadas não devem ser substituídas silenciosamente por recursos da referência ao corrigir um detalhe desta base.
+Estas decisões são parte do material de ensino. Preserve as simplificações didáticas ao corrigir detalhes da implementação.
 
 ## D01 — Uma feature, sem listas
 
-A entidade é Task com id, name e description. Não há ListId, chave estrangeira, ON DELETE CASCADE ou caso de negócio de lista inexistente. A referência mais avançada tem list e task; copiar suas operações SQL sem retirar esse vínculo mudaria o escopo da aula.
+A entidade é Task com id, name e description. Não há ListId, chave estrangeira, ON DELETE CASCADE ou caso de negócio de lista inexistente.
 
 ## D02 — Strings antes de newtypes
 
@@ -26,13 +26,13 @@ Isso reduz conceitos agora, mas limita diagnóstico e distinção de falhas. É 
 
 POST/PUT chamam as mesmas funções de validação no handler para responder 400. O construtor da entidade aplica as regras de novo no caso de uso. Como todos os erros são String, esse arranjo permite tratar a falha restante do caso de uso como 500 sem inspecionar mensagens.
 
-Há repetição intencional. Uma API seguinte pode removê-la com erros tipados ou outro modelo, mas terá que manter a proteção de chamadas fora do HTTP e preservar/alterar o contrato de forma explícita.
+A repetição é intencional. As regras precisam valer tanto nas requisições HTTP quanto nas chamadas diretas aos casos de uso.
 
 ## D06 — Axum nativo
 
 Json, State e Path são usados diretamente. Requests usam Deserialize; respostas usam Serialize. Os erros são tuplas nativas `(StatusCode, String)`. Não há ApiJson, ApiPath, IntoCommand, ApiError, conversão global de rejeições, envelope de erros, fallback customizado ou OpenAPI.
 
-Serde segue seu padrão de ignorar propriedades JSON extras. Path<String> não valida UUID. Esses comportamentos são pontos visíveis de comparação com a referência, não funcionalidades ocultas que já teríamos implementado.
+Serde segue seu padrão de ignorar propriedades JSON extras. Path<String> não valida UUID.
 
 ## D07 — Casos de uso genéricos
 
@@ -79,4 +79,4 @@ Não usamos a passagem dos testes como garantia universal: não há cobertura de
 
 ## O que preservar numa correção da API 01
 
-Preserve as quatro rotas, regras de texto/ausência, camadas, mensagens de erro simples, Axum nativo e suíte existente. Uma mudança conceitual, como newtypes ou padronização HTTP, deve ser ensinada na construção independente da API 02, com motivação e testes correspondentes.
+Preserve as quatro rotas, regras de texto/ausência, camadas, mensagens de erro simples, Axum nativo e suíte existente.

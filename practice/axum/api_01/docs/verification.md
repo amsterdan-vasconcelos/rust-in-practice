@@ -1,6 +1,6 @@
 # Reprodução e verificação da documentação
 
-[Índice](README.md) · [Ordem das aulas](../../site/src/pages/axum/api_01/course.ts) · [Base final](../../site/scripts/api-01-baseline.json)
+[Índice](README.md) · [Ordem das aulas](../../../../site/src/pages/axum/api_01/course.ts) · [Base final](../../../../site/scripts/api-01-baseline.json)
 
 ## O que é verificado
 
@@ -66,12 +66,12 @@ Quando houver mudança nos fontes da API, revise os blocos de código afetados, 
 
 ## Limites
 
-Essa reprodução verifica código/manifestos e os testes de cada checkpoint. Ela não automatiza os exemplos curl com listener TCP, não cria o site e não prepara uma API 02 já evoluída. As imagens/diagramas e o comportamento da interface de ensino são verificados à parte.
+A reprodução verifica o código, os manifestos e os testes de cada checkpoint. Os exemplos com curl, os diagramas e a interface do site são verificados à parte.
 
 Não publique um marcador de sucesso manualmente sem executar a checagem correspondente. Ao alterar o código final, mantenha os hashes e a documentação em sincronia por uma atualização deliberada, preservando a base histórica usada para comparação.
 
-## Conferência cruzada entre as versões
+## Conferência editorial
 
-A revisão de 20/11/2026 conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A API 01 tem 57 testes e a API 02 tem 128. As duas trilhas são construções independentes do zero; não há orientação ativa para copiar os fontes da primeira e migrar os campos por etapas.
+A revisão de 20/11/2026 conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A versão final tem 57 testes.
 
-A existência de tests.rs em um arquivo folha não é um erro: na API 02, infra/turso/database/tests.rs não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.
+Ao revisar a organização dos testes, confira os módulos por operação e os helpers de preparação.

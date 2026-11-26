@@ -60,7 +60,7 @@ Use `<Code language="rust">` para um exemplo. Passe também `path` quando o cód
 
 O [glossário compartilhado](src/components/glossary/terms/) tem um arquivo TSX por termo. Use `<Glossary terms={["clone", "debug", "trait"]} />` ao final do tópico e escolha os termos que ajudam a entender aquela explicação. As definições e os exemplos devem servir a vários cursos.
 
-A [API 01 em Rust](../practice/axum/api_01/README.md) é a referência executável. Com as dependências do site instaladas, rode `python3 scripts/check-api-01-lessons.py` dentro de `site/` para reconstruir e testar os checkpoints. Os [guias técnicos](../docs/api_01/README.md) acompanham o repositório.
+A [API 01 em Rust](../practice/axum/api_01/README.md) é a referência executável. Com as dependências do site instaladas, rode `python3 scripts/check-api-01-lessons.py` dentro de `site/` para reconstruir e testar os checkpoints. Os [guias técnicos](../practice/axum/api_01/docs/README.md) acompanham o repositório.
 
 ## Imagem da Home
 

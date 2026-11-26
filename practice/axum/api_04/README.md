@@ -1,13 +1,12 @@
-# API 04 — autenticação e rotas por usuário
+# API 04 — desempenho do banco
 
-API REST em Rust com Axum, utoipa, Toasty e Turso local. A API inclui
-cadastro, login, logout e isolamento de listas e tarefas por conta. O login
-verifica o hash Argon2id da senha e emite um JWT de até 15 minutos e um refresh
-token para renovar o acesso durante a sessão.
-Esta pasta não inclui frontend.
+Este projeto ensina a medir o desempenho do Turso em uma API Rust com Axum e
+Toasty. O [benchmark do banco](docs/database-performance.md) mede o custo de
+abrir e reutilizar conexões, usar o pool, preparar consultas e aproveitar o cache
+SQL. A API usa listas e tarefas por usuário como cenário para essas medições.
 
 A API 04 é construída do zero em um projeto próprio, iniciado com `cargo new`
-e um banco vazio. As APIs anteriores servem apenas como base conceitual.
+e um banco vazio.
 Siga o [início da construção](docs/development.md#construir-do-zero) para criar
 seu projeto. Este repositório contém a implementação de referência concluída.
 

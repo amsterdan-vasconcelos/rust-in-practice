@@ -67,8 +67,8 @@ export default function ProjectLesson() {
                         <p>
                             Abra o terminal no local onde você quer guardar seus
                             projetos. Crie a pasta <code>rust-in-practice</code>{" "}
-                            e entre nela. Essa será a pasta principal do curso e
-                            vai reunir as quatro APIs.
+                            e entre nela. Dentro dessa pasta, você vai criar o
+                            projeto de tarefas.
                         </p>
                         <Code language="bash">
                             {`mkdir rust-in-practice

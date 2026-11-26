@@ -4,12 +4,12 @@
 
 ## Objetivos
 
-- Criar uma crate binária separada da API 01
+- Criar uma crate binária com Cargo
 - Executar Cargo no diretório que contém Cargo.toml
 
 ## Construção e decisões
 
-Crie um projeto novo em uma pasta de estudo que ainda não exista. Não execute cargo new sobre a api_02 concluída. A API 01 serve de pré-requisito conceitual, mas nenhum fonte dela é copiado nesta trilha. Neste primeiro checkpoint não há dependências nem testes de comportamento. O pacote final se chama todo-api; a pasta do exercício pode ter outro nome.
+Crie um projeto novo em uma pasta de estudo que ainda não exista. Não execute cargo new sobre a api_02 concluída. Neste primeiro checkpoint não há dependências nem testes de comportamento. O pacote final se chama todo-api; a pasta do exercício pode ter outro nome.
 
 ## Comandos
 

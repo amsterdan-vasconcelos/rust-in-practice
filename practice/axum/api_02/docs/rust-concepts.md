@@ -1,6 +1,6 @@
 # Conceitos de Rust usados nesta versão
 
-[Índice](README.md) · [Comparação com API 01](api-01-comparison.md)
+[Índice](README.md)
 
 ## Newtype e privacidade
 

@@ -1,12 +1,12 @@
 # Persistência com Turso
 
-[Índice](README.md) · [Esquema](../../practice/axum/api_01/src/infra/turso/schema.sql) · [Operações SQL](../../practice/axum/api_01/src/features/task/infra/turso/mod.rs)
+[Índice](README.md) · [Esquema](../src/infra/turso/schema.sql) · [Operações SQL](../src/features/task/infra/turso/mod.rs)
 
 ## O banco desta versão
 
 A infraestrutura registra os modelos e abre o driver do Turso pelo Toasty. O endereço é `turso:tasks.db` na aplicação e `turso::memory:` nos testes. Cada chamada que abre um banco em memória cria uma base isolada. Clonar o `toasty::Db` compartilha o mesmo pool e o mesmo banco. O motor roda no próprio processo.
 
-O modelo [TaskRow](../../practice/axum/api_01/src/features/task/infra/turso/task_row.rs) representa a tabela. Ele usa `#[derive(toasty::Model)]` na infraestrutura. Os casos de uso continuam usando a entidade `Task` e o contrato `TaskRepository`.
+O modelo [TaskRow](../src/features/task/infra/turso/task_row.rs) representa a tabela. Ele usa `#[derive(toasty::Model)]` na infraestrutura. Os casos de uso continuam usando a entidade `Task` e o contrato `TaskRepository`.
 
 ## Esquema
 
@@ -38,7 +38,7 @@ O adaptador usa SQL parametrizado via Toasty para UPDATE e DELETE. Cada operaç�
 
 Na inicialização, `open_database` formata uma mensagem com o caminho do banco e o erro original. Nas operações do repositório, `map_err` converte os erros do driver em mensagens fixas. Não guarda Box, source, código específico do driver nem cadeia de causas. Um ID duplicado falha no INSERT, e o HTTP devolve a mensagem genérica de criação com 500. Não há tradução de conflito para 409 nem de banco ocupado para 503 nesta versão.
 
-A escolha reduz conceitos para a primeira aula, mas limita diagnóstico e classificação. A evolução para erros tipados deve acontecer como uma mudança explícita em outra API, preservando o que os testes comprovam e definindo novos contratos quando os status mudarem.
+A escolha reduz conceitos para a primeira aula, mas limita diagnóstico e classificação.
 
 ## O que os testes de persistência comprovam
 

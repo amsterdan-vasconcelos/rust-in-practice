@@ -34,7 +34,7 @@ export default function CreateUsecaseLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Vamos escrever a operação que cria uma tarefa e pede para salvá-la. Primeiro vamos montar a operação. Depois, vamos testá-la com um repositório em memória.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.prepareOIdentificador}>
             <Code language="bash">{`cargo add uuid@1 --features v4
 mkdir -p src/features/task/app/usecases
@@ -240,7 +240,7 @@ mod tests {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/

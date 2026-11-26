@@ -34,7 +34,7 @@ export default function RepositoryContractLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>A tarefa já sabe quais dados são válidos. Agora a aplicação precisa de uma forma de pedir que a tarefa seja salva. Vamos escrever esse contrato usando só Rust.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado.</p>
           <Chapter {...chapters.declareOsModulosDaAplicacao}>
             <Code language="bash">{`mkdir -p src/features/task/app/interfaces
 `}</Code>
@@ -84,7 +84,7 @@ pub trait TaskRepository {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/

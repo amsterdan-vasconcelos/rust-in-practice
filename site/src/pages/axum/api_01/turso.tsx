@@ -35,7 +35,7 @@ export default function TursoLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>O caso de uso já pede para gravar tarefas. Primeiro vamos preparar a abertura do banco Turso. Depois vamos escrever o repositório que recebe esse banco e salva as tarefas.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.instaleOSuporteAoBanco}>
             <Code language="bash">{`cargo add toasty --git https://github.com/tokio-rs/toasty.git --rev 674e77a4547a353aee67f8635dd2f3f496d267c5 --no-default-features --features turso
 `}</Code>
@@ -315,7 +315,7 @@ async fn rejects_duplicate_id() {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/

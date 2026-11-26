@@ -34,7 +34,7 @@ export default function QualityLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>O CRUD está completo. Nesta aula, vamos conferir como ficaram os módulos e rodar as ferramentas de qualidade da API 01.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>.</p>
           <Chapter {...chapters.leiaAOrganizacaoDoHttp}>
             <p><strong>Trecho de <code>src/app/mod.rs</code></strong></p>
             <Code language="rust">{`pub mod router;
@@ -71,14 +71,14 @@ cargo clippy --all-targets
 cargo test
 `}</Code>
             <p><code>cargo fmt --check</code> confere a formatação. O Clippy aponta padrões que podem ser melhorados. Com <code>--all-targets</code>, ele revisa também os arquivos de teste. <code>cargo test</code> executa esses testes.</p>
-            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/rust-in-practice/blob/main/practice/axum/api_01/docs/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
+            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/rust-in-practice/blob/main/practice/axum/tasks-api/docs/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/
@@ -146,7 +146,7 @@ cargo test
             │   └── main.rs
             └── target/
 `}</Code>
-            <p>Se você já iniciou o servidor, a pasta <code>api_01</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

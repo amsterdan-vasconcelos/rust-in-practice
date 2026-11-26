@@ -4,7 +4,7 @@ Rust na Prática é um site que ensina Rust por meio de projetos práticos. O co
 
 ## Organização do repositório
 
-- `practice/` reúne os projetos práticos por tema. Os quatro projetos de API com Axum ficam em `practice/axum/`, nas pastas `api_01/` a `api_04/`.
+- `practice/` reúne os projetos práticos por tema. Os quatro projetos de API com Axum ficam em `practice/axum/`, nas pastas `tasks-api/`, `lists-and-tasks/`, `authentication-and-configuration/` e `database-performance/`.
 - Cada projeto prático é independente. Escreva sua documentação e suas aulas sem referenciar outros projetos práticos.
 - `site/` contém o site e as aulas. Ao trabalhar nessa pasta, siga também as instruções de `site/AGENTS.md`.
 

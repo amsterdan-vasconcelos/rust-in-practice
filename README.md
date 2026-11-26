@@ -14,9 +14,9 @@ Os projetos práticos são agrupados por tema em [`practice/`](practice/). Os qu
 
 | Projeto | Pasta |
 | --- | --- |
-| API 01 | [`practice/axum/api_01/`](practice/axum/api_01/) |
-| API 02 | [`practice/axum/api_02/`](practice/axum/api_02/) |
-| API 03 | [`practice/axum/api_03/`](practice/axum/api_03/) |
-| API 04 | [`practice/axum/api_04/`](practice/axum/api_04/) |
+| API 01 | [`practice/axum/tasks-api/`](practice/axum/tasks-api/) |
+| API 02 | [`practice/axum/lists-and-tasks/`](practice/axum/lists-and-tasks/) |
+| API 03 | [`practice/axum/authentication-and-configuration/`](practice/axum/authentication-and-configuration/) |
+| API 04 | [`practice/axum/database-performance/`](practice/axum/database-performance/) |
 
 O código do site fica em [`site/src/`](site/src/) e as páginas das aulas ficam em [`site/src/pages/`](site/src/pages/). Para instalar as dependências e rodar o site localmente, veja o [README do site](site/README.md).

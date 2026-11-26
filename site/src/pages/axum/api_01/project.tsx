@@ -78,11 +78,11 @@ cd rust-in-practice`}
                     <Chapter {...chapters.crieAPastaDaApi01}>
                         <p>
                             Dentro de <code>rust-in-practice</code>, crie a pasta{" "}
-                            <code>practice/axum/api_01</code> e entre nela. Nas próximas
-                            aulas, vamos trabalhar dentro de <code>api_01</code>.
+                            <code>practice/axum/tasks-api</code> e entre nela. Nas próximas
+                            aulas, vamos trabalhar dentro de <code>tasks-api</code>.
                         </p>
-                        <Code language="bash">{`mkdir -p practice/axum/api_01
-cd practice/axum/api_01
+                        <Code language="bash">{`mkdir -p practice/axum/tasks-api
+cd practice/axum/tasks-api
 `}</Code>
                         <p>
                             A opção <code>-p</code> cria também as pastas{" "}
@@ -94,7 +94,7 @@ cd practice/axum/api_01
                         <p>
                             O Cargo é a ferramenta que vem com o Rust para criar
                             e executar projetos. Rode este comando dentro de{" "}
-                            <code>api_01</code>.
+                            <code>tasks-api</code>.
                         </p>
                         <Code language="bash">{`cargo init --bin --name tasks-api-01 --vcs none
 `}</Code>
@@ -112,20 +112,20 @@ cd practice/axum/api_01
                             <li>
                                 <code>--name tasks-api-01</code> define o nome
                                 do projeto no Cargo. A pasta continua se
-                                chamando <code>api_01</code>.
+                                chamando <code>tasks-api</code>.
                             </li>
                             <li>
                                 <code>--vcs none</code> faz o Cargo pular a
-                                criação de um repositório Git. Assim, as quatro
-                                APIs podem compartilhar um único repositório na
-                                raiz do curso.
+                                criação de um repositório Git dentro da pasta.
+                                O projeto pode fazer parte de um repositório
+                                inicializado na pasta principal do curso.
                             </li>
                         </ul>
                         <Glossary terms={["cargo"]} />
                     </Chapter>
                     <Chapter {...chapters.vejaOsArquivosCriados}>
                         <p>
-                            Abra <code>api_01</code> no seu editor. Estes são os
+                            Abra <code>tasks-api</code> no seu editor. Estes são os
                             dois arquivos que o Cargo já criou.
                         </p>
                         <Subchapter
@@ -175,7 +175,7 @@ edition = "2024"
                     </Chapter>
                     <Chapter {...chapters.rodeOPrograma}>
                         <p>
-                            Ainda no terminal, dentro de <code>api_01</code>,
+                            Ainda no terminal, dentro de <code>tasks-api</code>,
                             peça ao Cargo para compilar e executar o programa.
                         </p>
                         <Code language="bash">{`cargo run
@@ -190,7 +190,7 @@ edition = "2024"
                         <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/

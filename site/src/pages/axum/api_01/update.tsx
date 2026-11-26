@@ -35,7 +35,7 @@ export default function UpdateLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Agora vamos mudar o nome e a descrição de uma tarefa que já existe. O cliente envia o ID na URL e os novos dados no corpo de <code>PUT /tasks/&#123;id&#125;</code>.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.escrevaAOperacaoNaAplicacao}>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
@@ -851,7 +851,7 @@ async fn persistence_failure_returns_internal_server_error() {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/
@@ -914,7 +914,7 @@ async fn persistence_failure_returns_internal_server_error() {
             │   └── main.rs
             └── target/
 `}</Code>
-            <p>Se você já iniciou o servidor, a pasta <code>api_01</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

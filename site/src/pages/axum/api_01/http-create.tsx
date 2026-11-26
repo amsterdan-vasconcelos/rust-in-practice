@@ -35,7 +35,7 @@ export default function HttpCreateLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Chegamos à primeira rota. Com <code>POST /tasks</code>, o cliente envia o nome e a descrição em JSON e recebe a tarefa criada.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>api_01</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Glossary terms={["json_format"]} />
           <Chapter {...chapters.prepareAsDependenciasDoServidor}>
             <Code language="bash">{`cargo add axum@0.8.9
@@ -509,7 +509,7 @@ async fn native_json_ignores_unknown_fields() {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/
@@ -562,7 +562,7 @@ async fn native_json_ignores_unknown_fields() {
             │   └── main.rs
             └── target/
 `}</Code>
-            <p>Se você já iniciou o servidor, a pasta <code>api_01</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

@@ -37,7 +37,7 @@ export default function DomainLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <Chapter {...chapters.crieAPastaEDeclareOsModulos}>
-            <p>Dentro de <code>api_01</code>, rode o comando abaixo.</p>
+            <p>Dentro de <code>tasks-api</code>, rode o comando abaixo.</p>
             <Code language="bash">{`mkdir -p src/features/task/domain
 `}</Code>
             <p>A opção <code>-p</code> cria também as pastas intermediárias que estiverem faltando. A seguir, salve as declarações dos módulos de cima para baixo, começando pelo <code>main.rs</code>. Com esse caminho ligado, o Rust Analyzer consegue analisar o <code>task.rs</code> enquanto você escreve, oferecendo sugestões e informações de tipo no editor.</p>
@@ -380,7 +380,7 @@ mod tests {
 `}</Code>
               <p>O bloco <code>mod tests</code> entrou no fim do arquivo. <code>#[cfg(test)]</code> inclui esse bloco quando o projeto é compilado para executar os testes. Cada função marcada com <code>#[test]</code> vira um caso que o Cargo executa.</p>
               <p>No primeiro teste, <code>assert_eq!</code> compara o nome limpo com o texto esperado. Os demais conferem nomes inválidos, limites de tamanho e a diferença entre uma descrição vazia e uma descrição ausente.</p>
-              <p>Com todos os arquivos salvos, rode este comando dentro de <code>api_01</code>.</p>
+              <p>Com todos os arquivos salvos, rode este comando dentro de <code>tasks-api</code>.</p>
               <Code language="bash">{`cargo test
 `}</Code>
               <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
@@ -392,7 +392,7 @@ mod tests {
             <Code language="text">{`rust-in-practice/
 └── practice/
     └── axum/
-        └── api_01/
+        └── tasks-api/
             ├── Cargo.lock
             ├── Cargo.toml
             ├── src/

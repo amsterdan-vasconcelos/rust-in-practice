@@ -22,12 +22,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--offline', action='store_true', help='Usa somente dependências já disponíveis no cache do Cargo.')
     parser.add_argument('--target-dir', type=Path, help='Diretório opcional para reaproveitar a compilação entre execuções.')
-    parser.add_argument('--project-root', type=Path, help='Raiz da API 01 de referência (padrão: practice/axum/api_01 no repositório).')
+    parser.add_argument('--project-root', type=Path, help='Raiz da API 01 de referência (padrão: practice/axum/tasks-api no repositório).')
     parser.add_argument('--until', help='Último ID de aula a verificar, incluindo os pré-requisitos.')
     args = parser.parse_args()
     site = Path(__file__).resolve().parents[1]
     scripts = site / 'scripts'
-    project = (args.project_root or site.parent / 'practice' / 'axum' / 'api_01').resolve()
+    project = (args.project_root or site.parent / 'practice' / 'axum' / 'tasks-api').resolve()
     lessons = json.loads(run(['node', 'read-api-01-checkpoints.mjs'], scripts))
     baseline = json.loads((scripts / 'api-01-baseline.json').read_text())
     for entry in baseline['files']:

@@ -14,10 +14,17 @@ const objectives = [
 
 const chapters = {
   escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
-  implementeAOperacaoNoBanco: { id: "2-implemente-a-operacao-no-banco", title: "2. Implemente a operação no banco" },
-  conecteOServicoEExponhaARota: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "3. Conecte o serviço e exponha a rota" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "2. Consulte as tarefas no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "3. Ligue a consulta ao repositório" },
+  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "4. Prepare o módulo HTTP e os serviços" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "5. Escreva o handler de listagem e registre a rota" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "6. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "7. Teste o caso de uso de listagem" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "8. Teste a listagem no Turso" },
+  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "9. Complete a montagem dos serviços" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de listagem" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
 }
 
 export default function ListLesson() {
@@ -75,7 +82,7 @@ impl<R: TaskRepository> ListTasks<R> {
               <p><code>ListTasks</code> usa o mesmo padrão de <code>CreateTask</code>. O construtor recebe o repositório e <code>execute</code> delega a consulta para <code>find_all</code>.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.implementeAOperacaoNoBanco}>
+          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com o contrato definido, vamos consultar as tarefas no Turso e converter as linhas em entidades do domínio.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
@@ -130,6 +137,10 @@ pub(super) async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
               <p>A consulta ordena primeiro por nome e depois por ID. O ID resolve os empates entre tarefas com o mesmo nome.</p>
               <p>O <code>map</code> aplica <code>TaskRow::into_task</code> a cada linha. Como essa função devolve um <code>Result</code>, <code>collect</code> reúne as tarefas quando todas deram certo ou devolve o erro da primeira linha inválida.</p>
             </Subchapter>
+            <Glossary terms={["map", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
+            <p>A consulta já ordena e reconstrói as tarefas. Acrescente <code>find_all</code> ao repositório para que o caso de uso possa chamá-la.</p>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::TaskRepository,
@@ -160,10 +171,10 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p><code>find_all</code> chama a função de consulta. O <code>derive(Clone)</code> permite copiar o repositório, pois seu único campo é um <code>Db</code> clonável. Os clones acessam o mesmo banco.</p>
             </Subchapter>
-            <Glossary terms={["map", "result", "clone"]} />
+            <Glossary terms={["clone"]} />
           </Chapter>
-          <Chapter {...chapters.conecteOServicoEExponhaARota}>
-            <p>Ligue a consulta ao serviço e exponha o resultado em <code>GET /tasks</code>.</p>
+          <Chapter {...chapters.prepareOModuloHttpEOsServicos}>
+            <p>Com a consulta pronta no Turso, declare o módulo HTTP e acrescente a listagem a <code>TaskServices</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -171,6 +182,8 @@ pub mod routes;
 pub mod task_response;
 `}</Code>
               <p>Declare <code>list_tasks</code> antes de escrever o novo handler.</p>
+            </Subchapter>
+            <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
 
 use crate::features::task::{
@@ -194,6 +207,9 @@ impl TaskServices {
 `}</Code>
               <p><code>TaskServices</code> passa a ter <code>create</code> e <code>list</code>. Como os construtores recebem o repositório por valor, um fica com o clone e o outro recebe o valor original.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
+            <p>Com <code>services.list</code> disponível, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
             <Subchapter id="src-features-task-infra-http-list-tasks-rs" title={<code>src/features/task/infra/http/axum/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/list_tasks.rs" checkpoint>{`use std::sync::Arc;
 
@@ -240,8 +256,8 @@ pub fn router() -> Router<Arc<TaskServices>> {
             </Subchapter>
             <Glossary terms={["json"]} />
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsTestes}>
-            <p>Vamos testar a listagem no caso de uso, no Turso e na rota HTTP, incluindo o retorno de uma lista vazia.</p>
+          <Chapter {...chapters.prepareORepositorioEmMemoria}>
+            <p>Antes de testar o caso de uso, ensine o repositório em memória a devolver as tarefas salvas e a simular uma falha de leitura.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;
@@ -280,6 +296,9 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p>O repositório em memória agora também devolve as tarefas guardadas. Ele pode simular uma falha de leitura para os testes.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeOCasoDeUso}>
+            <p>Com o repositório em memória pronto, verifique como o caso de uso se comporta com tarefas, sem tarefas e quando a leitura falha.</p>
             <Subchapter id="src-features-task-app-usecases-list-tasks-rs" title={<code>src/features/task/app/usecases/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/list_tasks.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 
@@ -352,6 +371,9 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários verificam a lista vazia, o retorno das tarefas salvas e a propagação de uma falha de leitura.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeAOperacaoNoTurso}>
+            <p>Agora use o Turso para conferir a ordenação das tarefas e o tratamento de registros inválidos ou falhas de consulta.</p>
             <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
@@ -449,6 +471,9 @@ async fn rejects_invalid_fields_stored_in_database() {
 `}</Code>
               <p><strong>Turso · 4 testes novos.</strong> A consulta é exercitada com banco vazio, registros fora de ordem, falha na leitura e dados armazenados que violam as regras do domínio.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.completeOsServicos}>
+            <p>Com os testes de persistência escritos, salve a versão completa de <code>TaskServices</code>, incluindo o teste de criação que já existia.</p>
             <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
@@ -511,6 +536,9 @@ mod tests {
 `}</Code>
               <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeARotaHttp}>
+            <p>Com os serviços montados, envie requisições ao router e confira o status e o array JSON, inclusive quando não houver tarefas.</p>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
 mod list_tasks;
@@ -579,10 +607,13 @@ async fn listing_failure_returns_internal_server_error() {
 }
 `}</Code>
               <p><strong>HTTP · 3 testes novos.</strong> O router deve devolver um array vazio, listar as tarefas criadas e responder 500 quando a leitura falhar.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O resumo deve mostrar <strong>34 testes aprovados</strong>. A rota de criação continua coberta pela mesma suíte.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os testes da listagem incluídos, rode a suíte na raiz de <code>tasks-api</code> para conferir também a criação de tarefas.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resumo deve mostrar <strong>34 testes aprovados</strong>. A rota de criação continua coberta pela mesma suíte.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

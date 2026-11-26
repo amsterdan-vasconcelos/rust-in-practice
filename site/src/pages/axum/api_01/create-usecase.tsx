@@ -17,8 +17,9 @@ const chapters = {
   crieOCasoDeUso: { id: "2-crie-o-caso-de-uso", title: "2. Crie o caso de uso" },
   prepareOsTestes: { id: "3-acrescente-e-rode-os-testes", title: "3. Prepare os testes do caso de uso" },
   monteORepositorioEmMemoria: { id: "4-monte-o-repositorio-em-memoria", title: "4. Monte o repositório em memória" },
-  testeACriacaoDeTarefas: { id: "5-teste-a-criacao-de-tarefas", title: "5. Teste a criação de tarefas" },
-  confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "6. Confira sua árvore de arquivos" },
+  escrevaOsTestesDaCriacao: { id: "5-teste-a-criacao-de-tarefas", title: "5. Escreva os testes da criação de tarefas" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "6. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
 }
 
 export default function CreateUsecaseLesson() {
@@ -141,8 +142,8 @@ impl TaskRepository for InMemoryTaskRepository {
             </Subchapter>
             <Glossary terms={["clone", "as_ref", "mutex"]} />
           </Chapter>
-          <Chapter {...chapters.testeACriacaoDeTarefas}>
-            <p>Com o repositório em memória pronto, substitua <code>create_task.rs</code> pela versão completa e rode os testes da criação.</p>
+          <Chapter {...chapters.escrevaOsTestesDaCriacao}>
+            <p>Com o repositório em memória pronto, substitua <code>create_task.rs</code> pela versão completa, que inclui os testes da criação.</p>
             <Subchapter id="src-features-task-app-usecases-create-task-rs" title={<code>src/features/task/app/usecases/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use uuid::Uuid;
 
@@ -241,10 +242,13 @@ mod tests {
 }
 `}</Code>
               <p>Os quatro testes novos conferem a tarefa salva, a rejeição de nomes e descrições inválidos e a mensagem devolvida quando a gravação falha.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>Procure <strong>13 testes aprovados</strong>. Os 9 primeiros continuam conferindo o domínio. Os 4 novos exercitam a criação.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Agora rode a suíte na raiz de <code>tasks-api</code> para conferir os testes de domínio e do caso de uso juntos.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>Procure <strong>13 testes aprovados</strong>. Os 9 primeiros continuam conferindo o domínio. Os 4 novos exercitam a criação.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

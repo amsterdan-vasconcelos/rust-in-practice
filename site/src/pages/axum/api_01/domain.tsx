@@ -18,8 +18,9 @@ const chapters = {
   acrescenteAValidacaoDoNome: { id: "3-acrescente-a-validacao-do-nome", title: "3. Acrescente a validação do nome" },
   acrescenteAValidacaoDaDescricao: { id: "4-acrescente-a-validacao-da-descricao", title: "4. Acrescente a validação da descrição" },
   useAsValidacoesAoCriarATarefa: { id: "5-use-as-validacoes-ao-criar-a-tarefa", title: "5. Use as validações ao criar a tarefa" },
-  acrescenteERodeOsPrimeirosTestes: { id: "6-acrescente-e-rode-os-primeiros-testes", title: "6. Acrescente e rode os primeiros testes" },
-  confiraSuaArvoreDeArquivos: { id: "7-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
+  escrevaOsTestesDoDominio: { id: "6-acrescente-e-rode-os-primeiros-testes", title: "6. Escreva os testes do domínio" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "7. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "7-confira-sua-arvore-de-arquivos", title: "8. Confira sua árvore de arquivos" },
 }
 
 export default function DomainLesson() {
@@ -229,7 +230,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
             <p>Em <code>validate_name(name)?</code>, o <code>?</code> pega o nome limpo quando recebe <code>Ok</code>. Se receber <code>Err</code>, encerra a função e devolve esse erro. Depois, o <code>match</code> valida o texto no caso de <code>Some(text)</code> e mantém <code>None</code> quando a descrição está ausente. Com os dados prontos, <code>Ok(Self &#123; ... &#125;)</code> devolve a tarefa.</p>
             <Glossary terms={["result", "option", "question_mark"]} />
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsPrimeirosTestes}>
+          <Chapter {...chapters.escrevaOsTestesDoDominio}>
             <p>Com a criação da tarefa pronta, vamos testar as entradas aceitas e os erros de validação.</p>
             <Subchapter id="src-features-task-domain-task-rs" title={<code>src/features/task/domain/task.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`const MAX_NAME_LENGTH: usize = 200;
@@ -383,12 +384,14 @@ mod tests {
 `}</Code>
               <p>O bloco <code>mod tests</code> entrou no fim do arquivo. <code>#[cfg(test)]</code> inclui esse bloco quando o projeto é compilado para executar os testes. Cada função marcada com <code>#[test]</code> vira um caso que o Cargo executa.</p>
               <p>No primeiro teste, <code>assert_eq!</code> compara o nome limpo com o texto esperado. Os demais conferem nomes inválidos, limites de tamanho e a diferença entre uma descrição vazia e uma descrição ausente.</p>
-              <p>Com todos os arquivos salvos, rode este comando dentro de <code>tasks-api</code>.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
             </Subchapter>
             <Glossary terms={["cfg_test", "macro_bang"]} />
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os testes no fim de <code>task.rs</code>, rode a suíte dentro de <code>tasks-api</code>.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

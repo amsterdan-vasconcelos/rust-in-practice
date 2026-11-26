@@ -14,10 +14,15 @@ const objectives = [
 
 const chapters = {
   instaleOSuporteAoBanco: { id: "1-instale-o-suporte-ao-banco", title: "1. Instale o suporte ao banco" },
-  prepareOBancoCompartilhado: { id: "2-declare-os-modulos-da-infraestrutura", title: "2. Prepare o banco compartilhado" },
-  implementeORepositorioDeTarefas: { id: "3-crie-a-tabela-e-implemente-a-gravacao", title: "3. Implemente o repositório de tarefas" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+  declareOsModulosDoBanco: { id: "2-declare-os-modulos-da-infraestrutura", title: "2. Declare os módulos do banco" },
+  abraOBancoEApliqueOEsquema: { id: "abra-o-banco-e-aplique-o-esquema", title: "3. Abra o banco e aplique o esquema" },
+  declareOsModulosDoRepositorio: { id: "3-crie-a-tabela-e-implemente-a-gravacao", title: "4. Declare os módulos do repositório" },
+  implementeAGravacaoNoTurso: { id: "implemente-a-gravacao-no-turso", title: "5. Implemente a gravação de tarefas no Turso" },
+  implementeOContratoNoAdaptador: { id: "implemente-o-contrato-no-adaptador", title: "6. Implemente o contrato no adaptador" },
+  prepareOBancoDeTestes: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare o banco em memória para os testes" },
+  testeAGravacaoNoTurso: { id: "teste-a-gravacao-no-turso", title: "8. Escreva os testes de gravação no Turso" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "9. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "10. Confira sua árvore de arquivos" },
 }
 
 export default function TursoLesson() {
@@ -57,8 +62,8 @@ tokio = { version = "1", features = ["macros", "rt"] }
               <p>Confira que o Toasty entrou nas dependências da aplicação. O Tokio continua disponível para os testes.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.prepareOBancoCompartilhado}>
-            <p>Vamos abrir o banco e preparar a tabela antes de implementar o repositório. <code>src/infra/database</code> reúne a infraestrutura de conexão por tecnologia. Em <code>turso</code>, ficam a função que abre o banco e o SQL que cria a tabela.</p>
+          <Chapter {...chapters.declareOsModulosDoBanco}>
+            <p>Antes de abrir o banco, declare os módulos que vão agrupar a conexão com o Turso em <code>src/infra/database</code>.</p>
             <Code language="bash">{`mkdir -p src/infra/database/turso
 `}</Code>
             <Subchapter id="src-main-rs" title={<code>src/main.rs</code>}>
@@ -86,6 +91,9 @@ fn main() {
 `}</Code>
               <p>O módulo <code>connection</code> expõe a função <code>open_database</code> para a aplicação e para os testes.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.abraOBancoEApliqueOEsquema}>
+            <p>Com os módulos declarados, defina a tabela de tarefas e escreva a função que abre o banco e executa o esquema.</p>
             <Subchapter id="src-infra-turso-schema-sql" title={<code>src/infra/database/turso/schema.sql</code>}>
               <Code language="sql" path="src/infra/database/turso/schema.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY NOT NULL,
@@ -118,7 +126,7 @@ pub async fn open_database(path: &str) -> Result<Db, String> {
               <p><code>open_database</code> abre o banco pelo caminho informado e executa o SQL que <code>include_str!</code> lê de <code>schema.sql</code>. A chamada <code>toasty::models!(crate::*)</code> reúne os modelos do Toasty declarados na crate. Vamos adicionar o modelo <code>TaskRow</code> no próximo capítulo. Se abrir o banco ou criar a tabela falhar, a mensagem contém o caminho e a causa original.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.implementeORepositorioDeTarefas}>
+          <Chapter {...chapters.declareOsModulosDoRepositorio}>
             <p>Crie <code>src/features/task/infra/repositories/turso</code> para a implementação de <code>TaskRepository</code> feita com Turso. Uma implementação para outro banco pode ficar em outra pasta de <code>repositories</code> e cumprir o mesmo contrato. A implementação desta aula recebe o banco aberto no capítulo anterior.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso
 `}</Code>
@@ -147,6 +155,9 @@ pub mod turso_task_repository;
 `}</Code>
               <p>Cada declaração dá um lugar aos arquivos que vamos escrever. <code>pub mod turso_task_repository;</code> também deixa o repositório disponível para a montagem dos serviços.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.implementeAGravacaoNoTurso}>
+            <p>Com os módulos declarados, escreva o modelo da linha e a função que transforma a tarefa em um comando de inserção.</p>
             <Subchapter id="src-features-task-infra-turso-task-row-rs" title={<code>src/features/task/infra/repositories/turso/task_row.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/task_row.rs" checkpoint>{`#[derive(Debug, toasty::Model)]
 #[table = "tasks"]
@@ -187,6 +198,10 @@ pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> 
 `}</Code>
               <p><code>TaskRow::create()</code> monta o INSERT. Quando existe descrição, o código fornece esse texto. Quando ela está ausente, o banco guarda <code>NULL</code>. Clonar o <code>Db</code> dá outro acesso ao mesmo banco.</p>
             </Subchapter>
+            <Glossary terms={["clone"]} />
+          </Chapter>
+          <Chapter {...chapters.implementeOContratoNoAdaptador}>
+            <p>Agora que a função SQL consegue salvar a tarefa, faça <code>TursoTaskRepository</code> implementar o contrato da aplicação e delegar a gravação a essa função.</p>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
@@ -211,10 +226,10 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>O adaptador guarda o <code>Db</code> e implementa a trait da aplicação. Quando recebe <code>save</code>, delega a gravação para a função que acabamos de escrever.</p>
             </Subchapter>
-            <Glossary terms={["clone", "trait"]} />
+            <Glossary terms={["trait"]} />
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsTestes}>
-            <p>Com o repositório implementado, vamos testar a gravação em um banco em memória.</p>
+          <Chapter {...chapters.prepareOBancoDeTestes}>
+            <p>Antes de testar a gravação, prepare uma função de apoio que abra um banco em memória para cada cenário.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso/tests
 `}</Code>
             <p>Os testes de persistência vão ficar junto do adaptador, em arquivos por operação.</p>
@@ -246,6 +261,9 @@ pub(super) async fn test_database() -> Db {
 `}</Code>
               <p><code>:memory:</code> abre um banco em memória para cada cenário.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeAGravacaoNoTurso}>
+            <p>Com um banco em memória disponível para cada teste, confira as descrições salvas e o erro ao gravar um identificador repetido.</p>
             <Subchapter id="src-features-task-infra-turso-tests-saves-rs" title={<code>src/features/task/infra/repositories/turso/tests/saves.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/saves.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
@@ -316,10 +334,13 @@ async fn rejects_duplicate_id() {
 }
 `}</Code>
               <p>Os testes gravam pelo repositório e leem as colunas para conferir descrição preenchida, vazia ou ausente. O último cenário prova que repetir um ID gera erro.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O resumo deve mostrar <strong>17 testes aprovados</strong>, incluindo as 4 verificações de gravação no Turso.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os cenários de gravação escritos, rode a suíte dentro de <code>tasks-api</code> e compare o total com o esperado.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resumo deve mostrar <strong>17 testes aprovados</strong>, incluindo as 4 verificações de gravação no Turso.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

@@ -14,10 +14,17 @@ const objectives = [
 
 const chapters = {
   escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
-  implementeAOperacaoNoBanco: { id: "2-implemente-a-operacao-no-banco", title: "2. Implemente a operação no banco" },
-  conecteOServicoEExponhaARota: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "3. Conecte o serviço e exponha a rota" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "2. Escreva a exclusão no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "3. Ligue a exclusão ao repositório" },
+  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "4. Prepare o módulo HTTP e os serviços" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "5. Escreva o handler de exclusão e registre a rota" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "6. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "7. Teste o caso de uso de exclusão" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "8. Teste a exclusão no Turso" },
+  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "9. Complete a montagem dos serviços" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de exclusão" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
 }
 
 export default function DeleteLesson() {
@@ -92,7 +99,7 @@ impl<R: TaskRepository> DeleteTask<R> {
             </Subchapter>
             <Glossary terms={["as_ref", "result"]} />
           </Chapter>
-          <Chapter {...chapters.implementeAOperacaoNoBanco}>
+          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com o contrato definido, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_task;
@@ -129,6 +136,9 @@ pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOut
 `}</Code>
               <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
+            <p>A função SQL já informa se uma linha foi removida. Ligue-a ao método <code>delete</code> do repositório para expor esse resultado ao caso de uso.</p>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use toasty::Db;
 
@@ -173,8 +183,8 @@ impl TaskRepository for TursoTaskRepository {
               <p>Acrescente <code>delete</code> à implementação da trait do repositório. O método delega a exclusão para a função SQL.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.conecteOServicoEExponhaARota}>
-            <p>Ligue a exclusão ao serviço e exponha <code>{"DELETE /tasks/{id}"}</code>, com resposta vazia em caso de sucesso.</p>
+          <Chapter {...chapters.prepareOModuloHttpEOsServicos}>
+            <p>Com a exclusão implementada no Turso, declare o módulo HTTP e disponibilize o novo caso de uso em <code>TaskServices</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod delete_task;
@@ -184,6 +194,8 @@ pub mod task_response;
 pub mod update_task;
 `}</Code>
               <p>Declare <code>delete_task</code> antes de escrever o novo handler.</p>
+            </Subchapter>
+            <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
 
 use crate::features::task::{
@@ -216,6 +228,9 @@ impl TaskServices {
 `}</Code>
               <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.escrevaOHandlerERegistreARota}>
+            <p>Com o serviço disponível, escreva o handler para <code>DELETE /tasks/&#123;id&#125;</code> e registre a rota, que responde sem corpo quando a remoção dá certo.</p>
             <Subchapter id="src-features-task-infra-http-delete-task-rs" title={<code>src/features/task/infra/http/axum/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/delete_task.rs" checkpoint>{`use std::sync::Arc;
 
@@ -274,8 +289,8 @@ pub fn router() -> Router<Arc<TaskServices>> {
               <p><code>.delete(delete_task)</code> acrescenta o DELETE ao caminho que já atende PUT. O método da requisição define qual handler vai executar.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsTestes}>
-            <p>Vamos verificar que só a tarefa escolhida é excluída e que uma nova tentativa devolve o erro esperado.</p>
+          <Chapter {...chapters.prepareORepositorioEmMemoria}>
+            <p>Antes de testar o caso de uso, ensine o repositório em memória a remover somente a tarefa com o ID solicitado.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use std::sync::Mutex;
 
@@ -356,6 +371,9 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p><code>retain</code> mantém no vetor as tarefas cujo ID é diferente do solicitado. Comparar o tamanho antes e depois indica se alguma foi apagada.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeOCasoDeUso}>
+            <p>Com o repositório em memória atualizado, confira o que a aplicação devolve ao excluir uma tarefa, ao receber um ID ausente e quando a gravação falha.</p>
             <Subchapter id="src-features-task-app-usecases-delete-task-rs" title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
 
@@ -439,6 +457,9 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeAOperacaoNoTurso}>
+            <p>Agora use o Turso para verificar a remoção de apenas um registro, o resultado para um ID ausente e a falha de execução do SQL.</p>
             <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
@@ -514,6 +535,9 @@ async fn returns_delete_failure() {
 `}</Code>
               <p><strong>Turso · 3 testes novos.</strong> A suíte confere que só o registro escolhido é apagado, que um ID ausente é tratado como <code>NotFound</code> e que falhas são propagadas.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.completeOsServicos}>
+            <p>Com os testes de persistência escritos, salve a versão completa de <code>TaskServices</code>, incluindo o teste de criação que já existia.</p>
             <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
@@ -585,6 +609,9 @@ mod tests {
 `}</Code>
               <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeARotaHttp}>
+            <p>Envie requisições <code>DELETE</code> ao router e confira a resposta vazia, o retorno para uma tarefa ausente e a falha de persistência.</p>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
 mod delete_task;
@@ -675,10 +702,13 @@ async fn persistence_failure_returns_internal_server_error() {
 }
 `}</Code>
               <p><strong>HTTP · 3 testes novos.</strong> Os cenários conferem status 204 com corpo vazio e exclusão seletiva, status 404 para ID ausente e status 500 quando o banco falha.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O resumo deve mostrar <strong>57 testes aprovados</strong>. Os quatro métodos do CRUD já estão cobertos pela suíte.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os testes da exclusão incluídos, rode a suíte na raiz de <code>tasks-api</code> para verificar as quatro operações do CRUD.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resumo deve mostrar <strong>57 testes aprovados</strong>. Os quatro métodos do CRUD já estão cobertos pela suíte.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

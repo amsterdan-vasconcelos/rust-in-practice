@@ -14,10 +14,18 @@ const objectives = [
 
 const chapters = {
   escrevaAOperacaoNaAplicacao: { id: "1-escreva-a-operacao-na-aplicacao", title: "1. Escreva a operação na aplicação" },
-  implementeAOperacaoNoBanco: { id: "2-implemente-a-operacao-no-banco", title: "2. Implemente a operação no banco" },
-  conecteOServicoEExponhaARota: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "3. Conecte o serviço e exponha a rota" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "2. Escreva a atualização no Turso" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "3. Ligue a atualização ao repositório" },
+  prepareOModuloHttpEOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "4. Prepare o módulo HTTP e os serviços" },
+  escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "5. Escreva o handler de atualização" },
+  registreARota: { id: "registre-a-rota-de-atualizacao", title: "6. Registre a rota de atualização" },
+  prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare o repositório em memória" },
+  testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "8. Teste o caso de uso de atualização" },
+  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a atualização no Turso" },
+  completeOsServicos: { id: "complete-a-montagem-dos-servicos", title: "10. Complete a montagem dos serviços" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de atualização" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
 }
 
 export default function UpdateLesson() {
@@ -97,7 +105,7 @@ impl<R: TaskRepository> UpdateTask<R> {
             </Subchapter>
             <Glossary terms={["result", "option"]} />
           </Chapter>
-          <Chapter {...chapters.implementeAOperacaoNoBanco}>
+          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com a operação definida, implemente a atualização no Turso e trate o caso em que nenhuma linha corresponde ao identificador.</p>
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
@@ -139,6 +147,9 @@ pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTask
               <p>Os três <code>bind</code> preenchem o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> indica que a descrição é texto mesmo quando seu valor vai ser <code>NULL</code>.</p>
               <p>O <code>WHERE id = ?3</code> limita a atualização à tarefa desejada. Se nenhuma linha for afetada, o resultado é <code>NotFound</code>.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
+            <p>Com a operação SQL pronta, implemente <code>update</code> no repositório para devolver à aplicação o resultado da atualização.</p>
             <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
@@ -176,8 +187,8 @@ impl TaskRepository for TursoTaskRepository {
               <p>O adaptador implementa o novo método chamando <code>update_task</code>. Os métodos de criação e consulta continuam no mesmo repositório.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.conecteOServicoEExponhaARota}>
-            <p>Conecte a atualização ao serviço e use o identificador da URL em <code>{"PUT /tasks/{id}"}</code>.</p>
+          <Chapter {...chapters.prepareOModuloHttpEOsServicos}>
+            <p>Com a atualização implementada no Turso, declare o módulo HTTP e conecte o novo caso de uso a <code>TaskServices</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -186,6 +197,8 @@ pub mod task_response;
 pub mod update_task;
 `}</Code>
               <p>Declare <code>update_task</code> antes de escrever o novo handler.</p>
+            </Subchapter>
+            <Subchapter id="prepare-os-servicos" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
 
 use crate::features::task::{
@@ -211,6 +224,9 @@ impl TaskServices {
 `}</Code>
               <p>Acrescente <code>update</code> aos serviços. Ele recebe um repositório que acessa o mesmo banco usado pelas outras operações.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.escrevaOHandler}>
+            <p>Com o serviço disponível, escreva o handler que lê o ID na URL, valida os novos dados e converte o resultado em resposta HTTP.</p>
             <Subchapter id="src-features-task-infra-http-update-task-rs" title={<code>src/features/task/infra/http/axum/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/update_task.rs" checkpoint>{`use std::sync::Arc;
 
@@ -264,6 +280,10 @@ pub async fn update_task(
               <p><code>Path&lt;String&gt;</code> retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar <code>null</code>, o novo valor será <code>None</code> e a descrição anterior será removida.</p>
               <p>Depois de validar a entrada e executar a atualização, <code>ok_or</code> transforma <code>None</code> em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.</p>
             </Subchapter>
+            <Glossary terms={["option"]} />
+          </Chapter>
+          <Chapter {...chapters.registreARota}>
+            <p>Com o handler pronto, associe-o ao método <code>PUT</code> no caminho de uma tarefa específica.</p>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{
     http::axum::{create_task::create_task, list_tasks::list_tasks, update_task::update_task},
@@ -283,10 +303,9 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>put(update_task)</code> registra o método PUT no caminho de uma tarefa específica, <code>/tasks/&#123;id&#125;</code>.</p>
             </Subchapter>
-            <Glossary terms={["option"]} />
           </Chapter>
-          <Chapter {...chapters.acrescenteERodeOsTestes}>
-            <p>Vamos conferir se a atualização persiste os dados, preserva as outras tarefas e responde corretamente quando o identificador não existe.</p>
+          <Chapter {...chapters.prepareORepositorioEmMemoria}>
+            <p>Para testar a atualização na aplicação, acrescente ao repositório em memória uma operação que procure pelo ID e substitua apenas a tarefa encontrada.</p>
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
@@ -347,6 +366,9 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p>A busca pelo ID encontra a posição que devemos atualizar no vetor. O fake usa as mesmas variantes de resultado do contrato e permite simular erro.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeOCasoDeUso}>
+            <p>Use o repositório em memória para conferir a atualização, a rejeição de dados inválidos, a ausência da tarefa e uma falha de gravação.</p>
             <Subchapter id="src-features-task-app-usecases-update-task-rs" title={<code>src/features/task/app/usecases/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
@@ -499,6 +521,9 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 5 testes novos.</strong> Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeAOperacaoNoTurso}>
+            <p>Passe aos testes com Turso. Confira se a atualização altera o registro certo e o que ocorre quando o ID não existe.</p>
             <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
@@ -601,6 +626,9 @@ async fn returns_update_failure() {
 `}</Code>
               <p><strong>Turso · 4 testes novos.</strong> As verificações conferem atualização seletiva, repetição do PUT, remoção da descrição, ID ausente e falha técnica.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.completeOsServicos}>
+            <p>Com os testes de persistência escritos, salve a versão completa de <code>TaskServices</code>, incluindo o teste de criação que já existia.</p>
             <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
@@ -665,6 +693,9 @@ mod tests {
 `}</Code>
               <p>Esta é a versão completa dos serviços. O teste de integração da criação permanece no final do arquivo.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.testeARotaHttp}>
+            <p>Agora envie requisições <code>PUT</code> ao router para conferir a resposta, os dados persistidos e a rejeição de entradas inválidas.</p>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
 mod list_tasks;
@@ -847,10 +878,13 @@ async fn persistence_failure_returns_internal_server_error() {
 }
 `}</Code>
               <p><strong>HTTP · 5 testes novos.</strong> Os cenários verificam a resposta atualizada, descrição omitida ou nula, ID ausente, dados inválidos e erro de banco.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O resumo deve mostrar <strong>48 testes aprovados</strong>. Os testes com mais de uma tarefa conferem que o PUT preserva os outros registros.</p>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os testes do <code>PUT</code> no lugar, rode a suíte na raiz de <code>tasks-api</code> para verificar todas as operações da API.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resumo deve mostrar <strong>48 testes aprovados</strong>. Os testes com mais de uma tarefa conferem que o PUT preserva os outros registros.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>

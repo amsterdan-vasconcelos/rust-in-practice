@@ -9,15 +9,18 @@ import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
 const objectives = [
   "Ler JSON com os extratores nativos do Axum",
   "Entregar os serviços às rotas com State e Arc",
+  "Escolher como devolver status, cabeçalhos e corpo",
   "Montar a rota de criação e conferir sua resposta",
 ]
 
 const chapters = {
   prepareAsDependenciasDoServidor: { id: "1-prepare-as-dependencias-do-servidor", title: "1. Prepare as dependências do servidor" },
   declareOsModulosHttp: { id: "2-declare-os-modulos-http", title: "2. Declare os módulos HTTP" },
-  escrevaOHandlerEMonteOServidor: { id: "3-escreva-o-handler-e-monte-o-servidor", title: "3. Escreva o handler e monte o servidor" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "4. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "5. Confira sua árvore de arquivos" },
+  escrevaOHandler: { id: "3-escreva-o-handler-e-monte-o-servidor", title: "3. Escreva o handler de criação" },
+  entendaAsRespostas: { id: "4-entenda-as-respostas-do-axum", title: "4. Entenda as respostas do Axum" },
+  monteOServidor: { id: "5-monte-o-servidor", title: "5. Registre a rota e monte o servidor" },
+  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "6. Acrescente e rode os testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
 }
 
 export default function HttpCreateLesson() {
@@ -80,8 +83,8 @@ pub mod task_response;
               <p>Cada linha declara um dos arquivos HTTP que vamos criar a seguir.</p>
             </Subchapter>
           </Chapter>
-          <Chapter {...chapters.escrevaOHandlerEMonteOServidor}>
-            <p>Vamos definir o JSON de saída, implementar o handler e ligar a rota aos serviços da aplicação.</p>
+          <Chapter {...chapters.escrevaOHandler}>
+            <p>Antes de registrar a rota, vamos definir o JSON de saída e escrever a função que recebe a requisição e chama o caso de uso de criação.</p>
             <Subchapter id="src-features-task-infra-http-task-response-rs" title={<code>src/features/task/infra/http/axum/task_response.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/task_response.rs" checkpoint>{`use serde::Serialize;
 
@@ -153,6 +156,78 @@ pub async fn create_task(
               <p><code>CreateTaskRequest</code> representa a entrada. <code>#[derive(Deserialize)]</code> permite preencher seus campos a partir do JSON enviado pelo cliente. O Axum chama o handler com os serviços em <code>State</code> e a entrada em <code>Json</code>. O argumento <code>Json</code> fica por último porque lê o corpo da requisição.</p>
               <p>O <code>Arc&lt;TaskServices&gt;</code> dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.</p>
             </Subchapter>
+            <Glossary terms={["from_into", "state", "json", "arc", "map_err", "question_mark"]} />
+          </Chapter>
+          <Chapter {...chapters.entendaAsRespostas}>
+            <p>O handler já devolve uma tupla com status e JSON no caso de sucesso. Antes de ligar a função à rota, vamos ver como o Axum monta essa resposta e quais retornos servem para outros casos. Os exemplos deste capítulo são independentes e servem para experimentar esses formatos.</p>
+            <Subchapter title="Retorne um tipo que implemente IntoResponse">
+              <p>No Axum, o retorno de um handler precisa implementar <code>IntoResponse</code>. O método <code>into_response()</code> converte o valor em <code>Response</code>, que contém o status HTTP, os cabeçalhos e o corpo. A escolha do tipo determina que partes o Axum preenche.</p>
+              <ul>
+                <li><code>()</code> retorna <code>200 OK</code> com corpo vazio. Para indicar a ausência de conteúdo com status <code>204</code>, retorne <code>StatusCode::NO_CONTENT</code> ou <code>NoContent</code>.</li>
+                <li><code>&amp;str</code> estático e <code>String</code> retornam texto com <code>text/plain; charset=utf-8</code>. Um <code>Vec&lt;u8&gt;</code> retorna bytes com <code>application/octet-stream</code>.</li>
+                <li><code>Json&lt;T&gt;</code> serializa um valor que implementa <code>Serialize</code> e envia <code>application/json</code>. Quando a conversão dá certo, o status padrão é <code>200 OK</code>.</li>
+                <li><code>Html</code> envia um corpo HTML com <code>text/html; charset=utf-8</code>. <code>Redirect::to</code> envia <code>303 See Other</code> com o cabeçalho <code>Location</code>.</li>
+              </ul>
+              <Code language="rust">{`use axum::{Json, http::StatusCode, response::Html};
+
+async fn health() -> &'static str {
+    "API funcionando"
+}
+
+async fn task_names() -> Json<[&'static str; 1]> {
+    Json(["Estudar Rust"])
+}
+
+async fn help() -> Html<&'static str> {
+    Html("<h1>Guia de tarefas</h1>")
+}
+
+async fn removed() -> StatusCode {
+    StatusCode::NO_CONTENT
+}
+`}</Code>
+            </Subchapter>
+            <Subchapter title="Combine status, cabeçalhos e corpo">
+              <p>Na tupla <code>(StatusCode::CREATED, Json(task.into()))</code>, o status troca o <code>200</code> padrão por <code>201</code> e o <code>Json</code> fornece o corpo e o tipo do conteúdo. O último item da tupla é a resposta base. Você também pode usar <code>(cabeçalhos, corpo)</code> para manter o status da resposta base, ou <code>(status, cabeçalhos, corpo)</code> para escolher o status.</p>
+              <Code language="rust">{`use axum::{
+    Json,
+    http::{StatusCode, header},
+    response::IntoResponse,
+};
+
+async fn task_summary() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(["Estudar Rust"]),
+    )
+}
+`}</Code>
+              <p>O valor acima envia <code>200 OK</code>, <code>Cache-Control: no-store</code> e um array JSON. Um <code>HeaderMap</code> também pode ocupar a posição dos cabeçalhos. Esses itens implementam <code>IntoResponseParts</code>, a trait para acrescentar cabeçalhos e extensões da resposta. O status explícito fica no primeiro item, e a resposta base fica no último.</p>
+            </Subchapter>
+            <Subchapter title="Escolha o retorno quando houver mais de um resultado">
+              <p>Na assinatura de <code>create_task</code>, o <code>Result</code> separa dois tipos concretos. No <code>Ok</code>, o Axum converte <code>(StatusCode, Json&lt;TaskResponse&gt;)</code> em resposta. No <code>Err</code>, converte <code>(StatusCode, String)</code> em status com corpo de texto. Como o tipo de erro está escrito na assinatura, o Rust sabe que erro propagar com <code>?</code>.</p>
+              <p><code>impl IntoResponse</code> abrevia a assinatura quando todos os caminhos retornam o mesmo tipo concreto. Para escolher entre tipos diferentes em um <code>if</code> ou <code>match</code>, você pode declarar <code>Response</code> e chamar <code>.into_response()</code> em cada ramo.</p>
+              <Code language="rust">{`use axum::{
+    Json,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+
+fn task_lookup(name: Option<String>) -> Response {
+    match name {
+        Some(name) => Json(name).into_response(),
+        None => (StatusCode::NOT_FOUND, "tarefa não encontrada").into_response(),
+    }
+}
+`}</Code>
+              <p>Os dois ramos agora devolvem <code>Response</code>. Quando precisar montar a resposta manualmente, <code>Response::builder()</code> permite definir status, cabeçalhos e corpo. Um tipo de erro próprio também pode implementar <code>IntoResponse</code> para concentrar essa conversão e reutilizá-la entre handlers.</p>
+              <p><a href="https://docs.rs/axum/latest/axum/response/index.html">Respostas na documentação do Axum</a> · <a href="https://docs.rs/axum/0.8.9/axum/response/trait.IntoResponseParts.html">Referência de IntoResponseParts</a></p>
+            </Subchapter>
+            <Glossary terms={["json_format", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.monteOServidor}>
+            <p>Com o handler pronto, ligue-o ao <code>POST /tasks</code>. Em seguida, forneça os serviços ao router e inicie o servidor no endereço local.</p>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{http::axum::create_task::create_task, services::TaskServices};
 
@@ -216,7 +291,6 @@ async fn main() -> Result<(), String> {
               <p>O <code>main</code> abre <code>tasks.db</code>, cria os serviços e chama o router. Depois, <code>TcpListener::bind</code> abre o endereço local <code>127.0.0.1:3000</code> e <code>axum::serve</code> executa o servidor.</p>
               <p>A checagem de argumentos vem antes de abrir o banco. Se abrir a porta ou executar o servidor falhar, <code>map_err</code> inclui a mensagem do erro original na <code>String</code> retornada.</p>
             </Subchapter>
-            <Glossary terms={["from_into", "state", "json", "arc", "map_err", "question_mark", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
             <p>Com a rota montada, vamos enviar requisições ao router e conferir os status e os corpos das respostas.</p>

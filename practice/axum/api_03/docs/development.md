@@ -23,7 +23,7 @@ diretório recém-criado. O Turso cria o arquivo e aplica
 
 ## Executar a referência pronta
 
-Execute os comandos abaixo dentro da pasta `api_03/` deste repositório.
+Execute os comandos abaixo dentro da pasta `practice/axum/api_03/` deste repositório.
 São necessários Rust/Cargo,
 rustfmt e Clippy. Node/pnpm não são necessários para os testes Rust desta pasta.
 O `package.json` oferece atalhos para os comandos Cargo. Verifique formato,
@@ -75,7 +75,7 @@ cargo build --release --locked
 cargo run -- export-openapi openapi.json
 ```
 
-Partindo da pasta learn-apis-axum, use --manifest-path api_03/Cargo.toml.
+Partindo da pasta rust-in-practice, use --manifest-path practice/axum/api_03/Cargo.toml.
 Essa opção escolhe o manifesto, sem mudar o diretório de execução nem o local
 em que .env e caminhos relativos são interpretados. Para o uso habitual, prefira
 entrar na pasta api_03 antes de executar o servidor.

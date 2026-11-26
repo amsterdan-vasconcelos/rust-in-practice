@@ -4,13 +4,13 @@ Primeira versão didática de uma API de tarefas. A aplicação possui uma únic
 
 ## Material completo de ensino e evolução
 
-O [site](../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](../docs/api_01/README.md) reúne arquitetura, HTTP, persistência, testes e orientações para a próxima API.
+O [site](../../../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](../../../docs/api_01/README.md) reúne arquitetura, HTTP, persistência, testes e orientações para a próxima API.
 
-- [Construir do zero](../site/src/pages/axum/api_01/project.tsx)
-- [Contrato HTTP](../docs/api_01/http-api.md)
-- [Decisões e simplificações](../docs/api_01/decisions.md)
-- [Preparar a API 02](../docs/api_01/api-02.md)
-- [Verificar as aulas](../docs/api_01/verification.md)
+- [Construir do zero](../../../site/src/pages/axum/api_01/project.tsx)
+- [Contrato HTTP](../../../docs/api_01/http-api.md)
+- [Decisões e simplificações](../../../docs/api_01/decisions.md)
+- [Preparar a API 02](../../../docs/api_01/api-02.md)
+- [Verificar as aulas](../../../docs/api_01/verification.md)
 
 ## Requisitos
 
@@ -21,10 +21,10 @@ O Turso roda localmente, dentro da aplicação. Não é necessário criar conta,
 
 ## Executar
 
-A partir da pasta raiz `learn-apis-axum`:
+A partir da pasta raiz `rust-in-practice`:
 
 ```bash
-cd api_01
+cd practice/axum/api_01
 cargo run
 ```
 

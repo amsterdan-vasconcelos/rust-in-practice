@@ -19,10 +19,10 @@ A trilha instala dependências somente quando são usadas e testa cada camada an
 
 É necessária uma toolchain Rust com suporte à edição 2024. Não é necessária conta, token ou CLI do Turso: a implementação usa o driver Turso do Toasty com banco local.
 
-A partir da pasta learn-apis-axum:
+A partir da pasta rust-in-practice:
 
 ```bash
-cd api_02
+cd practice/axum/api_02
 cargo run
 ```
 

@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Decisões da API 01](decisions.md) · [Preparação da API 02](api-02.md)
 
-Esta comparação usa a API 03 como referência arquitetural do aprendizado. A [trilha da API 02](../../api_02/docs/README.md) oferece uma etapa intermediária para aprender listas, newtypes e paginação.
+Esta comparação usa a API 03 como referência arquitetural do aprendizado. A [trilha da API 02](../../practice/axum/api_02/docs/README.md) oferece uma etapa intermediária para aprender listas, newtypes e paginação.
 
 ## Comparação de escopo e modelo
 
@@ -49,13 +49,13 @@ A API 01 lista as tarefas em `GET /tasks`. Na API 03, `GET /lists/{id}/tasks` li
 
 ## Pontos de consulta na referência
 
-- [Modelo de tarefa](../../api_03/src/features/task/domain/task.rs).
-- [Contrato de persistência de tarefas](../../api_03/src/features/task/app/interfaces/task_repository.rs).
-- [Criação com lista e resultados de negócio](../../api_03/src/features/task/app/usecases/create_task.rs).
-- [ApiJson](../../api_03/src/infra/http/json.rs).
-- [Paginação de domínio/aplicação](../../api_03/src/shared/pagination.rs).
-- [Estado da aplicação](../../api_03/src/app_state.rs).
-- [Guia de arquitetura da referência](../../api_03/docs/architecture.md).
-- [Autenticação e autorização](../../api_03/docs/authentication.md).
+- [Modelo de tarefa](../../practice/axum/api_03/src/features/task/domain/task.rs).
+- [Contrato de persistência de tarefas](../../practice/axum/api_03/src/features/task/app/interfaces/task_repository.rs).
+- [Criação com lista e resultados de negócio](../../practice/axum/api_03/src/features/task/app/usecases/create_task.rs).
+- [ApiJson](../../practice/axum/api_03/src/infra/http/json.rs).
+- [Paginação de domínio/aplicação](../../practice/axum/api_03/src/shared/pagination.rs).
+- [Estado da aplicação](../../practice/axum/api_03/src/app_state.rs).
+- [Guia de arquitetura da referência](../../practice/axum/api_03/docs/architecture.md).
+- [Autenticação e autorização](../../practice/axum/api_03/docs/authentication.md).
 
 Os testes da referência pertencem à referência. A API 01 só deve anunciar os 57 testes que realmente tem, e as próximas versões devem registrar seus próprios testes e limites.

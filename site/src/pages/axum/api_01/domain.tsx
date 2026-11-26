@@ -389,20 +389,22 @@ mod tests {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`learn-apis-axum/
-└── api_01/
-    ├── Cargo.lock
-    ├── Cargo.toml
-    ├── src/
-    │   ├── features/
-    │   │   ├── mod.rs
-    │   │   └── task/
-    │   │       ├── domain/
-    │   │       │   ├── mod.rs
-    │   │       │   └── task.rs
-    │   │       └── mod.rs
-    │   └── main.rs
-    └── target/
+            <Code language="text">{`rust-in-practice/
+└── practice/
+    └── axum/
+        └── api_01/
+            ├── Cargo.lock
+            ├── Cargo.toml
+            ├── src/
+            │   ├── features/
+            │   │   ├── mod.rs
+            │   │   └── task/
+            │   │       ├── domain/
+            │   │       │   ├── mod.rs
+            │   │       │   └── task.rs
+            │   │       └── mod.rs
+            │   └── main.rs
+            └── target/
 `}</Code>
             <p>Os testes que você acabou de rodar ficam dentro de <code>task.rs</code>, no bloco <code>mod tests</code>.</p>
           </Chapter>

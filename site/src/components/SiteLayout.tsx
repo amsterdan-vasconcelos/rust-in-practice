@@ -5,7 +5,7 @@ import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/solid/progre
 import { Show } from "solid-js"
 import { SiteToasts } from "./SiteToasts"
 
-const sourceUrl = "https://github.com/amsterdan-vasconcelos/learn-apis-axum"
+const sourceUrl = "https://github.com/amsterdan-vasconcelos/rust-in-practice"
 
 function SiteBrand() {
   return (

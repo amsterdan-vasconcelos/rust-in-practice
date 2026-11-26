@@ -1,6 +1,6 @@
 # Documentação da API 01
 
-[Execução e exemplos rápidos](../../api_01/README.md)
+[Execução e exemplos rápidos](../../practice/axum/api_01/README.md)
 
 Esta documentação reúne os guias de arquitetura, HTTP, persistência e testes da API 01. As [aulas do site](../../site/src/pages/axum/api_01/) reconstroem a API 01 do zero e dão a base conceitual para a construção independente da API 02.
 

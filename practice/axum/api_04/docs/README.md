@@ -1,7 +1,7 @@
 # Documentação do backend
 
 Este é o ponto de entrada da documentação da `api_04`, a etapa de autenticação
-em `learn-apis-axum`. Os capítulos descrevem o código atual,
+em `rust-in-practice`. Os capítulos descrevem o código atual,
 incluindo o pool de conexões, as proteções HTTP e os testes.
 
 A API 04 é um projeto independente no curso. Comece com `cargo new` em uma

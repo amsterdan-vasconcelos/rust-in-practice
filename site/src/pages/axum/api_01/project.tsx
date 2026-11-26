@@ -66,24 +66,29 @@ export default function ProjectLesson() {
                     <Chapter {...chapters.crieAPastaDoCurso}>
                         <p>
                             Abra o terminal no local onde você quer guardar seus
-                            projetos. Crie a pasta <code>learn-apis-axum</code>{" "}
+                            projetos. Crie a pasta <code>rust-in-practice</code>{" "}
                             e entre nela. Essa será a pasta principal do curso e
                             vai reunir as quatro APIs.
                         </p>
                         <Code language="bash">
-                            {`mkdir learn-apis-axum cd learn-apis-axum`}
+                            {`mkdir rust-in-practice
+cd rust-in-practice`}
                         </Code>
                     </Chapter>
                     <Chapter {...chapters.crieAPastaDaApi01}>
                         <p>
-                            Dentro de <code>learn-apis-axum</code>, crie a pasta{" "}
-                            <code>api_01</code> e entre nela. Nas próximas
-                            aulas, vamos trabalhar dentro de <code>api_01</code>
-                            .
+                            Dentro de <code>rust-in-practice</code>, crie a pasta{" "}
+                            <code>practice/axum/api_01</code> e entre nela. Nas próximas
+                            aulas, vamos trabalhar dentro de <code>api_01</code>.
                         </p>
-                        <Code language="bash">{`mkdir api_01
-cd api_01
+                        <Code language="bash">{`mkdir -p practice/axum/api_01
+cd practice/axum/api_01
 `}</Code>
+                        <p>
+                            A opção <code>-p</code> cria também as pastas{" "}
+                            <code>practice</code> e <code>axum</code> se elas
+                            ainda não existirem.
+                        </p>
                     </Chapter>
                     <Chapter {...chapters.inicieOProjetoRust}>
                         <p>
@@ -182,13 +187,15 @@ edition = "2024"
                     </Chapter>
                     <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
                         <p>Sua árvore de arquivos deve ficar assim.</p>
-                        <Code language="text">{`learn-apis-axum/
-└── api_01/
-    ├── Cargo.lock
-    ├── Cargo.toml
-    ├── src/
-    │   └── main.rs
-    └── target/
+                        <Code language="text">{`rust-in-practice/
+└── practice/
+    └── axum/
+        └── api_01/
+            ├── Cargo.lock
+            ├── Cargo.toml
+            ├── src/
+            │   └── main.rs
+            └── target/
 `}</Code>
                         <p>
                             O Cargo gera <code>Cargo.lock</code> e{" "}

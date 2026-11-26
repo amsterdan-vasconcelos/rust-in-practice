@@ -49,7 +49,7 @@ cargo test -- --list
 cargo clippy --all-targets -- -D warnings
 ```
 
-Execute na raiz de api_02. Em uma pasta pai, use --manifest-path api_02/Cargo.toml. Falha de compilação e running 0 tests não equivalem a validar uma regra. Se aparecer bloqueio no diretório de build, confira outro processo Cargo ativo antes de abrir outra execução concorrente.
+Execute na raiz de api_02. A partir da raiz do repositório, use `--manifest-path practice/axum/api_02/Cargo.toml`. Falha de compilação e running 0 tests não equivalem a validar uma regra. Se aparecer bloqueio no diretório de build, confira outro processo Cargo ativo antes de abrir outra execução concorrente.
 
 ## Distribuição atual
 

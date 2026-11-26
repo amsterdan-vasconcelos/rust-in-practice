@@ -71,78 +71,80 @@ cargo clippy --all-targets
 cargo test
 `}</Code>
             <p><code>cargo fmt --check</code> confere a formatação. O Clippy aponta padrões que podem ser melhorados. Com <code>--all-targets</code>, ele revisa também os arquivos de teste. <code>cargo test</code> executa esses testes.</p>
-            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/learn-apis-axum/blob/main/docs/api_01/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
+            <p>A suíte completa deve ter <strong>57 testes aprovados</strong>. Você também pode consultar o <a href={"https://github.com/amsterdan-vasconcelos/rust-in-practice/blob/main/docs/api_01/http-api.md"}>contrato HTTP</a> para experimentar as rotas com o servidor local.</p>
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`learn-apis-axum/
-└── api_01/
-    ├── Cargo.lock
-    ├── Cargo.toml
-    ├── src/
-    │   ├── app/
-    │   │   ├── mod.rs
-    │   │   ├── router.rs
-    │   │   └── tests/
-    │   │       ├── create_task.rs
-    │   │       ├── delete_task.rs
-    │   │       ├── list_tasks.rs
-    │   │       ├── mod.rs
-    │   │       ├── support.rs
-    │   │       └── update_task.rs
-    │   ├── features/
-    │   │   ├── mod.rs
-    │   │   └── task/
-    │   │       ├── app/
-    │   │       │   ├── interfaces/
-    │   │       │   │   ├── mod.rs
-    │   │       │   │   └── task_repository.rs
-    │   │       │   ├── mod.rs
-    │   │       │   └── usecases/
-    │   │       │       ├── create_task.rs
-    │   │       │       ├── delete_task.rs
-    │   │       │       ├── list_tasks.rs
-    │   │       │       ├── mod.rs
-    │   │       │       ├── test_repository.rs
-    │   │       │       └── update_task.rs
-    │   │       ├── domain/
-    │   │       │   ├── mod.rs
-    │   │       │   └── task.rs
-    │   │       ├── infra/
-    │   │       │   ├── http/
-    │   │       │   │   ├── create_task.rs
-    │   │       │   │   ├── delete_task.rs
-    │   │       │   │   ├── list_tasks.rs
-    │   │       │   │   ├── mod.rs
-    │   │       │   │   ├── routes.rs
-    │   │       │   │   ├── task_response.rs
-    │   │       │   │   └── update_task.rs
-    │   │       │   ├── mod.rs
-    │   │       │   ├── services.rs
-    │   │       │   └── turso/
-    │   │       │       ├── delete_task.rs
-    │   │       │       ├── find_tasks.rs
-    │   │       │       ├── mod.rs
-    │   │       │       ├── save_task.rs
-    │   │       │       ├── task_row.rs
-    │   │       │       ├── tests/
-    │   │       │       │   ├── deletes.rs
-    │   │       │       │   ├── mod.rs
-    │   │       │       │   ├── queries.rs
-    │   │       │       │   ├── saves.rs
-    │   │       │       │   ├── support.rs
-    │   │       │       │   └── updates.rs
-    │   │       │       ├── turso_task_repository.rs
-    │   │       │       └── update_task.rs
-    │   │       └── mod.rs
-    │   ├── infra/
-    │   │   ├── mod.rs
-    │   │   └── turso/
-    │   │       ├── database.rs
-    │   │       ├── mod.rs
-    │   │       └── schema.sql
-    │   └── main.rs
-    └── target/
+            <Code language="text">{`rust-in-practice/
+└── practice/
+    └── axum/
+        └── api_01/
+            ├── Cargo.lock
+            ├── Cargo.toml
+            ├── src/
+            │   ├── app/
+            │   │   ├── mod.rs
+            │   │   ├── router.rs
+            │   │   └── tests/
+            │   │       ├── create_task.rs
+            │   │       ├── delete_task.rs
+            │   │       ├── list_tasks.rs
+            │   │       ├── mod.rs
+            │   │       ├── support.rs
+            │   │       └── update_task.rs
+            │   ├── features/
+            │   │   ├── mod.rs
+            │   │   └── task/
+            │   │       ├── app/
+            │   │       │   ├── interfaces/
+            │   │       │   │   ├── mod.rs
+            │   │       │   │   └── task_repository.rs
+            │   │       │   ├── mod.rs
+            │   │       │   └── usecases/
+            │   │       │       ├── create_task.rs
+            │   │       │       ├── delete_task.rs
+            │   │       │       ├── list_tasks.rs
+            │   │       │       ├── mod.rs
+            │   │       │       ├── test_repository.rs
+            │   │       │       └── update_task.rs
+            │   │       ├── domain/
+            │   │       │   ├── mod.rs
+            │   │       │   └── task.rs
+            │   │       ├── infra/
+            │   │       │   ├── http/
+            │   │       │   │   ├── create_task.rs
+            │   │       │   │   ├── delete_task.rs
+            │   │       │   │   ├── list_tasks.rs
+            │   │       │   │   ├── mod.rs
+            │   │       │   │   ├── routes.rs
+            │   │       │   │   ├── task_response.rs
+            │   │       │   │   └── update_task.rs
+            │   │       │   ├── mod.rs
+            │   │       │   ├── services.rs
+            │   │       │   └── turso/
+            │   │       │       ├── delete_task.rs
+            │   │       │       ├── find_tasks.rs
+            │   │       │       ├── mod.rs
+            │   │       │       ├── save_task.rs
+            │   │       │       ├── task_row.rs
+            │   │       │       ├── tests/
+            │   │       │       │   ├── deletes.rs
+            │   │       │       │   ├── mod.rs
+            │   │       │       │   ├── queries.rs
+            │   │       │       │   ├── saves.rs
+            │   │       │       │   ├── support.rs
+            │   │       │       │   └── updates.rs
+            │   │       │       ├── turso_task_repository.rs
+            │   │       │       └── update_task.rs
+            │   │       └── mod.rs
+            │   ├── infra/
+            │   │   ├── mod.rs
+            │   │   └── turso/
+            │   │       ├── database.rs
+            │   │       ├── mod.rs
+            │   │       └── schema.sql
+            │   └── main.rs
+            └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>api_01</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
           </Chapter>

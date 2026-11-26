@@ -237,29 +237,31 @@ mod tests {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`learn-apis-axum/
-└── api_01/
-    ├── Cargo.lock
-    ├── Cargo.toml
-    ├── src/
-    │   ├── features/
-    │   │   ├── mod.rs
-    │   │   └── task/
-    │   │       ├── app/
-    │   │       │   ├── interfaces/
-    │   │       │   │   ├── mod.rs
-    │   │       │   │   └── task_repository.rs
-    │   │       │   ├── mod.rs
-    │   │       │   └── usecases/
-    │   │       │       ├── create_task.rs
-    │   │       │       ├── mod.rs
-    │   │       │       └── test_repository.rs
-    │   │       ├── domain/
-    │   │       │   ├── mod.rs
-    │   │       │   └── task.rs
-    │   │       └── mod.rs
-    │   └── main.rs
-    └── target/
+            <Code language="text">{`rust-in-practice/
+└── practice/
+    └── axum/
+        └── api_01/
+            ├── Cargo.lock
+            ├── Cargo.toml
+            ├── src/
+            │   ├── features/
+            │   │   ├── mod.rs
+            │   │   └── task/
+            │   │       ├── app/
+            │   │       │   ├── interfaces/
+            │   │       │   │   ├── mod.rs
+            │   │       │   │   └── task_repository.rs
+            │   │       │   ├── mod.rs
+            │   │       │   └── usecases/
+            │   │       │       ├── create_task.rs
+            │   │       │       ├── mod.rs
+            │   │       │       └── test_repository.rs
+            │   │       ├── domain/
+            │   │       │   ├── mod.rs
+            │   │       │   └── task.rs
+            │   │       └── mod.rs
+            │   └── main.rs
+            └── target/
 `}</Code>
           </Chapter>
         </LessonBody>

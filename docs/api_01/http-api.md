@@ -1,6 +1,6 @@
 # Contrato HTTP da API 01
 
-[Índice](README.md) · [Exemplos curl](../../api_01/README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
+[Índice](README.md) · [Exemplos curl](../../practice/axum/api_01/README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
 
 ## Endereço e representação
 
@@ -129,4 +129,4 @@ A redação detalhada das rejeições de Json pertence ao Axum; os testes verifi
 
 ## Verificação do contrato
 
-Os testes HTTP estão em [app/tests](../../api_01/src/app/tests/mod.rs). Eles executam o router via Tower oneshot, com banco real em memória. A ausência de listener nos testes evita depender da porta 3000, mas significa que eles não testam TCP real, cabeçalhos recebidos por socket ou sinais de processo.
+Os testes HTTP estão em [app/tests](../../practice/axum/api_01/src/app/tests/mod.rs). Eles executam o router via Tower oneshot, com banco real em memória. A ausência de listener nos testes evita depender da porta 3000, mas significa que eles não testam TCP real, cabeçalhos recebidos por socket ou sinais de processo.

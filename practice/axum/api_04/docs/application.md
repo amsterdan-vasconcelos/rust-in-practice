@@ -4,7 +4,7 @@
 
 ## Finalidade
 
-A `api_04` ensina autenticação e autorização no projeto `learn-apis-axum`. O backend permite organizar tarefas em listas como
+A `api_04` ensina autenticação e autorização no projeto `rust-in-practice`. O backend permite organizar tarefas em listas como
 “Escola” e “Compras”. Cada usuário autenticado opera sobre suas próprias listas
 e as tarefas dessas listas.
 

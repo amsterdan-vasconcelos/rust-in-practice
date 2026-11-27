@@ -23,6 +23,7 @@ import term_result from "./terms/result"
 import term_shadowing from "./terms/shadowing"
 import term_state from "./terms/state"
 import term_strings from "./terms/strings"
+import term_thiserror from "./terms/thiserror"
 import term_to_owned from "./terms/to_owned"
 import term_to_string from "./terms/to_string"
 import term_trait from "./terms/trait"
@@ -53,6 +54,7 @@ export const terms = {
   shadowing: term_shadowing,
   state: term_state,
   strings: term_strings,
+  thiserror: term_thiserror,
   to_owned: term_to_owned,
   to_string: term_to_string,
   trait: term_trait,

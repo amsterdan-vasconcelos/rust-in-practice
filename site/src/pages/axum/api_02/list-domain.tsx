@@ -228,7 +228,7 @@ mod tests {
 `}</Code>
               <p>TryFrom&lt;String&gt; só constrói ListName se a validação passar. chars().count() conta valores Unicode após trim, em vez de contar os bytes da string.</p>
             </Subchapter>
-            <Glossary terms={["result"]} />
+            <Glossary terms={["thiserror", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os dois tipos disponíveis, monte a lista com seu ID e um nome validado. A entidade recebe os valores já tipados.</p>

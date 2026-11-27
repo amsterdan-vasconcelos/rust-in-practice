@@ -39,11 +39,22 @@ export default function CreateUsecaseLesson() {
           <p>Vamos escrever a operação que cria uma tarefa e pede para salvá-la. Primeiro vamos montar a operação. Depois, vamos testá-la com um repositório em memória.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.prepareOIdentificador}>
-            <p>Cada tarefa precisa de um identificador próprio. Vamos usar a biblioteca <code>uuid</code> para gerá-lo e criar a pasta do caso de uso.</p>
-            <Code language="bash">{`cargo add uuid@1 --features v4
-mkdir -p src/features/task/app/usecases
+            <p>Cada tarefa precisa de um identificador próprio. Declare <code>uuid</code> na seção <code>[dependencies]</code> do <code>Cargo.toml</code> para gerar esse identificador.</p>
+            <Subchapter id="cargo-toml-uuid" title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml">{`[package]
+name = "tasks-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+uuid = { version = "1", features = ["v4"] }
 `}</Code>
-            <p>A biblioteca <code>uuid</code> fornece <code>Uuid::new_v4()</code>, que vai gerar o identificador da tarefa. A pasta <code>usecases</code> será onde escrevemos essa operação.</p>
+              <p>Uma feature habilita uma capacidade da biblioteca. Em <code>uuid</code>, <code>v4</code> disponibiliza <code>Uuid::new_v4()</code> para gerar IDs aleatórios.</p>
+              <p>Salve o manifesto e continue com o código. Ao rodar <code>cargo test</code> no fim da aula, o Cargo resolve as versões, baixa o que ainda não estiver no cache e compila as dependências. O <code>Cargo.lock</code> guarda as versões exatas escolhidas.</p>
+            </Subchapter>
+            <p>Crie a pasta que vai guardar os casos de uso.</p>
+            <Code language="bash">{`mkdir -p src/features/task/app/usecases
+`}</Code>
           </Chapter>
           <Chapter {...chapters.crieOCasoDeUso}>
             <p>Com o gerador de identificadores disponível, declare os módulos e escreva a operação que valida e salva a tarefa.</p>
@@ -85,10 +96,7 @@ impl<R: TaskRepository> CreateTask<R> {
             <Glossary terms={["generics", "result", "question_mark", "async"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsTestes}>
-            <p>O caso de uso já está pronto. Agora vamos preparar o Tokio e declarar o módulo de apoio aos testes.</p>
-            <Code language="bash">{`cargo add tokio@1 --dev --features macros,rt
-`}</Code>
-            <p>Vamos executar funções de teste assíncronas. <code>--dev</code> registra o Tokio entre as dependências dos testes. <code>macros</code> fornece <code>#[tokio::test]</code> e <code>rt</code> habilita o runtime que executa essas funções.</p>
+            <p>O caso de uso já está pronto. Substitua o manifesto pela versão abaixo para declarar o Tokio como dependência de desenvolvimento. Em seguida, declare o módulo de apoio aos testes.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "tasks-api"
@@ -101,7 +109,7 @@ uuid = { version = "1", features = ["v4"] }
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
 `}</Code>
-              <p>Confira as seções do manifesto. A aplicação usa <code>uuid</code> e os testes usam também o Tokio.</p>
+              <p>A seção <code>[dev-dependencies]</code> inclui o Tokio na compilação dos testes. A feature <code>macros</code> disponibiliza <code>#[tokio::test]</code>, e <code>rt</code> habilita o runtime que executa as funções assíncronas.</p>
             </Subchapter>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;

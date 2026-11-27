@@ -12,16 +12,11 @@
 
 Começamos por lists. ListId encapsula Uuid; ListName encapsula String e só pode ser construído após a validação. List é uma estrutura de valores já validados, sem construtor que repita as regras. thiserror auxilia os erros Rust e uuid gera/interpreta identificadores; Axum e Turso ainda não entram. Os limites de nomes contam chars(), após trim; os campos internos dos newtypes continuam privados mesmo quando o tipo é pub.
 
-## Comandos
+## Dependências
 
-Execute os comandos na pasta `lists-and-tasks`.
+Declare as bibliotecas em `[dependencies]` no `Cargo.toml`. O manifesto abaixo pede versões compatíveis com a série 2 de `thiserror` e com a série 1 de `uuid`. A feature `v4` habilita a geração dos IDs das listas.
 
-```bash
-cargo add thiserror@2
-cargo add uuid@1 --features v4
-```
-
-As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
+Ao executar `cargo test` no fim da aula, o Cargo resolve as versões, baixa as dependências que ainda não estiverem no cache e compila o projeto. O `Cargo.lock` registra as versões exatas escolhidas para reutilização nas próximas execuções.
 
 ## Arquivos completos
 

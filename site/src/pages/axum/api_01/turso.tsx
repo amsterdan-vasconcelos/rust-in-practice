@@ -13,7 +13,7 @@ const objectives = [
 ]
 
 const chapters = {
-  instaleOSuporteAoBanco: { id: "1-instale-o-suporte-ao-banco", title: "1. Instale o suporte ao banco" },
+  declareOSuporteAoBanco: { id: "1-instale-o-suporte-ao-banco", title: "1. Declare o suporte ao banco" },
   declareOsModulosDoBanco: { id: "2-declare-os-modulos-da-infraestrutura", title: "2. Declare os módulos do banco" },
   abraOBancoEApliqueOEsquema: { id: "abra-o-banco-e-aplique-o-esquema", title: "3. Abra o banco e aplique o esquema" },
   declareOsModulosDoRepositorio: { id: "3-crie-a-tabela-e-implemente-a-gravacao", title: "4. Declare os módulos do repositório" },
@@ -41,11 +41,8 @@ export default function TursoLesson() {
         <LessonBody>
           <p>O caso de uso já pede para gravar tarefas. Primeiro vamos preparar a abertura do banco Turso. Depois vamos escrever o repositório que recebe esse banco e salva as tarefas.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
-          <Chapter {...chapters.instaleOSuporteAoBanco}>
-            <p>Vamos adicionar ao projeto a dependência que permite abrir e usar o Turso local.</p>
-            <Code language="bash">{`cargo add toasty --git https://github.com/tokio-rs/toasty.git --rev 674e77a4547a353aee67f8635dd2f3f496d267c5 --no-default-features --features turso
-`}</Code>
-            <p>O Toasty é a biblioteca pela qual vamos acessar o Turso. <code>--rev</code> fixa a revisão usada pelo curso. A opção <code>--features turso</code> habilita o driver que roda o banco no próprio programa.</p>
+          <Chapter {...chapters.declareOSuporteAoBanco}>
+            <p>Vamos usar o Toasty para abrir o Turso local e executar as operações do repositório. Substitua o <code>Cargo.toml</code> pelo manifesto completo abaixo.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "tasks-api"
@@ -59,7 +56,8 @@ toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a35
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
 `}</Code>
-              <p>Confira que o Toasty entrou nas dependências da aplicação. O Tokio continua disponível para os testes.</p>
+              <p>O campo <code>git</code> aponta para o repositório do Toasty e <code>rev</code> fixa a revisão usada na aula. Com <code>default-features = false</code>, podemos escolher só o driver de que precisamos. A feature <code>turso</code> habilita esse driver para acessar o banco local.</p>
+              <p>O Cargo busca essa revisão quando você rodar <code>cargo test</code> no fim da aula, caso ela ainda não esteja no cache.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.declareOsModulosDoBanco}>

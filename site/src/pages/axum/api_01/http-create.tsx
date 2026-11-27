@@ -40,17 +40,33 @@ export default function HttpCreateLesson() {
           <p>Chegamos à primeira rota. Com <code>POST /tasks</code>, o cliente envia o nome e a descrição em JSON e recebe a tarefa criada.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.prepareAsDependenciasDoServidor}>
-            <p>Vamos instalar as bibliotecas para receber requisições, converter JSON e executar o servidor assíncrono.</p>
-            <Code language="bash">{`cargo add axum@0.8.9
-cargo add serde@1 --features derive
-cargo rm tokio --dev
-cargo add tokio@1 --features macros,rt-multi-thread,net
-mkdir -p src/features/task/infra/http/axum src/app
+            <p>Para receber requisições e converter JSON, acrescente Axum e Serde ao manifesto. O Tokio também entra em <code>[dependencies]</code>, pois agora o executável precisa dele para rodar o servidor.</p>
+            <Subchapter id="cargo-toml-servidor" title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml">{`[package]
+name = "tasks-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.9"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
+uuid = { version = "1", features = ["v4"] }
 `}</Code>
-            <p>Axum vai receber as requisições e Serde vai converter os dados JSON. O Tokio passa a ser uma dependência da aplicação porque agora o programa precisa de um runtime para escutar conexões.</p>
+              <ul>
+                <li>No Serde, <code>derive</code> habilita <code>#[derive(Serialize)]</code> e <code>#[derive(Deserialize)]</code> para os tipos que entram ou saem como JSON.</li>
+                <li>No Tokio, <code>macros</code> fornece <code>#[tokio::main]</code> para iniciar o runtime e <code>#[tokio::test]</code> para os testes. <code>rt-multi-thread</code> habilita o runtime com várias threads usado pelo servidor. <code>net</code> disponibiliza <code>TcpListener</code> para escutar conexões.</li>
+                <li>O Toasty continua com a feature <code>turso</code> para acessar o banco local, e <code>uuid</code> mantém <code>v4</code> para gerar IDs.</li>
+              </ul>
+              <p>Substitua o arquivo inteiro para mover o Tokio de <code>[dev-dependencies]</code> para <code>[dependencies]</code>. O Cargo baixa e compila as bibliotecas quando você rodar <code>cargo test</code> ou <code>cargo run</code>.</p>
+            </Subchapter>
+            <p>Crie as pastas que vão receber os arquivos do HTTP e do router.</p>
+            <Code language="bash">{`mkdir -p src/features/task/infra/http/axum src/app
+`}</Code>
           </Chapter>
           <Chapter {...chapters.declareOsModulosHttp}>
-            <p>Com as dependências instaladas, ligue à aplicação os módulos que vão conter o router e os arquivos da rota.</p>
+            <p>Com o manifesto salvo, ligue à aplicação os módulos que vão conter o router e os arquivos da rota.</p>
             <Code language="rust" path="src/main.rs">{`mod app;
 mod features;
 mod infra;
@@ -294,12 +310,7 @@ async fn main() -> Result<(), String> {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
-            <p>Com a rota montada, vamos enviar requisições ao router e conferir os status e os corpos das respostas.</p>
-            <Code language="bash">{`cargo add tower@0.5 --dev --features util
-cargo add serde_json@1 --dev
-mkdir -p src/app/tests
-`}</Code>
-            <p><code>tower</code> fornece <code>oneshot</code> para chamar o router diretamente nos testes. <code>serde_json</code> ajuda a preparar o JSON e a conferir o corpo das respostas.</p>
+            <p>Com a rota montada, declare as dependências dos testes e prepare os arquivos que vão enviar requisições ao router e conferir as respostas.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "tasks-api"
@@ -317,8 +328,11 @@ uuid = { version = "1", features = ["v4"] }
 serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
 `}</Code>
-              <p>Confira que o Tokio está nas dependências do servidor e que Tower e <code>serde_json</code> entraram nas dependências de desenvolvimento.</p>
+              <p>Substitua o manifesto pelo arquivo completo acima. Em <code>[dev-dependencies]</code>, a feature <code>util</code> do Tower disponibiliza <code>ServiceExt::oneshot</code> para enviar uma requisição diretamente ao router. <code>serde_json</code> ajuda a montar o JSON da entrada e a conferir o corpo da resposta. O Cargo prepara essas dependências ao rodar <code>cargo test</code>.</p>
             </Subchapter>
+            <p>Crie a pasta dos testes da aplicação.</p>
+            <Code language="bash">{`mkdir -p src/app/tests
+`}</Code>
             <Subchapter id="src-app-mod-rs" title={<code>src/app/mod.rs</code>}>
               <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
 

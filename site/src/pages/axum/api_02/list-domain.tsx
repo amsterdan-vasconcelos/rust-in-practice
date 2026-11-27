@@ -13,7 +13,7 @@ const objectives = [
 ]
 
 const chapters = {
-  chapter1: { id: "instale-as-dependencias-do-dominio", title: "1. Instale as dependências do domínio" },
+  chapter1: { id: "instale-as-dependencias-do-dominio", title: "1. Declare as dependências do domínio" },
   chapter2: { id: "declare-os-modulos-da-feature", title: "2. Declare os módulos da feature" },
   chapter3: { id: "crie-os-tipos-do-id-e-do-nome", title: "3. Crie os tipos do ID e do nome" },
   chapter4: { id: "monte-a-entidade-list", title: "4. Monte a entidade List" },
@@ -34,7 +34,7 @@ export default function ListDomainLesson() {
         <LessonBody>
           <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
           <Chapter {...chapters.chapter1}>
-            <p>O ID usa UUID v4. Os erros de domínio usam thiserror para gerar as mensagens de Display e a implementação de Error.</p>
+            <p>O domínio de listas precisa gerar IDs e representar erros de validação. Em Rust, é comum declarar as bibliotecas que o projeto usa na seção <code>[dependencies]</code> do <code>Cargo.toml</code>. Salve o arquivo completo abaixo.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "lists-and-tasks"
@@ -45,6 +45,11 @@ edition = "2024"
 thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
 `}</Code>
+              <ul>
+                <li><code>thiserror = "2"</code> pede uma versão compatível com a série 2. Vamos usar <code>#[derive(thiserror::Error)]</code> e <code>#[error(...)]</code> nos erros de domínio para implementar <code>Error</code> e definir suas mensagens de <code>Display</code>.</li>
+                <li><code>uuid</code> usa a série 1. A opção <code>features = ["v4"]</code> habilita a geração dos UUIDs v4 que vamos usar como IDs das listas.</li>
+              </ul>
+              <p>Quando você rodar <code>cargo test</code> no fim da aula, o Cargo resolve as versões compatíveis, baixa o que ainda não estiver no cache e compila o projeto com as dependências. Comandos como <code>cargo build</code> e <code>cargo run</code> também preparam as dependências quando necessário. O <code>Cargo.lock</code> registra as versões exatas resolvidas para que o Cargo possa reutilizá-las nas próximas execuções.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter2}>

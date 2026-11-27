@@ -1,0 +1,13 @@
+{
+  "buildCommand": "pnpm build && node scripts/prerender.mjs",
+  "outputDirectory": "dist/client",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/api-01",
+      "destination": "/api-01/project",
+      "permanent": false
+    }
+  ]
+}

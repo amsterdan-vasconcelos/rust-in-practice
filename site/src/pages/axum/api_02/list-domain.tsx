@@ -80,7 +80,9 @@ pub mod list_name;
             <Glossary terms={["crate"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>ListId e ListName são newtypes. Cada um envolve um valor e mantém o campo interno privado. O ID pode ser gerado ou interpretado a partir de texto. O nome passa pelo construtor, que tira espaços nas pontas e aceita de 1 a 100 caracteres.</p>
+            <p>Vamos criar tipos próprios para o ID e o nome de uma lista. <strong>Newtype</strong> é um padrão de modelagem em Rust. Usamos uma <em>struct de tupla</em> com um único campo para envolver um tipo existente. Em <code>struct ListId(Uuid)</code>, os parênteses declaram o campo, que pode ser lido como <code>self.0</code> dentro de uma implementação do tipo. <a href="https://doc.rust-lang.org/book/ch20-04-advanced-types.html#type-safety-and-abstraction-with-the-newtype-pattern">Padrão newtype no Rust Book</a>.</p>
+            <p>Uma função que recebe <code>ListId</code> exige esse tipo. Passar um <code>Uuid</code> diretamente gera um erro de compilação. Já um alias como <code>type ListName = String;</code> dá outro nome ao mesmo tipo e ainda permite passar qualquer <code>String</code>.</p>
+            <p>Em <code>pub struct ListName(String)</code>, <code>pub</code> torna o tipo acessível, e o campo entre parênteses continua privado. Fora do módulo, você cria o valor com <code>ListName::try_from(...)</code>. A conversão remove os espaços nas pontas e aceita de 1 a 100 caracteres. Para <code>ListId</code>, você pode gerar um UUID novo ou interpretar um ID recebido em texto.</p>
             <Subchapter title={<code>src/features/list/domain/list_id.rs</code>}>
               <Code language="rust" path="src/features/list/domain/list_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
 

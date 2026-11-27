@@ -10,7 +10,9 @@
 
 ## Construção e decisões
 
-Começamos por lists. ListId encapsula Uuid; ListName encapsula String e só pode ser construído após a validação. List é uma estrutura de valores já validados, sem construtor que repita as regras. thiserror auxilia os erros Rust e uuid gera/interpreta identificadores; Axum e Turso ainda não entram. Os limites de nomes contam chars(), após trim; os campos internos dos newtypes continuam privados mesmo quando o tipo é pub.
+Começamos pelas listas. O padrão newtype usa uma struct de tupla com um único campo para envolver um tipo existente. `ListId(Uuid)` cria um tipo próprio para o identificador. Uma função que recebe `ListId` exige esse tipo, mesmo que o valor interno seja um `Uuid`. Um alias como `type ListName = String;` dá um segundo nome ao mesmo tipo. [Padrão newtype no Rust Book](https://doc.rust-lang.org/book/ch20-04-advanced-types.html#type-safety-and-abstraction-with-the-newtype-pattern)
+
+Em `pub struct ListName(String)`, o tipo é público e o campo continua privado. Fora do módulo, use `ListName::try_from(...)` para validar e construir o valor. A conversão aplica `trim` e conta os caracteres com `chars()`. A entidade `List` recebe um ID e um nome já validados.
 
 ## Dependências
 

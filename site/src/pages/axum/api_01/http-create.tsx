@@ -302,7 +302,7 @@ mkdir -p src/app/tests
             <p><code>tower</code> fornece <code>oneshot</code> para chamar o router diretamente nos testes. <code>serde_json</code> ajuda a preparar o JSON e a conferir o corpo das respostas.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
-name = "tasks-api-01"
+name = "tasks-api"
 version = "0.1.0"
 edition = "2024"
 
@@ -589,67 +589,64 @@ async fn native_json_ignores_unknown_fields() {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`rust-in-practice/
-└── practice/
-    └── axum/
-        └── tasks-api/
-            ├── Cargo.lock
-            ├── Cargo.toml
-            ├── src/
-            │   ├── app/
-            │   │   ├── mod.rs
-            │   │   ├── router.rs
-            │   │   └── tests/
-            │   │       ├── create_task.rs
-            │   │       ├── mod.rs
-            │   │       └── support.rs
-            │   ├── features/
-            │   │   ├── mod.rs
-            │   │   └── task/
-            │   │       ├── app/
-            │   │       │   ├── interfaces/
-            │   │       │   │   ├── mod.rs
-            │   │       │   │   └── task_repository.rs
-            │   │       │   ├── mod.rs
-            │   │       │   └── usecases/
-            │   │       │       ├── create_task.rs
-            │   │       │       ├── mod.rs
-            │   │       │       └── test_repository.rs
-            │   │       ├── domain/
-            │   │       │   ├── mod.rs
-            │   │       │   └── task.rs
-            │   │       ├── infra/
-            │   │       │   ├── http/
-            │   │       │   │   ├── mod.rs
-            │   │       │   │   └── axum/
-            │   │       │   │       ├── create_task.rs
-            │   │       │   │       ├── mod.rs
-            │   │       │   │       ├── routes.rs
-            │   │       │   │       └── task_response.rs
-            │   │       │   ├── mod.rs
-            │   │       │   ├── services.rs
-            │   │       │   └── repositories/
-            │   │       │       ├── mod.rs
-            │   │       │       └── turso/
-            │   │       │           ├── mod.rs
-            │   │       │           ├── save_task.rs
-            │   │       │           ├── task_row.rs
-            │   │       │           ├── tests/
-            │   │       │           │   ├── mod.rs
-            │   │       │           │   ├── saves.rs
-            │   │       │           │   └── support.rs
-            │   │       │           └── turso_task_repository.rs
-            │   │       └── mod.rs
-            │   ├── infra/
-            │   │   ├── mod.rs
-            │   │   └── database/
-            │   │       ├── mod.rs
-            │   │       └── turso/
-            │   │           ├── connection.rs
-            │   │           ├── mod.rs
-            │   │           └── schema.sql
-            │   └── main.rs
-            └── target/
+            <Code language="text">{`tasks-api/
+├── Cargo.lock
+├── Cargo.toml
+├── src/
+│   ├── app/
+│   │   ├── mod.rs
+│   │   ├── router.rs
+│   │   └── tests/
+│   │       ├── create_task.rs
+│   │       ├── mod.rs
+│   │       └── support.rs
+│   ├── features/
+│   │   ├── mod.rs
+│   │   └── task/
+│   │       ├── app/
+│   │       │   ├── interfaces/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── task_repository.rs
+│   │       │   ├── mod.rs
+│   │       │   └── usecases/
+│   │       │       ├── create_task.rs
+│   │       │       ├── mod.rs
+│   │       │       └── test_repository.rs
+│   │       ├── domain/
+│   │       │   ├── mod.rs
+│   │       │   └── task.rs
+│   │       ├── infra/
+│   │       │   ├── http/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── axum/
+│   │       │   │       ├── create_task.rs
+│   │       │   │       ├── mod.rs
+│   │       │   │       ├── routes.rs
+│   │       │   │       └── task_response.rs
+│   │       │   ├── mod.rs
+│   │       │   ├── services.rs
+│   │       │   └── repositories/
+│   │       │       ├── mod.rs
+│   │       │       └── turso/
+│   │       │           ├── mod.rs
+│   │       │           ├── save_task.rs
+│   │       │           ├── task_row.rs
+│   │       │           ├── tests/
+│   │       │           │   ├── mod.rs
+│   │       │           │   ├── saves.rs
+│   │       │           │   └── support.rs
+│   │       │           └── turso_task_repository.rs
+│   │       └── mod.rs
+│   ├── infra/
+│   │   ├── mod.rs
+│   │   └── database/
+│   │       ├── mod.rs
+│   │       └── turso/
+│   │           ├── connection.rs
+│   │           ├── mod.rs
+│   │           └── schema.sql
+│   └── main.rs
+└── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
           </Chapter>

@@ -1,0 +1,324 @@
+import { Glossary } from "../../../components/glossary/Glossary"
+import { Code } from "../../../components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
+import { LessonLayout } from "../../../components/lesson/LessonLayout"
+import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { usePageMetadata } from "../../../usePageMetadata"
+import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+
+const objectives = [
+  "Modelar TaskId, TaskName e TaskDescription",
+  "Reutilizar ListId no vínculo da tarefa",
+  "Preservar distinção entre None e descrição vazia"
+]
+
+const chapters = {
+  chapter1: { id: "declare-a-feature-de-tarefas", title: "1. Declare a feature de tarefas" },
+  chapter2: { id: "modele-id-nome-e-descricao-da-tarefa", title: "2. Modele ID, nome e descrição da tarefa" },
+  chapter3: { id: "monte-e-teste-a-entidade-task", title: "3. Monte e teste a entidade Task" },
+  chapter4: { id: "confira-esta-versao", title: "4. Confira esta versão" },
+  chapter5: { id: "confira-os-arquivos-da-aula", title: "5. Confira os arquivos da aula" },
+  chapter6: { id: "confira-sua-compreensao", title: "6. Confira sua compreensão" },
+}
+
+export default function TaskDomainLesson() {
+  const { lesson, total, pagination } = getLessonPage("06-task-domain")
+  usePageMetadata(lesson.title + " · API 02 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout breadcrumbs={breadcrumbs} navigation={lessonGroups} outline={[objectivesSection, ...Object.values(chapters)]}>
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
+          <Chapter {...chapters.chapter1}>
+            <p>Com as listas funcionando, registre a segunda feature. O domínio da tarefa pode usar ListId para representar seu vínculo com uma lista.</p>
+            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
+            <Code language="bash">{`mkdir -p src/features/task/domain
+`}</Code>
+            <Subchapter title={<code>src/features/mod.rs</code>}>
+              <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod list;
+pub mod task;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod domain;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
+pub mod task_description;
+pub mod task_id;
+pub mod task_name;
+`}</Code>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.chapter2}>
+            <p>TaskId e TaskName protegem as regras da tarefa. TaskDescription valida o comprimento. Uma descrição vazia é um texto válido e continua diferente de uma descrição ausente.</p>
+            <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskDescription(String);
+
+#[derive(Debug, Error)]
+pub enum TaskDescriptionError {
+    #[error(
+        "a descrição não pode exceder {} caracteres",
+        TaskDescription::MAX_LENGTH
+    )]
+    TooLong,
+}
+
+impl TaskDescription {
+    pub const MAX_LENGTH: usize = 5_000;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for TaskDescription {
+    type Error = TaskDescriptionError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.chars().count() > Self::MAX_LENGTH {
+            return Err(TaskDescriptionError::TooLong);
+        }
+        Ok(Self(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::task::domain::task_description::*;
+
+    #[test]
+    fn preserves_description_formatting() {
+        let text = "  Comprar frutas\\nComparar preços  ";
+        let description =
+            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+        assert_eq!(description.as_str(), text);
+    }
+
+    #[test]
+    fn accepts_empty_and_whitespace_only_descriptions() {
+        for text in ["", "   ", "\\t\\n"] {
+            let description = TaskDescription::try_from(text.to_string())
+                .expect("a descrição deveria ser válida");
+            assert_eq!(description.as_str(), text);
+        }
+    }
+
+    #[test]
+    fn enforces_unicode_length_without_trimming() {
+        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
+        let description =
+            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
+        assert_eq!(description.as_str(), text);
+        assert!(matches!(
+            TaskDescription::try_from(format!("{text} ")),
+            Err(TaskDescriptionError::TooLong)
+        ));
+    }
+}
+`}</Code>
+              <p>A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/task_id.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/task_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
+
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TaskId(Uuid);
+
+impl TaskId {
+    pub fn new() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
+impl FromStr for TaskId {
+    type Err = uuid::Error;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Uuid::parse_str(value).map(Self)
+    }
+}
+
+impl fmt::Display for TaskId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::task::domain::task_id::*;
+
+    #[test]
+    fn parses_and_formats_a_uuid_without_changing_its_identity() {
+        let value = "550e8400-e29b-41d4-a716-446655440000";
+        let id: TaskId = value.parse().expect("o UUID de teste deveria ser válido");
+
+        assert_eq!(id.to_string(), value);
+        assert_eq!(
+            id.to_string()
+                .parse::<TaskId>()
+                .expect("o ID formatado deveria poder ser interpretado novamente"),
+            id
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_uuid() {
+        assert!("invalid-id".parse::<TaskId>().is_err());
+    }
+}
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/task_name.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/task_name.rs" checkpoint>{`use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskName(String);
+
+#[derive(Debug, Error)]
+pub enum TaskNameError {
+    #[error("o nome da tarefa não pode ser vazio")]
+    Empty,
+
+    #[error("o nome não pode exceder {} caracteres", TaskName::MAX_LENGTH)]
+    TooLong,
+}
+
+impl TaskName {
+    pub const MAX_LENGTH: usize = 200;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for TaskName {
+    type Error = TaskNameError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let trimmed = value.trim();
+
+        if trimmed.is_empty() {
+            return Err(TaskNameError::Empty);
+        }
+
+        if trimmed.chars().count() > Self::MAX_LENGTH {
+            return Err(TaskNameError::TooLong);
+        }
+
+        let name = if trimmed.len() == value.len() {
+            value
+        } else {
+            trimmed.to_owned()
+        };
+
+        Ok(Self(name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::task::domain::task_name::*;
+
+    #[test]
+    fn trims_name_and_preserves_internal_spaces() {
+        let name = TaskName::try_from("  Compras  da semana  ".to_string())
+            .expect("o nome de teste deveria ser válido");
+        assert_eq!(name.as_str(), "Compras  da semana");
+    }
+
+    #[test]
+    fn rejects_empty_and_whitespace_only_names() {
+        for value in ["", " ", "\\t\\n"] {
+            assert!(matches!(
+                TaskName::try_from(value.to_string()),
+                Err(TaskNameError::Empty)
+            ));
+        }
+    }
+    #[test]
+    fn enforces_unicode_length_after_trimming() {
+        let text = "á".repeat(TaskName::MAX_LENGTH);
+        let name = TaskName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+        assert_eq!(name.as_str(), text);
+        assert!(matches!(
+            TaskName::try_from(format!("{text}á")),
+            Err(TaskNameError::TooLong)
+        ));
+    }
+}
+`}</Code>
+            </Subchapter>
+            <Glossary terms={["option"]} />
+          </Chapter>
+          <Chapter {...chapters.chapter3}>
+            <p>A entidade junta ID, ListId, nome e uma descrição opcional. Os testes verificam o vínculo e a preservação da descrição.</p>
+            <Subchapter title={<code>src/features/task/domain/task.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`use crate::features::list::domain::list_id::ListId;
+
+use crate::features::task::domain::{
+    task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+};
+
+#[derive(Debug, Clone)]
+pub struct Task {
+    pub id: TaskId,
+    pub list_id: ListId,
+    pub name: TaskName,
+    pub description: Option<TaskDescription>,
+}
+`}</Code>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.chapter4}>
+            <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
+            <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
+            <Code language="bash">{`cargo fmt --check
+`}</Code>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resultado esperado é 62 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+          </Chapter>
+          <Chapter {...chapters.chapter5}>
+            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <Code language="text">{`lists-and-tasks/
+└── src/
+    └── features/
+        ├── mod.rs
+        └── task/
+            ├── domain/
+            │   ├── mod.rs
+            │   ├── task.rs
+            │   ├── task_description.rs
+            │   ├── task_id.rs
+            │   └── task_name.rs
+            └── mod.rs
+`}</Code>
+          </Chapter>
+          <Chapter {...chapters.chapter6}>
+            <p>O que muda entre uma descrição ausente e uma descrição igual a uma string vazia?</p>
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

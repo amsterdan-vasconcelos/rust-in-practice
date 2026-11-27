@@ -1,0 +1,273 @@
+import { Glossary } from "../../../components/glossary/Glossary"
+import { Code } from "../../../components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
+import { LessonLayout } from "../../../components/lesson/LessonLayout"
+import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { usePageMetadata } from "../../../usePageMetadata"
+import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+
+const objectives = [
+  "Usar newtypes com campos internos privados",
+  "Validar nomes antes de construir entidades",
+  "Ler FromStr, Display e erros tipados"
+]
+
+const chapters = {
+  chapter1: { id: "instale-as-dependencias-do-dominio", title: "1. Instale as dependências do domínio" },
+  chapter2: { id: "declare-os-modulos-da-feature", title: "2. Declare os módulos da feature" },
+  chapter3: { id: "crie-os-tipos-do-id-e-do-nome", title: "3. Crie os tipos do ID e do nome" },
+  chapter4: { id: "monte-a-entidade-list", title: "4. Monte a entidade List" },
+  chapter5: { id: "confira-esta-versao", title: "5. Confira esta versão" },
+  chapter6: { id: "confira-os-arquivos-da-aula", title: "6. Confira os arquivos da aula" },
+  chapter7: { id: "confira-sua-compreensao", title: "7. Confira sua compreensão" },
+}
+
+export default function ListDomainLesson() {
+  const { lesson, total, pagination } = getLessonPage("01-list-domain")
+  usePageMetadata(lesson.title + " · API 02 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout breadcrumbs={breadcrumbs} navigation={lessonGroups} outline={[objectivesSection, ...Object.values(chapters)]}>
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
+          <Chapter {...chapters.chapter1}>
+            <p>O ID usa UUID v4. Os erros de domínio usam thiserror para gerar as mensagens de Display e a implementação de Error.</p>
+            <Subchapter title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
+name = "lists-and-tasks"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+`}</Code>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.chapter2}>
+            <p>Comece na raiz da crate e vá até o domínio da lista. Cada mod registra um arquivo ou uma pasta na árvore lógica de Rust.</p>
+            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
+            <Code language="bash">{`mkdir -p src/features/list/domain
+`}</Code>
+            <Subchapter title={<code>src/main.rs</code>}>
+              <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
+
+fn main() {}
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/mod.rs</code>}>
+              <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod list;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod domain;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/domain/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/mod.rs" checkpoint>{`pub mod list;
+pub mod list_id;
+pub mod list_name;
+`}</Code>
+            </Subchapter>
+            <Glossary terms={["crate"]} />
+          </Chapter>
+          <Chapter {...chapters.chapter3}>
+            <p>ListId e ListName são newtypes. Cada um envolve um valor e mantém o campo interno privado. O ID pode ser gerado ou interpretado a partir de texto. O nome passa pelo construtor, que tira espaços nas pontas e aceita de 1 a 100 caracteres.</p>
+            <Subchapter title={<code>src/features/list/domain/list_id.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/list_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
+
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListId(Uuid);
+
+impl ListId {
+    pub fn new() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
+impl FromStr for ListId {
+    type Err = uuid::Error;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Uuid::parse_str(value).map(Self)
+    }
+}
+
+impl fmt::Display for ListId {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::list::domain::list_id::*;
+
+    #[test]
+    fn parses_and_formats_a_uuid_without_changing_its_identity() {
+        let value = "550e8400-e29b-41d4-a716-446655440000";
+        let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
+
+        assert_eq!(id.to_string(), value);
+
+        assert_eq!(
+            id.to_string()
+                .parse::<ListId>()
+                .expect("o ID formatado deveria poder ser interpretado novamente"),
+            id
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_uuid() {
+        assert!("invalid-id".parse::<ListId>().is_err());
+    }
+}
+`}</Code>
+              <p>FromStr permite escrever value.parse::&lt;ListId&gt;(). Display permite apresentar o mesmo ID em texto. O Uuid continua dentro do newtype.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/domain/list_name.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/list_name.rs" checkpoint>{`use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListName(String);
+
+#[derive(Debug, Error)]
+pub enum ListNameError {
+    #[error("o nome da lista não pode ser vazio")]
+    Empty,
+
+    #[error("o nome não pode exceder {} caracteres", ListName::MAX_LENGTH)]
+    TooLong,
+}
+
+impl ListName {
+    pub const MAX_LENGTH: usize = 100;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for ListName {
+    type Error = ListNameError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let trimmed = value.trim();
+
+        if trimmed.is_empty() {
+            return Err(ListNameError::Empty);
+        }
+
+        if trimmed.chars().count() > Self::MAX_LENGTH {
+            return Err(ListNameError::TooLong);
+        }
+
+        let name = if trimmed.len() == value.len() {
+            value
+        } else {
+            trimmed.to_owned()
+        };
+
+        Ok(Self(name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::list::domain::list_name::*;
+
+    #[test]
+    fn trims_name_and_preserves_internal_spaces() {
+        let name = ListName::try_from("  Compras  da semana  ".to_string())
+            .expect("o nome de teste deveria ser válido");
+
+        assert_eq!(name.as_str(), "Compras  da semana");
+    }
+
+    #[test]
+    fn rejects_empty_and_whitespace_only_names() {
+        for value in ["", " ", "\\t\\n"] {
+            assert!(matches!(
+                ListName::try_from(value.to_string()),
+                Err(ListNameError::Empty)
+            ));
+        }
+    }
+
+    #[test]
+    fn enforces_unicode_length_after_trimming() {
+        let text = "á".repeat(ListName::MAX_LENGTH);
+
+        let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+
+        assert_eq!(name.as_str(), text);
+
+        assert!(matches!(
+            ListName::try_from(format!("{text}á")),
+            Err(ListNameError::TooLong)
+        ));
+    }
+}
+`}</Code>
+              <p>TryFrom&lt;String&gt; só constrói ListName se a validação passar. chars().count() conta valores Unicode após trim, em vez de contar os bytes da string.</p>
+            </Subchapter>
+            <Glossary terms={["result"]} />
+          </Chapter>
+          <Chapter {...chapters.chapter4}>
+            <p>Com os dois tipos disponíveis, monte a lista com seu ID e um nome validado. A entidade recebe os valores já tipados.</p>
+            <Subchapter title={<code>src/features/list/domain/list.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/list.rs" checkpoint>{`use crate::features::list::domain::{list_id::ListId, list_name::ListName};
+
+#[derive(Debug, Clone)]
+pub struct List {
+    pub id: ListId,
+    pub name: ListName,
+}
+`}</Code>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.chapter5}>
+            <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
+            <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
+            <Code language="bash">{`cargo fmt --check
+`}</Code>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resultado esperado é 5 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+          </Chapter>
+          <Chapter {...chapters.chapter6}>
+            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <Code language="text">{`lists-and-tasks/
+├── Cargo.toml
+└── src/
+    ├── features/
+    │   ├── list/
+    │   │   ├── domain/
+    │   │   │   ├── list.rs
+    │   │   │   ├── list_id.rs
+    │   │   │   ├── list_name.rs
+    │   │   │   └── mod.rs
+    │   │   └── mod.rs
+    │   └── mod.rs
+    └── main.rs
+`}</Code>
+          </Chapter>
+          <Chapter {...chapters.chapter7}>
+            <p>O que impede outra parte da aplicação de construir ListName com um texto vazio diretamente?</p>
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

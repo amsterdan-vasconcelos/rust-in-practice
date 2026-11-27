@@ -91,7 +91,7 @@ impl<R: TaskRepository> CreateTask<R> {
             <p>Vamos executar funções de teste assíncronas. <code>--dev</code> registra o Tokio entre as dependências dos testes. <code>macros</code> fornece <code>#[tokio::test]</code> e <code>rt</code> habilita o runtime que executa essas funções.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
-name = "tasks-api-01"
+name = "tasks-api"
 version = "0.1.0"
 edition = "2024"
 
@@ -253,31 +253,28 @@ mod tests {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`rust-in-practice/
-└── practice/
-    └── axum/
-        └── tasks-api/
-            ├── Cargo.lock
-            ├── Cargo.toml
-            ├── src/
-            │   ├── features/
-            │   │   ├── mod.rs
-            │   │   └── task/
-            │   │       ├── app/
-            │   │       │   ├── interfaces/
-            │   │       │   │   ├── mod.rs
-            │   │       │   │   └── task_repository.rs
-            │   │       │   ├── mod.rs
-            │   │       │   └── usecases/
-            │   │       │       ├── create_task.rs
-            │   │       │       ├── mod.rs
-            │   │       │       └── test_repository.rs
-            │   │       ├── domain/
-            │   │       │   ├── mod.rs
-            │   │       │   └── task.rs
-            │   │       └── mod.rs
-            │   └── main.rs
-            └── target/
+            <Code language="text">{`tasks-api/
+├── Cargo.lock
+├── Cargo.toml
+├── src/
+│   ├── features/
+│   │   ├── mod.rs
+│   │   └── task/
+│   │       ├── app/
+│   │       │   ├── interfaces/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── task_repository.rs
+│   │       │   ├── mod.rs
+│   │       │   └── usecases/
+│   │       │       ├── create_task.rs
+│   │       │       ├── mod.rs
+│   │       │       └── test_repository.rs
+│   │       ├── domain/
+│   │       │   ├── mod.rs
+│   │       │   └── task.rs
+│   │       └── mod.rs
+│   └── main.rs
+└── target/
 `}</Code>
           </Chapter>
         </LessonBody>

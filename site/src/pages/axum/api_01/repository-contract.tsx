@@ -84,27 +84,24 @@ pub trait TaskRepository {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`rust-in-practice/
-└── practice/
-    └── axum/
-        └── tasks-api/
-            ├── Cargo.lock
-            ├── Cargo.toml
-            ├── src/
-            │   ├── features/
-            │   │   ├── mod.rs
-            │   │   └── task/
-            │   │       ├── app/
-            │   │       │   ├── interfaces/
-            │   │       │   │   ├── mod.rs
-            │   │       │   │   └── task_repository.rs
-            │   │       │   └── mod.rs
-            │   │       ├── domain/
-            │   │       │   ├── mod.rs
-            │   │       │   └── task.rs
-            │   │       └── mod.rs
-            │   └── main.rs
-            └── target/
+            <Code language="text">{`tasks-api/
+├── Cargo.lock
+├── Cargo.toml
+├── src/
+│   ├── features/
+│   │   ├── mod.rs
+│   │   └── task/
+│   │       ├── app/
+│   │       │   ├── interfaces/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── task_repository.rs
+│   │       │   └── mod.rs
+│   │       ├── domain/
+│   │       │   ├── mod.rs
+│   │       │   └── task.rs
+│   │       └── mod.rs
+│   └── main.rs
+└── target/
 `}</Code>
           </Chapter>
         </LessonBody>

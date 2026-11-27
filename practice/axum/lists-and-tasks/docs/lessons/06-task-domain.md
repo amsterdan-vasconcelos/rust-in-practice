@@ -14,7 +14,7 @@ Repetimos domain → app → infra para a segunda feature. Task contém TaskId, 
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 Nenhuma dependência nova nesta aula.
 

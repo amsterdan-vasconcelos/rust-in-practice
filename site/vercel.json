@@ -8,6 +8,11 @@
       "source": "/api-01",
       "destination": "/api-01/project",
       "permanent": false
+    },
+    {
+      "source": "/api-02",
+      "destination": "/api-02/project",
+      "permanent": false
     }
   ]
 }

@@ -6,11 +6,11 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "36f186b5a4ed718236ce982d78b74091dea0c4eb9ac69119079818e30fbfd167"
+      "sha256": "d824c5d190fa24a446cf5b8444ce1f04bec047bcfc336d1ea0f0fdd7ae508437"
     },
     {
       "path": "Cargo.toml",
-      "sha256": "2a962a5eeb1a6b2cf2dd79ba7232835d37a4326f4cb916f82a46a602c00d4394"
+      "sha256": "a0cf8305b114942d7988d12d6c155dbb0e5ebee85f5e3643892d0a0ab1054cb3"
     },
     {
       "path": "src/app/mod.rs",
@@ -486,7 +486,7 @@
     },
     {
       "path": "src/infra/database/turso/tests.rs",
-      "sha256": "04b4cb3a9dcc41a1700766e07aadbebc42ab9da23532592809baa8e40d9e7352"
+      "sha256": "64818f0b4db71e4ca83df68ed54bbf005a506385b5ef5cc2b6f489226a44cbf5"
     },
     {
       "path": "src/infra/http/error.rs",

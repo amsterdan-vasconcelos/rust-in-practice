@@ -14,7 +14,7 @@ Começamos por lists. ListId encapsula Uuid; ListName encapsula String e só pod
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 ```bash
 cargo add thiserror@2
@@ -32,7 +32,7 @@ Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados p
 <!-- file: Cargo.toml -->
 ```toml
 [package]
-name = "todo-api"
+name = "lists-and-tasks"
 version = "0.1.0"
 edition = "2024"
 

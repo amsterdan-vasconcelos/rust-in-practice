@@ -48,7 +48,7 @@ export default function TursoLesson() {
             <p>O Toasty é a biblioteca pela qual vamos acessar o Turso. <code>--rev</code> fixa a revisão usada pelo curso. A opção <code>--features turso</code> habilita o driver que roda o banco no próprio programa.</p>
             <Subchapter id="cargo-toml" title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
-name = "tasks-api-01"
+name = "tasks-api"
 version = "0.1.0"
 edition = "2024"
 
@@ -349,52 +349,49 @@ async fn rejects_duplicate_id() {
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
-            <Code language="text">{`rust-in-practice/
-└── practice/
-    └── axum/
-        └── tasks-api/
-            ├── Cargo.lock
-            ├── Cargo.toml
-            ├── src/
-            │   ├── features/
-            │   │   ├── mod.rs
-            │   │   └── task/
-            │   │       ├── app/
-            │   │       │   ├── interfaces/
-            │   │       │   │   ├── mod.rs
-            │   │       │   │   └── task_repository.rs
-            │   │       │   ├── mod.rs
-            │   │       │   └── usecases/
-            │   │       │       ├── create_task.rs
-            │   │       │       ├── mod.rs
-            │   │       │       └── test_repository.rs
-            │   │       ├── domain/
-            │   │       │   ├── mod.rs
-            │   │       │   └── task.rs
-            │   │       ├── infra/
-            │   │       │   ├── mod.rs
-            │   │       │   └── repositories/
-            │   │       │       ├── mod.rs
-            │   │       │       └── turso/
-            │   │       │           ├── mod.rs
-            │   │       │           ├── save_task.rs
-            │   │       │           ├── task_row.rs
-            │   │       │           ├── tests/
-            │   │       │           │   ├── mod.rs
-            │   │       │           │   ├── saves.rs
-            │   │       │           │   └── support.rs
-            │   │       │           └── turso_task_repository.rs
-            │   │       └── mod.rs
-            │   ├── infra/
-            │   │   ├── mod.rs
-            │   │   └── database/
-            │   │       ├── mod.rs
-            │   │       └── turso/
-            │   │           ├── connection.rs
-            │   │           ├── mod.rs
-            │   │           └── schema.sql
-            │   └── main.rs
-            └── target/
+            <Code language="text">{`tasks-api/
+├── Cargo.lock
+├── Cargo.toml
+├── src/
+│   ├── features/
+│   │   ├── mod.rs
+│   │   └── task/
+│   │       ├── app/
+│   │       │   ├── interfaces/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── task_repository.rs
+│   │       │   ├── mod.rs
+│   │       │   └── usecases/
+│   │       │       ├── create_task.rs
+│   │       │       ├── mod.rs
+│   │       │       └── test_repository.rs
+│   │       ├── domain/
+│   │       │   ├── mod.rs
+│   │       │   └── task.rs
+│   │       ├── infra/
+│   │       │   ├── mod.rs
+│   │       │   └── repositories/
+│   │       │       ├── mod.rs
+│   │       │       └── turso/
+│   │       │           ├── mod.rs
+│   │       │           ├── save_task.rs
+│   │       │           ├── task_row.rs
+│   │       │           ├── tests/
+│   │       │           │   ├── mod.rs
+│   │       │           │   ├── saves.rs
+│   │       │           │   └── support.rs
+│   │       │           └── turso_task_repository.rs
+│   │       └── mod.rs
+│   ├── infra/
+│   │   ├── mod.rs
+│   │   └── database/
+│   │       ├── mod.rs
+│   │       └── turso/
+│   │           ├── connection.rs
+│   │           ├── mod.rs
+│   │           └── schema.sql
+│   └── main.rs
+└── target/
 `}</Code>
           </Chapter>
         </LessonBody>

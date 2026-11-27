@@ -14,7 +14,7 @@ Axum entra depois de domínio, aplicação e persistência testados. Json, Path 
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 ```bash
 cargo rm --dev tokio
@@ -36,7 +36,7 @@ Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados p
 <!-- file: Cargo.toml -->
 ```toml
 [package]
-name = "todo-api"
+name = "lists-and-tasks"
 version = "0.1.0"
 edition = "2024"
 
@@ -46,7 +46,7 @@ serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
-turso = "0.8.3"
+turso = { version = "0.8.3", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

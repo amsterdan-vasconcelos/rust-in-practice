@@ -14,6 +14,7 @@ const apis = [
     label: "API 02",
     title: "Listas e tarefas",
     description: "Organize tarefas em listas, modele valores com newtypes e pagine as consultas.",
+    link: { href: "/api-02/project", action: "Começar a API 02" },
   },
   {
     label: "API 03",
@@ -71,7 +72,7 @@ export default function AxumCourse() {
         <div class="page-width">
           <div class="mb-7 grid items-end gap-[.55rem] md:grid-cols-[1fr_minmax(16rem,24rem)] md:gap-[1.4rem]">
             <h2 class="text-[clamp(2.35rem,4vw,3.8rem)] tracking-[-.062em]" id="api-list-title">As quatro APIs</h2>
-            <p class="max-w-[34rem] leading-[1.6] text-muted">Cada API começa em um projeto novo. As anteriores dão a base para entender o que entra em cada etapa.</p>
+            <p class="max-w-[34rem] leading-[1.6] text-muted">Cada API começa em um projeto novo e pode ser construída de forma independente.</p>
           </div>
           <CatalogCards items={apis} kind="apis" />
         </div>

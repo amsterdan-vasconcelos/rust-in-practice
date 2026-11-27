@@ -14,7 +14,7 @@ Não há novos arquivos de produção nesta aula. Revise a direção das depend�
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 Nenhuma dependência nova nesta aula.
 

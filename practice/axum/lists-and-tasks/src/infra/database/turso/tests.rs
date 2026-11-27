@@ -12,7 +12,8 @@ struct TemporaryDatabase {
 
 impl TemporaryDatabase {
     fn new() -> Self {
-        let directory = std::env::temp_dir().join(format!("todo-api-test-{}", Uuid::new_v4()));
+        let directory =
+            std::env::temp_dir().join(format!("lists-and-tasks-test-{}", Uuid::new_v4()));
         std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
         Self { directory }
     }

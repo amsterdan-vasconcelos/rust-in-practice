@@ -13,7 +13,7 @@ TaskServices monta CreateTask, ListTasks, UpdateTask e DeleteTask a partir de um
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 Nenhuma dependência nova nesta aula.
 

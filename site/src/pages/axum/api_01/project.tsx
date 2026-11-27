@@ -15,32 +15,28 @@ import { usePageMetadata } from "../../../usePageMetadata";
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course";
 
 const objectives = [
-    "Criar a pasta do curso e a pasta da API 01",
+    "Criar a pasta tasks-api",
     "Iniciar um projeto Rust com o Cargo",
     "Entender os arquivos criados e rodar o programa",
 ];
 
 const chapters = {
-    crieAPastaDoCurso: {
-        id: "1-crie-a-pasta-do-curso",
-        title: "1. Crie a pasta do curso",
-    },
     crieAPastaDaApi01: {
         id: "2-crie-a-pasta-da-api-01",
-        title: "2. Crie a pasta da API 01",
+        title: "1. Crie a pasta da API 01",
     },
     inicieOProjetoRust: {
         id: "3-inicie-o-projeto-rust",
-        title: "3. Inicie o projeto Rust",
+        title: "2. Inicie o projeto Rust",
     },
     vejaOsArquivosCriados: {
         id: "4-veja-os-arquivos-criados",
-        title: "4. Veja os arquivos criados",
+        title: "3. Veja os arquivos criados",
     },
-    rodeOPrograma: { id: "5-rode-o-programa", title: "5. Rode o programa" },
+    rodeOPrograma: { id: "5-rode-o-programa", title: "4. Rode o programa" },
     confiraSuaArvoreDeArquivos: {
         id: "6-confira-sua-arvore-de-arquivos",
-        title: "6. Confira sua árvore de arquivos",
+        title: "5. Confira sua árvore de arquivos",
     },
 };
 
@@ -63,32 +59,16 @@ export default function ProjectLesson() {
                 </LessonTitle>
                 <LessonDescription items={objectives} />
                 <LessonBody>
-                    <Chapter {...chapters.crieAPastaDoCurso}>
-                        <p>
-                            Abra o terminal no local onde você quer guardar seus
-                            projetos. Crie a pasta <code>rust-in-practice</code>{" "}
-                            e entre nela. Dentro dessa pasta, você vai criar o
-                            projeto de tarefas.
-                        </p>
-                        <Code language="bash">
-                            {`mkdir rust-in-practice
-cd rust-in-practice`}
-                        </Code>
-                    </Chapter>
                     <Chapter {...chapters.crieAPastaDaApi01}>
-                        <p>
-                            Dentro de <code>rust-in-practice</code>, crie a pasta{" "}
-                            <code>practice/axum/tasks-api</code> e entre nela. Nas próximas
-                            aulas, vamos trabalhar dentro de <code>tasks-api</code>.
+                        <p id="1-crie-a-pasta-do-curso" class="scroll-mt-4">
+                            Abra o terminal no local onde você quer guardar o
+                            projeto. Crie uma pasta nova chamada <code>tasks-api</code>
+                            {" "}e entre nela. Nas próximas aulas, vamos trabalhar
+                            dentro dessa pasta.
                         </p>
-                        <Code language="bash">{`mkdir -p practice/axum/tasks-api
-cd practice/axum/tasks-api
+                        <Code language="bash">{`mkdir tasks-api
+cd tasks-api
 `}</Code>
-                        <p>
-                            A opção <code>-p</code> cria também as pastas{" "}
-                            <code>practice</code> e <code>axum</code> se elas
-                            ainda não existirem.
-                        </p>
                     </Chapter>
                     <Chapter {...chapters.inicieOProjetoRust}>
                         <p>
@@ -96,7 +76,7 @@ cd practice/axum/tasks-api
                             e executar projetos. Rode este comando dentro de{" "}
                             <code>tasks-api</code>.
                         </p>
-                        <Code language="bash">{`cargo init --bin --name tasks-api-01 --vcs none
+                        <Code language="bash">{`cargo init --bin --vcs none
 `}</Code>
                         <p>Cada parte do comando tem uma função.</p>
                         <ul>
@@ -110,15 +90,12 @@ cd practice/axum/tasks-api
                                 <code>src/main.rs</code>.
                             </li>
                             <li>
-                                <code>--name tasks-api-01</code> define o nome
-                                do projeto no Cargo. A pasta continua se
-                                chamando <code>tasks-api</code>.
+                                O Cargo usa o nome da pasta, <code>tasks-api</code>,
+                                como nome do projeto no <code>Cargo.toml</code>.
                             </li>
                             <li>
                                 <code>--vcs none</code> faz o Cargo pular a
-                                criação de um repositório Git dentro da pasta.
-                                O projeto pode fazer parte de um repositório
-                                inicializado na pasta principal do curso.
+                                criação automática de um repositório Git.
                             </li>
                         </ul>
                       <Glossary terms={["cargo"]} />
@@ -163,7 +140,7 @@ cd practice/axum/tasks-api
                                 path="Cargo.toml"
                                 checkpoint
                             >{`[package]
-name = "tasks-api-01"
+name = "tasks-api"
 version = "0.1.0"
 edition = "2024"
 
@@ -186,15 +163,12 @@ edition = "2024"
                     </Chapter>
                     <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
                         <p>Sua árvore de arquivos deve ficar assim.</p>
-                        <Code language="text">{`rust-in-practice/
-└── practice/
-    └── axum/
-        └── tasks-api/
-            ├── Cargo.lock
-            ├── Cargo.toml
-            ├── src/
-            │   └── main.rs
-            └── target/
+                        <Code language="text">{`tasks-api/
+├── Cargo.lock
+├── Cargo.toml
+├── src/
+│   └── main.rs
+└── target/
 `}</Code>
                         <p>
                             O Cargo gera <code>Cargo.lock</code> e{" "}

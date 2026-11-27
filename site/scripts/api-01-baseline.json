@@ -72,11 +72,11 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "7a24a7c2c196ac68a90fa95faffd8665eb2d383e3fad32ea3bb386624c14c788"
+      "sha256": "f0b943334d253eed23ef918e36f82141d4116755eab88acdbe784b0b3ccf0665"
     },
     {
       "path": "Cargo.toml",
-      "sha256": "75d039f36ac3e7a935ea86fabc94a48c540dc97017ac5ac004eca17e3b981634"
+      "sha256": "d41a57ab450f6507d56145e5c4f182aeec0f23a39e1f7a684f782794774e998b"
     },
     {
       "path": "src/app/mod.rs",

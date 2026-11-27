@@ -3,7 +3,8 @@ import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from "@ui-s
 import { lazy, Loading } from "solid-js";
 import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
-import { lessons } from "./pages/axum/api_01/course";
+import { lessons as api01Lessons } from "./pages/axum/api_01/course";
+import { lessons as api02Lessons } from "./pages/axum/api_02/course";
 import "./styles.css";
 
 const Router = createRouter({
@@ -15,7 +16,11 @@ const Router = createRouter({
             path: "/api-01",
             component: lazy(() => import("./pages/axum/api_01/index")),
         },
-        ...lessons.map((lesson) => ({
+        {
+            path: "/api-02",
+            component: lazy(() => import("./pages/axum/api_02/index")),
+        },
+        ...[...api01Lessons, ...api02Lessons].map((lesson) => ({
             path: lesson.href,
             component: lazy(lesson.load),
         })),
@@ -25,6 +30,16 @@ const Router = createRouter({
                 <NotFound
                     title="Aula não encontrada"
                     href="/api-01/project"
+                    action="Ir para a primeira aula"
+                />
+            ),
+        },
+        {
+            path: "/api-02/*unknown",
+            component: () => (
+                <NotFound
+                    title="Aula não encontrada"
+                    href="/api-02/project"
                     action="Ir para a primeira aula"
                 />
             ),

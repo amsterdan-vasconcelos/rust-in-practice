@@ -1,9 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { handleRequest } from "../dist/server/server.js"
-import { lessons } from "../src/pages/axum/api_01/course.ts"
+import { lessons as api01Lessons } from "../src/pages/axum/api_01/course.ts"
+import { lessons as api02Lessons } from "../src/pages/axum/api_02/course.ts"
 
-const routes = ["/", "/axum", ...lessons.map((lesson) => lesson.href)]
+const routes = ["/", "/axum", ...[...api01Lessons, ...api02Lessons].map((lesson) => lesson.href)]
 
 for (const route of routes) {
   const response = await handleRequest(new Request(`https://build.invalid${route}`))

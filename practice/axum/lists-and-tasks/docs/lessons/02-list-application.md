@@ -14,7 +14,7 @@ A feature de listas tem cinco operações: criar, buscar por ID, listar, atualiz
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 ```bash
 cargo add tokio@1 --dev --features macros,rt-multi-thread
@@ -31,7 +31,7 @@ Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados p
 <!-- file: Cargo.toml -->
 ```toml
 [package]
-name = "todo-api"
+name = "lists-and-tasks"
 version = "0.1.0"
 edition = "2024"
 

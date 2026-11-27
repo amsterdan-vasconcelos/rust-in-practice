@@ -14,7 +14,7 @@ CreateTask recebe CreateTaskCommand, gera o TaskId e converte SaveTaskOutcome::L
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 Nenhuma dependência nova nesta aula.
 

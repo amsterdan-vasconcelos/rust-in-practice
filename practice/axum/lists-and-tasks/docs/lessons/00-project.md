@@ -9,15 +9,16 @@
 
 ## Construção e decisões
 
-Crie um projeto novo em uma pasta de estudo que ainda não exista. Não execute cargo new sobre a lists-and-tasks concluída. Neste primeiro checkpoint não há dependências nem testes de comportamento. O pacote final se chama todo-api; a pasta do exercício pode ter outro nome.
+Escolha onde guardar o projeto e crie uma pasta de estudo chamada `lists-and-tasks`. Use uma pasta nova para acompanhar os arquivos de cada etapa. O Cargo usa o nome dessa pasta para o pacote.
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+No local escolhido para guardar o projeto, crie a pasta, entre nela e inicialize a crate.
 
 ```bash
-cargo new minha-api-02 --bin --name todo-api
-cd minha-api-02
+mkdir lists-and-tasks
+cd lists-and-tasks
+cargo init --bin --vcs none
 ```
 
 ## Arquivos completos
@@ -29,7 +30,7 @@ Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados p
 <!-- file: Cargo.toml -->
 ```toml
 [package]
-name = "todo-api"
+name = "lists-and-tasks"
 version = "0.1.0"
 edition = "2024"
 
@@ -40,17 +41,20 @@ edition = "2024"
 
 <!-- file: src/main.rs -->
 ```rust
-fn main() {}
+fn main() {
+    println!("Hello, world!");
+}
 ```
 
 ## Verificação antes de avançar
 
 ```bash
+cargo run
 cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **0 testes aprovados**.
+O programa imprime `Hello, world!`. A suíte ainda tem **0 testes**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 

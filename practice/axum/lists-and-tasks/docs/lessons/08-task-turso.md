@@ -14,7 +14,7 @@ O INSERT ... SELECT ... WHERE EXISTS verifica a lista no mesmo comando que tenta
 
 ## Comandos
 
-Execute dentro do projeto de estudo, exceto cargo new, que roda na pasta que receberá o projeto.
+Execute os comandos na pasta `lists-and-tasks`.
 
 Nenhuma dependência nova nesta aula.
 
@@ -1131,7 +1131,8 @@ struct TemporaryDatabase {
 
 impl TemporaryDatabase {
     fn new() -> Self {
-        let directory = std::env::temp_dir().join(format!("todo-api-test-{}", Uuid::new_v4()));
+        let directory =
+            std::env::temp_dir().join(format!("lists-and-tasks-test-{}", Uuid::new_v4()));
         std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
         Self { directory }
     }

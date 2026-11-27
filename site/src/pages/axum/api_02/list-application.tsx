@@ -7,22 +7,23 @@ import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
 
 const objectives = [
-  "Separar contrato e implementação",
-  "Testar cinco operações com fake",
-  "Definir Pagination e Page sem HTTP ou banco"
+  "Criar os tipos compartilhados de paginação",
+  "Definir o contrato do repositório de listas",
+  "Implementar e testar os cinco casos de uso com um repositório em memória",
 ]
 
 const chapters = {
-  chapter1: { id: "prepare-os-testes-assincronos", title: "1. Prepare os testes assíncronos" },
-  chapter2: { id: "declare-os-modulos-da-aplicacao", title: "2. Declare os módulos da aplicação" },
-  chapter3: { id: "modele-a-paginacao", title: "3. Modele a paginação" },
-  chapter4: { id: "defina-o-contrato-do-repositorio", title: "4. Defina o contrato do repositório" },
-  chapter5: { id: "prepare-o-repositorio-em-memoria", title: "5. Prepare o repositório em memória" },
-  chapter6: { id: "implemente-e-teste-criacao-e-busca", title: "6. Implemente e teste criação e busca" },
-  chapter7: { id: "implemente-e-teste-listagem-atualizacao-e-exclusao", title: "7. Implemente e teste listagem, atualização e exclusão" },
-  chapter8: { id: "confira-esta-versao", title: "8. Confira esta versão" },
-  chapter9: { id: "confira-os-arquivos-da-aula", title: "9. Confira os arquivos da aula" },
-  chapter10: { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  sharedModules: { id: "declare-os-modulos-da-aplicacao", title: "1. Prepare o módulo compartilhado" },
+  pagination: { id: "modele-a-paginacao", title: "2. Implemente e teste a paginação" },
+  repositoryInterface: { id: "defina-o-contrato-do-repositorio", title: "3. Defina a interface do repositório de listas" },
+  useCaseModules: { id: "prepare-os-testes-assincronos", title: "4. Prepare os módulos dos casos de uso e seus testes" },
+  testRepository: { id: "prepare-o-repositorio-em-memoria", title: "5. Prepare o repositório em memória" },
+  createAndGet: { id: "implemente-e-teste-criacao-e-busca", title: "6. Implemente e teste criação e busca" },
+  list: { id: "implemente-e-teste-listagem-atualizacao-e-exclusao", title: "7. Implemente e teste a listagem" },
+  updateAndDelete: { id: "implemente-e-teste-atualizacao-e-exclusao", title: "8. Implemente e teste atualização e exclusão" },
+  verify: { id: "confira-esta-versao", title: "9. Confira esta versão" },
+  files: { id: "confira-os-arquivos-da-aula", title: "10. Confira os arquivos da aula" },
+  review: { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 }
 
 export default function ListApplicationLesson() {
@@ -35,30 +36,15 @@ export default function ListApplicationLesson() {
         <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
         <LessonDescription items={objectives} />
         <LessonBody>
-          <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
-          <Chapter {...chapters.chapter1}>
-            <p>O repositório terá métodos assíncronos. Acrescente Tokio como dependência de desenvolvimento para usar #[tokio::test].</p>
-            <Subchapter title={<code>Cargo.toml</code>}>
-              <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
-name = "lists-and-tasks"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-thiserror = "2"
-uuid = { version = "1", features = ["v4"] }
-
-[dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+          <p>Continue na raiz de <code>lists-and-tasks</code>. Vamos concluir a paginação em <code>shared</code>, definir o contrato em <code>interfaces</code> e então implementar e testar as operações em <code>usecases</code>. Cada bloco identificado por um caminho contém a versão inteira do arquivo para aquela etapa.</p>
+          <Chapter {...chapters.sharedModules}>
+            <p>A paginação vai servir para listas e tarefas. Comece por <code>shared</code> para que as duas features possam usar os mesmos tipos.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, rode o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/shared
 `}</Code>
             </Subchapter>
-            <Glossary terms={["async"]} />
-          </Chapter>
-          <Chapter {...chapters.chapter2}>
-            <p>Registre o código compartilhado, o contrato e os casos de uso. Dentro de usecases, o repositório em memória entra só quando o Cargo compila os testes.</p>
-            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
-            <Code language="bash">{`mkdir -p src/features/list/app/interfaces src/features/list/app/usecases src/shared
-`}</Code>
+            <p>Declare <code>shared</code> em <code>main.rs</code> e <code>pagination</code> no módulo compartilhado. O <code>pub</code> permite que outros módulos do projeto acessem <code>pagination</code>.</p>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
 mod shared;
@@ -70,35 +56,9 @@ fn main() {}
               <Code language="rust" path="src/shared/mod.rs" checkpoint>{`pub mod pagination;
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
-pub mod domain;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
-pub mod usecases;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
-pub mod delete_list;
-pub mod get_list;
-pub mod list_lists;
-pub mod update_list;
-
-#[cfg(test)]
-mod test_repository;
-`}</Code>
-            </Subchapter>
-            <Glossary terms={["cfg_test"]} />
           </Chapter>
-          <Chapter {...chapters.chapter3}>
-            <p>Pagination valida limit e offset. Page pede um registro a mais do que o limite. Se esse registro chegar, has_more fica verdadeiro e o item extra sai da resposta.</p>
+          <Chapter {...chapters.pagination}>
+            <p>Com os módulos declarados, implemente <code>Pagination</code> para validar o limite e guardar o deslocamento. A busca pede um registro a mais que o limite. Se esse item chegar, <code>Page</code> marca <code>has_more</code> e retira o item extra da resposta.</p>
             <Subchapter title={<code>src/shared/pagination.rs</code>}>
               <Code language="rust" path="src/shared/pagination.rs" checkpoint>{`use thiserror::Error;
 
@@ -223,9 +183,34 @@ mod tests {
 `}</Code>
               <p>O cálculo do limite de busca pertence à aplicação. O teste do helper consegue verificar has_more sem receber uma requisição HTTP.</p>
             </Subchapter>
+            <Subchapter title="Rode os testes da paginação">
+              <p>Na raiz do projeto, filtre os testes pelo módulo. O resultado esperado é de 5 testes de paginação aprovados.</p>
+              <Code language="bash">{`cargo test shared::pagination::tests
+`}</Code>
+            </Subchapter>
           </Chapter>
-          <Chapter {...chapters.chapter4}>
-            <p>A trait reúne as cinco operações da lista. Result separa a falha de persistência do resultado da operação. Option distingue uma busca que encontrou uma lista de outra que retornou sem registro.</p>
+          <Chapter {...chapters.repositoryInterface}>
+            <p>Com a paginação pronta, defina o que a aplicação precisa do repositório de listas. O contrato usa <code>Pagination</code> para informar quantos registros buscar e quantos pular.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz do projeto, crie <code>interfaces</code>. A opção <code>-p</code> também cria a pasta <code>app</code>.</p>
+              <Code language="bash">{`mkdir -p src/features/list/app/interfaces
+`}</Code>
+            </Subchapter>
+            <p>Declare os módulos do pai até o arquivo do contrato. Por enquanto, <code>app/mod.rs</code> declara apenas <code>interfaces</code>.</p>
+            <Subchapter title={<code>src/features/list/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
+pub mod domain;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/mod.rs">{`pub mod interfaces;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
+`}</Code>
+            </Subchapter>
+            <p>Implemente o contrato com as cinco operações. <code>Result</code> separa a falha de persistência da resposta da operação. Na busca por ID, <code>Option</code> indica se a lista foi encontrada.</p>
             <Subchapter title={<code>src/features/list/app/interfaces/list_repository.rs</code>}>
               <Code language="rust" path="src/features/list/app/interfaces/list_repository.rs" checkpoint>{`use crate::{
     features::list::domain::{list::List, list_id::ListId, list_name::ListName},
@@ -278,7 +263,48 @@ pub trait ListRepository {
             </Subchapter>
             <Glossary terms={["trait", "option"]} />
           </Chapter>
-          <Chapter {...chapters.chapter5}>
+          <Chapter {...chapters.useCaseModules}>
+            <p>Com o contrato pronto, prepare os casos de uso que vão chamá-lo. Os testes vão chamar métodos assíncronos, então declare Tokio como dependência de desenvolvimento.</p>
+            <Subchapter title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
+name = "lists-and-tasks"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+`}</Code>
+              <p>A feature <code>macros</code> do Tokio libera <code>#[tokio::test]</code>, que inicia um runtime para executar a função assíncrona. A feature <code>rt-multi-thread</code> habilita o runtime com múltiplas threads. Nesta aula, os testes usam o padrão de <code>#[tokio::test]</code>, com uma thread. A feature <code>v4</code> do <code>uuid</code> continua habilitada para gerar IDs aleatórios.</p>
+            </Subchapter>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz do projeto, crie a pasta dos casos de uso.</p>
+              <Code language="bash">{`mkdir -p src/features/list/app/usecases
+`}</Code>
+            </Subchapter>
+            <p>Agora substitua <code>app/mod.rs</code> pela versão que declara <code>interfaces</code> e <code>usecases</code>. No <code>mod.rs</code> de <code>usecases</code>, declare as operações e registre o repositório de apoio com <code>#[cfg(test)]</code>, para que ele seja compilado só nos testes.</p>
+            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
+pub mod delete_list;
+pub mod get_list;
+pub mod list_lists;
+pub mod update_list;
+
+#[cfg(test)]
+mod test_repository;
+`}</Code>
+            </Subchapter>
+            <Glossary terms={["async", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters.testRepository}>
             <p>Os casos de uso receberão uma implementação de ListRepository. Monte uma versão em memória para testar o fluxo com dados controlados e uma versão que simula falhas.</p>
             <Subchapter title={<code>src/features/list/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/test_repository.rs" checkpoint>{`use crate::{
@@ -396,8 +422,8 @@ impl ListRepository for FailingListRepository {
             </Subchapter>
             <Glossary terms={["mutex"]} />
           </Chapter>
-          <Chapter {...chapters.chapter6}>
-            <p>A criação valida o nome e gera o ID. A busca passa o ID ao repositório e propaga a resposta. Os testes acompanham cada caso de uso no mesmo arquivo.</p>
+          <Chapter {...chapters.createAndGet}>
+            <p>Com os repositórios de teste prontos, escreva os primeiros casos de uso. A criação recebe um nome já validado e gera o ID. A busca passa o ID ao repositório e propaga a resposta. Os testes acompanham cada implementação no mesmo arquivo.</p>
             <Subchapter title={<code>src/features/list/app/usecases/create_list.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/create_list.rs" checkpoint>{`use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -548,86 +574,8 @@ mod tests {
             </Subchapter>
             <Glossary terms={["generics"]} />
           </Chapter>
-          <Chapter {...chapters.chapter7}>
-            <p>Passe Pagination para a listagem, preserve a identidade ao atualizar e confira o resultado da exclusão. Os testes usam os repositórios preparados no capítulo anterior.</p>
-            <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::features::list::{
-    app::interfaces::list_repository::{DeleteListOutcome, ListRepository, ListRepositoryError},
-    domain::list_id::ListId,
-};
-
-pub struct DeleteList<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> DeleteList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
-        self.repository.delete(id).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::app::usecases::delete_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
-    };
-    use crate::features::list::domain::{list::List, list_name::ListName};
-
-    #[tokio::test]
-    async fn deletes_existing_list() {
-        let repository = InMemoryListRepository::default();
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Compras".to_string())
-                .expect("o nome de teste deveria ser válido"),
-        };
-        repository
-            .save(&list)
-            .await
-            .expect("a preparação deveria salvar a lista");
-        let usecase = DeleteList::new(repository);
-        assert_eq!(
-            usecase
-                .execute(list.id)
-                .await
-                .expect("a exclusão deveria funcionar"),
-            DeleteListOutcome::Deleted
-        );
-        assert!(
-            usecase
-                .repository
-                .find_by_id(list.id)
-                .await
-                .expect("a consulta após a exclusão deveria funcionar")
-                .is_none()
-        );
-    }
-    #[tokio::test]
-    async fn returns_not_found_for_missing_id() {
-        let usecase = DeleteList::new(InMemoryListRepository::default());
-        assert_eq!(
-            usecase
-                .execute(ListId::new())
-                .await
-                .expect("a exclusão de ID inexistente deveria retornar sem erro"),
-            DeleteListOutcome::NotFound
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure() {
-        let result = DeleteList::new(FailingListRepository)
-            .execute(ListId::new())
-            .await;
-        assert!(matches!(result, Err(ListRepositoryError::Persistence)));
-    }
-}
-`}</Code>
-            </Subchapter>
+          <Chapter {...chapters.list}>
+            <p>Depois da criação e da busca por ID, use os tipos de <code>shared</code> para buscar uma página de listas. O caso de uso passa <code>Pagination</code> ao repositório e usa <code>Page::from_fetched</code> para montar a resposta.</p>
             <Subchapter title={<code>src/features/list/app/usecases/list_lists.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/list_lists.rs" checkpoint>{`use crate::{
     features::list::{
@@ -728,6 +676,9 @@ mod tests {
 }
 `}</Code>
             </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.updateAndDelete}>
+            <p>Com a listagem pronta, implemente as operações que modificam uma lista existente. A atualização troca o nome e mantém o ID. A exclusão devolve <code>Deleted</code> ou <code>NotFound</code>, conforme o contrato. Os testes usam os repositórios de apoio do capítulo 5.</p>
             <Subchapter title={<code>src/features/list/app/usecases/update_list.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/update_list.rs" checkpoint>{`use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError, UpdateListOutcome},
@@ -820,8 +771,86 @@ mod tests {
 }
 `}</Code>
             </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::features::list::{
+    app::interfaces::list_repository::{DeleteListOutcome, ListRepository, ListRepositoryError},
+    domain::list_id::ListId,
+};
+
+pub struct DeleteList<R> {
+    repository: R,
+}
+
+impl<R: ListRepository> DeleteList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
+        self.repository.delete(id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::list::app::usecases::delete_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
+    use crate::features::list::domain::{list::List, list_name::ListName};
+
+    #[tokio::test]
+    async fn deletes_existing_list() {
+        let repository = InMemoryListRepository::default();
+        let list = List {
+            id: ListId::new(),
+            name: ListName::try_from("Compras".to_string())
+                .expect("o nome de teste deveria ser válido"),
+        };
+        repository
+            .save(&list)
+            .await
+            .expect("a preparação deveria salvar a lista");
+        let usecase = DeleteList::new(repository);
+        assert_eq!(
+            usecase
+                .execute(list.id)
+                .await
+                .expect("a exclusão deveria funcionar"),
+            DeleteListOutcome::Deleted
+        );
+        assert!(
+            usecase
+                .repository
+                .find_by_id(list.id)
+                .await
+                .expect("a consulta após a exclusão deveria funcionar")
+                .is_none()
+        );
+    }
+    #[tokio::test]
+    async fn returns_not_found_for_missing_id() {
+        let usecase = DeleteList::new(InMemoryListRepository::default());
+        assert_eq!(
+            usecase
+                .execute(ListId::new())
+                .await
+                .expect("a exclusão de ID inexistente deveria retornar sem erro"),
+            DeleteListOutcome::NotFound
+        );
+    }
+    #[tokio::test]
+    async fn propagates_repository_failure() {
+        let result = DeleteList::new(FailingListRepository)
+            .execute(ListId::new())
+            .await;
+        assert!(matches!(result, Err(ListRepositoryError::Persistence)));
+    }
+}
+`}</Code>
+            </Subchapter>
           </Chapter>
-          <Chapter {...chapters.chapter8}>
+          <Chapter {...chapters.verify}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
@@ -830,7 +859,7 @@ mod tests {
 `}</Code>
             <p>O resultado esperado é 25 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
           </Chapter>
-          <Chapter {...chapters.chapter9}>
+          <Chapter {...chapters.files}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 ├── Cargo.toml
@@ -857,7 +886,7 @@ mod tests {
         └── pagination.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters.chapter10}>
+          <Chapter {...chapters.review}>
             <p>Que resposta do contrato indica que a lista não existe? Em que ela difere de uma falha de persistência?</p>
           </Chapter>
         </LessonBody>

@@ -4,44 +4,203 @@
 
 ## Objetivos
 
-- Separar contrato e implementação
-- Testar cinco operações com fake
-- Definir Pagination e Page sem HTTP ou banco
+- Criar os tipos compartilhados de paginação
+- Definir o contrato do repositório de listas
+- Implementar e testar os cinco casos de uso com um repositório em memória
 
-## Construção e decisões
+Continue na raiz de `lists-and-tasks`. Crie as pastas e declare os módulos de cada etapa antes de implementar seus arquivos. Use cada bloco como a versão inteira do arquivo naquele passo. Os testes já fazem parte dos blocos.
 
-A feature de listas tem cinco operações: criar, buscar por ID, listar, atualizar e excluir. Copie o contrato antes dos casos de uso e seus testes. A aula reúne o CRUD porque a interface final define as cinco operações; para conduzir uma aula presencial, leia cada caso de uso e seu teste em separado. Primeiro estudamos o efeito observado, depois a simulação em memória. Pagination e Page pertencem a shared: os repositórios devolvem até limit + 1 registros; Page usa o extra para has_more e o remove. Nenhuma função de produção nesta camada depende de Tokio: Tokio entra como dependência de desenvolvimento para executar os testes async. A ausência de dados é `None` nas consultas e `NotFound` nos enums de atualização/exclusão; falhas são `Err`. Os enums `UpdateListOutcome::{Updated, NotFound}` e `DeleteListOutcome::{Deleted, NotFound}` descrevem os resultados esperados de cada escrita.
+## 1. Código compartilhado em `shared`
 
-## Comandos
-
-Execute os comandos na pasta `lists-and-tasks`.
+Crie a pasta na raiz do projeto.
 
 ```bash
-cargo add tokio@1 --dev --features macros,rt-multi-thread
+mkdir -p src/shared
 ```
 
-As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
+Declare `shared` em `main.rs` e `pagination` em `shared/mod.rs`. Depois, implemente os tipos da paginação. O repositório pode devolver até `limit + 1` registros. `Page` usa o registro extra para calcular `has_more` e o remove da resposta.
 
-## Arquivos completos
+### `src/main.rs`
 
-Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+<!-- file: src/main.rs -->
+```rust
+mod features;
+mod shared;
 
-### `Cargo.toml`
-
-<!-- file: Cargo.toml -->
-```toml
-[package]
-name = "lists-and-tasks"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-thiserror = "2"
-uuid = { version = "1", features = ["v4"] }
-
-[dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+fn main() {}
 ```
+
+### `src/shared/mod.rs`
+
+<!-- file: src/shared/mod.rs -->
+```rust
+pub mod pagination;
+```
+
+### `src/shared/pagination.rs`
+
+<!-- file: src/shared/pagination.rs -->
+```rust
+use thiserror::Error;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Pagination {
+    limit: u32,
+    offset: u32,
+}
+
+#[derive(Debug, Error)]
+#[error("limit deve estar entre 1 e 100")]
+pub struct PaginationError;
+
+impl Pagination {
+    pub const DEFAULT_LIMIT: u32 = 50;
+    pub const MAX_LIMIT: u32 = 100;
+
+    pub fn new(limit: u32, offset: u32) -> Result<Self, PaginationError> {
+        if !(1..=Self::MAX_LIMIT).contains(&limit) {
+            return Err(PaginationError);
+        }
+        Ok(Self { limit, offset })
+    }
+
+    pub fn limit(self) -> u32 {
+        self.limit
+    }
+    pub fn offset(self) -> u32 {
+        self.offset
+    }
+    pub fn fetch_limit(self) -> u32 {
+        self.limit + 1
+    }
+}
+
+impl Default for Pagination {
+    fn default() -> Self {
+        Self {
+            limit: Self::DEFAULT_LIMIT,
+            offset: 0,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub pagination: Pagination,
+    pub has_more: bool,
+}
+
+impl<T> Page<T> {
+    pub fn from_fetched(mut items: Vec<T>, pagination: Pagination) -> Self {
+        let has_more = items.len() > pagination.limit() as usize;
+        items.truncate(pagination.limit() as usize);
+        Self {
+            items,
+            pagination,
+            has_more,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::shared::pagination::*;
+
+    #[test]
+    fn rejects_limits_outside_supported_range() {
+        for limit in [0, 101, u32::MAX] {
+            assert!(
+                Pagination::new(limit, 0).is_err(),
+                "limite inválido aceito: {limit}"
+            );
+        }
+    }
+
+    #[test]
+    fn accepts_boundary_limits_and_preserves_maximum_offset() {
+        for limit in [1, 50, 100] {
+            let pagination =
+                Pagination::new(limit, u32::MAX).expect("a paginação deveria ser válida");
+            assert_eq!(pagination.limit(), limit);
+            assert_eq!(pagination.fetch_limit(), limit + 1);
+            assert_eq!(pagination.offset(), u32::MAX);
+        }
+    }
+
+    #[test]
+    fn defaults_to_fifty_items_starting_at_zero() {
+        let pagination = Pagination::default();
+        assert_eq!(pagination.limit(), 50);
+        assert_eq!(pagination.offset(), 0);
+        assert_eq!(pagination.fetch_limit(), 51);
+    }
+
+    #[test]
+    fn extra_record_marks_next_page_and_is_removed_from_items() {
+        let pagination = Pagination::new(2, 3).unwrap();
+        let page = Page::from_fetched(vec![10, 20, 30], pagination);
+        assert_eq!(page.items, [10, 20]);
+        assert!(page.has_more);
+        assert_eq!(page.pagination.limit(), 2);
+        assert_eq!(page.pagination.offset(), 3);
+    }
+
+    #[test]
+    fn empty_partial_and_exact_pages_have_no_next_page() {
+        let pagination = Pagination::new(2, 3).unwrap();
+        for items in [vec![], vec![10], vec![10, 20]] {
+            let page = Page::from_fetched(items.clone(), pagination);
+            assert_eq!(page.items, items);
+            assert!(
+                !page.has_more,
+                "não deveria haver próxima página: {items:?}"
+            );
+            assert_eq!(page.pagination.limit(), 2);
+            assert_eq!(page.pagination.offset(), 3);
+        }
+    }
+}
+```
+
+Confira os cinco testes da paginação antes de avançar.
+
+```bash
+cargo test shared::pagination::tests
+```
+
+## 2. Contrato em `interfaces`
+
+Com a paginação pronta, crie a pasta da interface do repositório.
+
+```bash
+mkdir -p src/features/list/app/interfaces
+```
+
+Declare `app`, depois `interfaces` e `list_repository`. Por enquanto, `app/mod.rs` tem apenas `pub mod interfaces;`. A declaração de `usecases` entra na etapa seguinte.
+
+### `src/features/list/mod.rs`
+
+<!-- file: src/features/list/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+```
+
+### `src/features/list/app/mod.rs` nesta etapa
+
+```rust
+pub mod interfaces;
+```
+
+### `src/features/list/app/interfaces/mod.rs`
+
+<!-- file: src/features/list/app/interfaces/mod.rs -->
+```rust
+pub mod list_repository;
+```
+
+A trait usa `Pagination` e define as cinco operações. Uma busca sem registro devolve `None`. Atualização e exclusão devolvem `NotFound` quando o ID está ausente. Uma falha de acesso é representada por `Err`.
 
 ### `src/features/list/app/interfaces/list_repository.rs`
 
@@ -95,12 +254,34 @@ pub trait ListRepository {
 }
 ```
 
-### `src/features/list/app/interfaces/mod.rs`
+## 3. Operações em `usecases`
 
-<!-- file: src/features/list/app/interfaces/mod.rs -->
-```rust
-pub mod list_repository;
+Declare Tokio em `[dev-dependencies]` para executar os testes assíncronos. A feature `macros` libera `#[tokio::test]`, que usa um runtime de uma thread por padrão. A feature `rt-multi-thread` disponibiliza o runtime com múltiplas threads. A feature `v4` de `uuid` continua habilitada para gerar IDs aleatórios.
+
+### `Cargo.toml`
+
+<!-- file: Cargo.toml -->
+```toml
+[package]
+name = "lists-and-tasks"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
+
+Crie a pasta dos casos de uso na raiz do projeto.
+
+```bash
+mkdir -p src/features/list/app/usecases
+```
+
+Atualize `app/mod.rs` e declare os módulos dos casos de uso. O repositório de apoio é compilado apenas nos testes por causa de `#[cfg(test)]`.
 
 ### `src/features/list/app/mod.rs`
 
@@ -108,6 +289,138 @@ pub mod list_repository;
 ```rust
 pub mod interfaces;
 pub mod usecases;
+```
+
+### `src/features/list/app/usecases/mod.rs`
+
+<!-- file: src/features/list/app/usecases/mod.rs -->
+```rust
+pub mod create_list;
+pub mod delete_list;
+pub mod get_list;
+pub mod list_lists;
+pub mod update_list;
+
+#[cfg(test)]
+mod test_repository;
+```
+
+Implemente primeiro o repositório em memória e a versão que simula falhas. Em seguida, escreva os casos de uso e seus testes, na ordem de criação, busca por ID, listagem, atualização e exclusão.
+
+### `src/features/list/app/usecases/test_repository.rs`
+
+<!-- file: src/features/list/app/usecases/test_repository.rs -->
+```rust
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::{
+            DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
+        },
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    shared::pagination::Pagination,
+};
+use std::sync::Mutex;
+
+#[derive(Default)]
+pub struct InMemoryListRepository {
+    pub lists: Mutex<Vec<List>>,
+}
+
+impl ListRepository for InMemoryListRepository {
+    async fn save(&self, list: &List) -> Result<(), ListRepositoryError> {
+        let mut lists = self
+            .lists
+            .lock()
+            .expect("a trava do repositório de teste não deveria estar envenenada");
+
+        lists.push(list.clone());
+
+        Ok(())
+    }
+
+    async fn find_all(&self, pagination: Pagination) -> Result<Vec<List>, ListRepositoryError> {
+        let lists = self
+            .lists
+            .lock()
+            .expect("a trava do repositório de teste não deveria estar envenenada");
+        let mut sorted: Vec<_> = lists.iter().collect();
+        sorted.sort_by(|left, right| {
+            (left.name.as_str(), left.id.to_string())
+                .cmp(&(right.name.as_str(), right.id.to_string()))
+        });
+        Ok(sorted
+            .into_iter()
+            .skip(pagination.offset() as usize)
+            .take(pagination.fetch_limit() as usize)
+            .cloned()
+            .collect())
+    }
+
+    async fn find_by_id(&self, id: ListId) -> Result<Option<List>, ListRepositoryError> {
+        let lists = self
+            .lists
+            .lock()
+            .expect("a trava do repositório de teste não deveria estar envenenada");
+        Ok(lists.iter().find(|list| list.id == id).cloned())
+    }
+
+    async fn update_name(
+        &self,
+        id: ListId,
+        name: &ListName,
+    ) -> Result<UpdateListOutcome, ListRepositoryError> {
+        let mut lists = self
+            .lists
+            .lock()
+            .expect("a trava do repositório de teste não deveria estar envenenada");
+        let Some(list) = lists.iter_mut().find(|list| list.id == id) else {
+            return Ok(UpdateListOutcome::NotFound);
+        };
+        list.name = name.clone();
+        Ok(UpdateListOutcome::Updated)
+    }
+
+    async fn delete(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
+        let mut lists = self
+            .lists
+            .lock()
+            .expect("a trava do repositório de teste não deveria estar envenenada");
+        let Some(index) = lists.iter().position(|list| list.id == id) else {
+            return Ok(DeleteListOutcome::NotFound);
+        };
+        lists.remove(index);
+        Ok(DeleteListOutcome::Deleted)
+    }
+}
+
+pub struct FailingListRepository;
+
+impl ListRepository for FailingListRepository {
+    async fn find_all(&self, _: Pagination) -> Result<Vec<List>, ListRepositoryError> {
+        Err(ListRepositoryError::Persistence)
+    }
+
+    async fn find_by_id(&self, _: ListId) -> Result<Option<List>, ListRepositoryError> {
+        Err(ListRepositoryError::Persistence)
+    }
+
+    async fn update_name(
+        &self,
+        _: ListId,
+        _: &ListName,
+    ) -> Result<UpdateListOutcome, ListRepositoryError> {
+        Err(ListRepositoryError::Persistence)
+    }
+
+    async fn delete(&self, _: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
+        Err(ListRepositoryError::Persistence)
+    }
+
+    async fn save(&self, _list: &List) -> Result<(), ListRepositoryError> {
+        Err(ListRepositoryError::Persistence)
+    }
+}
 ```
 
 ### `src/features/list/app/usecases/create_list.rs`
@@ -184,87 +497,6 @@ mod tests {
             )
             .await;
 
-        assert!(matches!(result, Err(ListRepositoryError::Persistence)));
-    }
-}
-```
-
-### `src/features/list/app/usecases/delete_list.rs`
-
-<!-- file: src/features/list/app/usecases/delete_list.rs -->
-```rust
-use crate::features::list::{
-    app::interfaces::list_repository::{DeleteListOutcome, ListRepository, ListRepositoryError},
-    domain::list_id::ListId,
-};
-
-pub struct DeleteList<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> DeleteList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
-        self.repository.delete(id).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::app::usecases::delete_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
-    };
-    use crate::features::list::domain::{list::List, list_name::ListName};
-
-    #[tokio::test]
-    async fn deletes_existing_list() {
-        let repository = InMemoryListRepository::default();
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Compras".to_string())
-                .expect("o nome de teste deveria ser válido"),
-        };
-        repository
-            .save(&list)
-            .await
-            .expect("a preparação deveria salvar a lista");
-        let usecase = DeleteList::new(repository);
-        assert_eq!(
-            usecase
-                .execute(list.id)
-                .await
-                .expect("a exclusão deveria funcionar"),
-            DeleteListOutcome::Deleted
-        );
-        assert!(
-            usecase
-                .repository
-                .find_by_id(list.id)
-                .await
-                .expect("a consulta após a exclusão deveria funcionar")
-                .is_none()
-        );
-    }
-    #[tokio::test]
-    async fn returns_not_found_for_missing_id() {
-        let usecase = DeleteList::new(InMemoryListRepository::default());
-        assert_eq!(
-            usecase
-                .execute(ListId::new())
-                .await
-                .expect("a exclusão de ID inexistente deveria retornar sem erro"),
-            DeleteListOutcome::NotFound
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure() {
-        let result = DeleteList::new(FailingListRepository)
-            .execute(ListId::new())
-            .await;
         assert!(matches!(result, Err(ListRepositoryError::Persistence)));
     }
 }
@@ -446,136 +678,6 @@ mod tests {
 }
 ```
 
-### `src/features/list/app/usecases/mod.rs`
-
-<!-- file: src/features/list/app/usecases/mod.rs -->
-```rust
-pub mod create_list;
-pub mod delete_list;
-pub mod get_list;
-pub mod list_lists;
-pub mod update_list;
-
-#[cfg(test)]
-mod test_repository;
-```
-
-### `src/features/list/app/usecases/test_repository.rs`
-
-<!-- file: src/features/list/app/usecases/test_repository.rs -->
-```rust
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::{
-            DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
-        },
-        domain::{list::List, list_id::ListId, list_name::ListName},
-    },
-    shared::pagination::Pagination,
-};
-use std::sync::Mutex;
-
-#[derive(Default)]
-pub struct InMemoryListRepository {
-    pub lists: Mutex<Vec<List>>,
-}
-
-impl ListRepository for InMemoryListRepository {
-    async fn save(&self, list: &List) -> Result<(), ListRepositoryError> {
-        let mut lists = self
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste não deveria estar envenenada");
-
-        lists.push(list.clone());
-
-        Ok(())
-    }
-
-    async fn find_all(&self, pagination: Pagination) -> Result<Vec<List>, ListRepositoryError> {
-        let lists = self
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste não deveria estar envenenada");
-        let mut sorted: Vec<_> = lists.iter().collect();
-        sorted.sort_by(|left, right| {
-            (left.name.as_str(), left.id.to_string())
-                .cmp(&(right.name.as_str(), right.id.to_string()))
-        });
-        Ok(sorted
-            .into_iter()
-            .skip(pagination.offset() as usize)
-            .take(pagination.fetch_limit() as usize)
-            .cloned()
-            .collect())
-    }
-
-    async fn find_by_id(&self, id: ListId) -> Result<Option<List>, ListRepositoryError> {
-        let lists = self
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste não deveria estar envenenada");
-        Ok(lists.iter().find(|list| list.id == id).cloned())
-    }
-
-    async fn update_name(
-        &self,
-        id: ListId,
-        name: &ListName,
-    ) -> Result<UpdateListOutcome, ListRepositoryError> {
-        let mut lists = self
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste não deveria estar envenenada");
-        let Some(list) = lists.iter_mut().find(|list| list.id == id) else {
-            return Ok(UpdateListOutcome::NotFound);
-        };
-        list.name = name.clone();
-        Ok(UpdateListOutcome::Updated)
-    }
-
-    async fn delete(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
-        let mut lists = self
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste não deveria estar envenenada");
-        let Some(index) = lists.iter().position(|list| list.id == id) else {
-            return Ok(DeleteListOutcome::NotFound);
-        };
-        lists.remove(index);
-        Ok(DeleteListOutcome::Deleted)
-    }
-}
-
-pub struct FailingListRepository;
-
-impl ListRepository for FailingListRepository {
-    async fn find_all(&self, _: Pagination) -> Result<Vec<List>, ListRepositoryError> {
-        Err(ListRepositoryError::Persistence)
-    }
-
-    async fn find_by_id(&self, _: ListId) -> Result<Option<List>, ListRepositoryError> {
-        Err(ListRepositoryError::Persistence)
-    }
-
-    async fn update_name(
-        &self,
-        _: ListId,
-        _: &ListName,
-    ) -> Result<UpdateListOutcome, ListRepositoryError> {
-        Err(ListRepositoryError::Persistence)
-    }
-
-    async fn delete(&self, _: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
-        Err(ListRepositoryError::Persistence)
-    }
-
-    async fn save(&self, _list: &List) -> Result<(), ListRepositoryError> {
-        Err(ListRepositoryError::Persistence)
-    }
-}
-```
-
 ### `src/features/list/app/usecases/update_list.rs`
 
 <!-- file: src/features/list/app/usecases/update_list.rs -->
@@ -671,153 +773,83 @@ mod tests {
 }
 ```
 
-### `src/features/list/mod.rs`
+### `src/features/list/app/usecases/delete_list.rs`
 
-<!-- file: src/features/list/mod.rs -->
+<!-- file: src/features/list/app/usecases/delete_list.rs -->
 ```rust
-pub mod app;
-pub mod domain;
-```
+use crate::features::list::{
+    app::interfaces::list_repository::{DeleteListOutcome, ListRepository, ListRepositoryError},
+    domain::list_id::ListId,
+};
 
-### `src/main.rs`
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-mod shared;
-
-fn main() {}
-```
-
-### `src/shared/mod.rs`
-
-<!-- file: src/shared/mod.rs -->
-```rust
-pub mod pagination;
-```
-
-### `src/shared/pagination.rs`
-
-<!-- file: src/shared/pagination.rs -->
-```rust
-use thiserror::Error;
-
-#[derive(Debug, Clone, Copy)]
-pub struct Pagination {
-    limit: u32,
-    offset: u32,
+pub struct DeleteList<R> {
+    repository: R,
 }
 
-#[derive(Debug, Error)]
-#[error("limit deve estar entre 1 e 100")]
-pub struct PaginationError;
-
-impl Pagination {
-    pub const DEFAULT_LIMIT: u32 = 50;
-    pub const MAX_LIMIT: u32 = 100;
-
-    pub fn new(limit: u32, offset: u32) -> Result<Self, PaginationError> {
-        if !(1..=Self::MAX_LIMIT).contains(&limit) {
-            return Err(PaginationError);
-        }
-        Ok(Self { limit, offset })
+impl<R: ListRepository> DeleteList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
     }
 
-    pub fn limit(self) -> u32 {
-        self.limit
-    }
-    pub fn offset(self) -> u32 {
-        self.offset
-    }
-    pub fn fetch_limit(self) -> u32 {
-        self.limit + 1
-    }
-}
-
-impl Default for Pagination {
-    fn default() -> Self {
-        Self {
-            limit: Self::DEFAULT_LIMIT,
-            offset: 0,
-        }
-    }
-}
-
-#[derive(Debug)]
-pub struct Page<T> {
-    pub items: Vec<T>,
-    pub pagination: Pagination,
-    pub has_more: bool,
-}
-
-impl<T> Page<T> {
-    pub fn from_fetched(mut items: Vec<T>, pagination: Pagination) -> Self {
-        let has_more = items.len() > pagination.limit() as usize;
-        items.truncate(pagination.limit() as usize);
-        Self {
-            items,
-            pagination,
-            has_more,
-        }
+    pub async fn execute(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
+        self.repository.delete(id).await
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::shared::pagination::*;
+    use crate::features::list::app::usecases::delete_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
+    use crate::features::list::domain::{list::List, list_name::ListName};
 
-    #[test]
-    fn rejects_limits_outside_supported_range() {
-        for limit in [0, 101, u32::MAX] {
-            assert!(
-                Pagination::new(limit, 0).is_err(),
-                "limite inválido aceito: {limit}"
-            );
-        }
+    #[tokio::test]
+    async fn deletes_existing_list() {
+        let repository = InMemoryListRepository::default();
+        let list = List {
+            id: ListId::new(),
+            name: ListName::try_from("Compras".to_string())
+                .expect("o nome de teste deveria ser válido"),
+        };
+        repository
+            .save(&list)
+            .await
+            .expect("a preparação deveria salvar a lista");
+        let usecase = DeleteList::new(repository);
+        assert_eq!(
+            usecase
+                .execute(list.id)
+                .await
+                .expect("a exclusão deveria funcionar"),
+            DeleteListOutcome::Deleted
+        );
+        assert!(
+            usecase
+                .repository
+                .find_by_id(list.id)
+                .await
+                .expect("a consulta após a exclusão deveria funcionar")
+                .is_none()
+        );
     }
-
-    #[test]
-    fn accepts_boundary_limits_and_preserves_maximum_offset() {
-        for limit in [1, 50, 100] {
-            let pagination =
-                Pagination::new(limit, u32::MAX).expect("a paginação deveria ser válida");
-            assert_eq!(pagination.limit(), limit);
-            assert_eq!(pagination.fetch_limit(), limit + 1);
-            assert_eq!(pagination.offset(), u32::MAX);
-        }
+    #[tokio::test]
+    async fn returns_not_found_for_missing_id() {
+        let usecase = DeleteList::new(InMemoryListRepository::default());
+        assert_eq!(
+            usecase
+                .execute(ListId::new())
+                .await
+                .expect("a exclusão de ID inexistente deveria retornar sem erro"),
+            DeleteListOutcome::NotFound
+        );
     }
-
-    #[test]
-    fn defaults_to_fifty_items_starting_at_zero() {
-        let pagination = Pagination::default();
-        assert_eq!(pagination.limit(), 50);
-        assert_eq!(pagination.offset(), 0);
-        assert_eq!(pagination.fetch_limit(), 51);
-    }
-
-    #[test]
-    fn extra_record_marks_next_page_and_is_removed_from_items() {
-        let pagination = Pagination::new(2, 3).unwrap();
-        let page = Page::from_fetched(vec![10, 20, 30], pagination);
-        assert_eq!(page.items, [10, 20]);
-        assert!(page.has_more);
-        assert_eq!(page.pagination.limit(), 2);
-        assert_eq!(page.pagination.offset(), 3);
-    }
-
-    #[test]
-    fn empty_partial_and_exact_pages_have_no_next_page() {
-        let pagination = Pagination::new(2, 3).unwrap();
-        for items in [vec![], vec![10], vec![10, 20]] {
-            let page = Page::from_fetched(items.clone(), pagination);
-            assert_eq!(page.items, items);
-            assert!(
-                !page.has_more,
-                "não deveria haver próxima página: {items:?}"
-            );
-            assert_eq!(page.pagination.limit(), 2);
-            assert_eq!(page.pagination.offset(), 3);
-        }
+    #[tokio::test]
+    async fn propagates_repository_failure() {
+        let result = DeleteList::new(FailingListRepository)
+            .execute(ListId::new())
+            .await;
+        assert!(matches!(result, Err(ListRepositoryError::Persistence)));
     }
 }
 ```

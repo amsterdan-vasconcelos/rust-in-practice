@@ -45,7 +45,7 @@ uuid = { version = "1", features = ["v4"] }
 
 <!-- file: src/features/list/domain/list.rs -->
 ```rust
-use super::{list_id::ListId, list_name::ListName};
+use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
 #[derive(Debug, Clone)]
 pub struct List {
@@ -87,7 +87,7 @@ impl fmt::Display for ListId {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::domain::list_id::*;
 
     #[test]
     fn parses_and_formats_a_uuid_without_changing_its_identity() {
@@ -167,7 +167,7 @@ impl TryFrom<String> for ListName {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::domain::list_name::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

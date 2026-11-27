@@ -8,8 +8,8 @@ pub mod http;
 pub mod logging;
 pub mod server;
 
-pub use app_config::AppConfig;
-pub use error::ConfigError;
+pub use crate::config::app_config::AppConfig;
+pub use crate::config::error::ConfigError;
 
 #[cfg(test)]
 mod tests;

@@ -13,8 +13,8 @@ mod http;
 #[path = "support/server.rs"]
 mod server;
 mod support;
-use http::read_response;
-use server::TestServer;
+use crate::http::read_response;
+use crate::server::TestServer;
 
 fn health(client: &mut BufReader<TcpStream>, close: bool) {
     write!(

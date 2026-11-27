@@ -62,7 +62,7 @@ impl<T> Page<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::shared::pagination::*;
 
     #[test]
     fn rejects_limits_outside_supported_range() {

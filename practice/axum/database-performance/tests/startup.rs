@@ -1,7 +1,7 @@
 use std::{fs, net::TcpListener, process::Output};
 
 mod support;
-use support::directory::{TEST_JWT_SECRET, TestDirectory};
+use crate::support::directory::{TEST_JWT_SECRET, TestDirectory};
 
 fn assert_startup_failure(output: Output, expected: &[&str]) -> String {
     let stderr = String::from_utf8(output.stderr).expect("stderr deveria ser texto válido");

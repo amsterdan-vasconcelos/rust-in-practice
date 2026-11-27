@@ -65,6 +65,8 @@ Use essa definição no corpo e no índice.
 - Use `paper` e `surface` nos fundos claros, `ink` e `muted` para texto e `line` para bordas. Use `rust`, `rust-deep` e `rust-tint` para destaques, links e seleção. Preserve o contraste e o foco com o token `focus`. Use Bricolage Grotesque nos títulos, Inter no texto e IBM Plex Mono no código, conforme `font-heading`, `font-sans` e `font-mono`.
 - Mostre arquivos e comandos com `Code`, um bloco abaixo do outro, acompanhando a ordem de leitura. Informe `language` e use `path` para identificar o arquivo que a pessoa vai editar. Use `CodeExample` no glossário. Essas peças mantêm o visual de editor escuro, a coloração do Highlight.js e a rolagem de linhas longas. [Tema do site](src/styles.css) · [Componentes de código](src/components/lesson/Code.tsx)
 
+- Nos blocos de código Rust, siga o espaçamento do projeto prático. Separe os grupos de módulos privados, públicos e de teste com uma linha em branco. Use a mesma separação entre declarações de tipos, funções e blocos `impl`. Use `use crate::...` para imports internos, inclusive em testes e reexportações. Use o nome da dependência nos imports externos.
+
 ## Como escrever uma aula
 
 1. Diga em português do Brasil o que a pessoa vai construir e o que precisa ter pronto. Na introdução de um projeto, mostre a criação das pastas, diga onde rodar cada comando, explique suas opções e mostre os arquivos gerados. Para projetos independentes, parta de um projeto novo. No curso de Axum, cada API começa do zero e usa um banco vazio quando chega à persistência.

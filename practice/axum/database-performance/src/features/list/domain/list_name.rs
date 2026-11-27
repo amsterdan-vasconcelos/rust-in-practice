@@ -50,7 +50,7 @@ impl TryFrom<String> for ListName {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::domain::list_name::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

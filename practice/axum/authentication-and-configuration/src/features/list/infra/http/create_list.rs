@@ -56,7 +56,7 @@ pub async fn create_list(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::infra::http::create_list::*;
     use axum::{body::Body, extract::FromRequest, http::Request};
 
     #[tokio::test]

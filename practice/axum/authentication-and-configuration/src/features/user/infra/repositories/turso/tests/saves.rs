@@ -1,6 +1,8 @@
 use toasty::sql;
 
-use super::support::{assert_turso_cause, test_database, user};
+use crate::features::user::infra::repositories::turso::tests::support::{
+    assert_turso_cause, test_database, user,
+};
 
 use crate::features::user::{
     app::interfaces::user_repository::{SaveUserOutcome, UserRepository, UserRepositoryError},

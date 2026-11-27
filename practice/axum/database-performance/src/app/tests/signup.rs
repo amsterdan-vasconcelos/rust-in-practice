@@ -3,7 +3,7 @@ use toasty::{Db, sql, stmt::Value};
 use axum::{Router, http::StatusCode};
 use serde_json::json;
 
-use super::support::{json_body, request, test_app};
+use crate::app::tests::support::{json_body, request, test_app};
 use crate::{
     app::router::build_app,
     config::http::HttpConfig,

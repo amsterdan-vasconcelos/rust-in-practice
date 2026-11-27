@@ -1,4 +1,6 @@
-use super::support::{InMemoryTaskRepository, assert_persistence_source, task};
+use crate::features::task::app::usecases::tests::support::{
+    InMemoryTaskRepository, assert_persistence_source, task,
+};
 use crate::{
     features::user::domain::user_id::test_user_id,
     features::{
@@ -7,7 +9,7 @@ use crate::{
     shared::pagination::Pagination,
 };
 
-use super::super::list_tasks::{ListTasks, ListTasksError};
+use crate::features::task::app::usecases::list_tasks::{ListTasks, ListTasksError};
 
 #[tokio::test]
 async fn existing_list_without_tasks_returns_empty_page() {

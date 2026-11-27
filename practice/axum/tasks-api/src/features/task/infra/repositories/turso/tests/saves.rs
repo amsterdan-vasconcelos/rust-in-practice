@@ -3,7 +3,8 @@ use crate::features::task::{
     infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
-use super::support::test_database;
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
+
 async fn save_and_check(description: Option<String>) {
     let mut database = test_database().await;
     let repository = TursoTaskRepository::new(database.clone());

@@ -1,4 +1,4 @@
-use super::support::{item_ids, seeded_collections};
+use crate::app::tests::pagination::support::{item_ids, seeded_collections};
 use crate::app::tests::support::{create_list_id, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;

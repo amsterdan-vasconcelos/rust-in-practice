@@ -1,4 +1,4 @@
-use super::ConfigError;
+use crate::config::ConfigError;
 use std::env;
 
 #[derive(Default)]

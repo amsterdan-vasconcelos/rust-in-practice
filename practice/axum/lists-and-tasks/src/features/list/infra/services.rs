@@ -5,7 +5,7 @@ use crate::features::list::app::usecases::{
     update_list::UpdateList,
 };
 
-use super::repositories::turso::turso_list_repository::TursoListRepository;
+use crate::features::list::infra::repositories::turso::turso_list_repository::TursoListRepository;
 
 pub struct ListServices {
     pub create: CreateList<TursoListRepository>,
@@ -31,7 +31,7 @@ impl ListServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::infra::services::*;
     use crate::{
         features::list::domain::list_name::ListName,
         infra::database::turso::connection::open_database,

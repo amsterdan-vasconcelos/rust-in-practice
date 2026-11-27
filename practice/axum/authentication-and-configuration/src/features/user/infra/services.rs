@@ -30,7 +30,7 @@ impl UserServices {
 
 #[cfg(test)]
 mod tests {
-    use super::UserServices;
+    use crate::features::user::infra::services::UserServices;
     use crate::{
         features::user::{
             app::{

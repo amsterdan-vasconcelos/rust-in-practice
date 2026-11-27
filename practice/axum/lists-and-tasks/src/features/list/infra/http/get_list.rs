@@ -6,7 +6,7 @@ use crate::{
 
 use axum::{Json, extract::State};
 
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn get_list(
     State(state): State<AppState>,

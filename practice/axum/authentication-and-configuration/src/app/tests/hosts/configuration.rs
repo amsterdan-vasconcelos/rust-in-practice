@@ -1,4 +1,4 @@
-use super::support::{assert_rejected, host_request, send};
+use crate::app::tests::hosts::support::{assert_rejected, host_request, send};
 use axum::http::StatusCode;
 
 use crate::{

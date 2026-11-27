@@ -1,4 +1,6 @@
-use super::support::{InMemoryTaskRepository, assert_persistence_source, task};
+use crate::features::task::app::usecases::tests::support::{
+    InMemoryTaskRepository, assert_persistence_source, task,
+};
 use crate::{
     features::user::domain::user_id::test_user_id,
     features::{
@@ -10,7 +12,7 @@ use crate::{
     },
 };
 
-use super::super::update_task::{UpdateTask, UpdateTaskCommand};
+use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {

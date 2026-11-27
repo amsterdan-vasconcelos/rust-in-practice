@@ -26,8 +26,10 @@ impl<R: ListRepository> CreateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::create_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
 
     #[tokio::test]
     async fn creates_a_list_with_a_valid_name() {

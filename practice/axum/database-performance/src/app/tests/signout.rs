@@ -5,7 +5,7 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde_json::json;
 use uuid::Uuid;
 
-use super::support::{
+use crate::app::tests::support::{
     json_body, register_session, renew, request_with_authorization, signin_session, test_app,
 };
 use crate::{

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use toasty::{sql, stmt::Value};
 
-use super::{super::connect, support::pool};
+use crate::infra::database::turso::{connect, pool_tests::support::pool};
 
 #[tokio::test]
 async fn clones_share_limit_and_waiting_has_a_deadline() {

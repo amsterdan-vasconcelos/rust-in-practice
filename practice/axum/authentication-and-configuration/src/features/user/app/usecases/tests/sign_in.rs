@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use super::support::{
+use crate::features::user::app::usecases::tests::support::{
     FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source,
 };
 

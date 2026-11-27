@@ -95,7 +95,7 @@ Uma pasta com soma.rs não cria calculadora automaticamente. O módulo calculado
 
 `crate::` começa na raiz; `super::` aponta para o módulo pai. `use ... as task_routes` cria um alias local para evitar importar dois módulos chamados routes no mesmo escopo. Nomes de funções iguais em módulos diferentes não conflitam por si.
 
-Os imports internos são agrupados em um único `use crate::{...};` por escopo quando possível. Imports da biblioteca padrão e de dependências ficam separados por origem. `use super::*` pode permanecer nos testes para acessar os itens do módulo pai.
+Os imports internos são agrupados em um único `use crate::{...};` por escopo quando possível. Use `crate::` também nos imports dos testes. Imports da biblioteca padrão e de dependências ficam separados por origem.
 
 ## Visibilidade
 

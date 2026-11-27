@@ -151,6 +151,7 @@ pub mod infra;
             <Subchapter id="declare-o-modulo-turso-da-feature" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs">{`mod save_task;
 mod task_row;
+
 pub mod turso_task_repository;
 `}</Code>
               <p>Cada declaração dá um lugar aos arquivos que vamos escrever. <code>pub mod turso_task_repository;</code> também deixa o repositório disponível para a montagem dos serviços.</p>
@@ -176,7 +177,7 @@ pub struct TaskRow {
 
 use crate::features::task::domain::task::Task;
 
-use super::task_row::TaskRow;
+use crate::features::task::infra::repositories::turso::task_row::TaskRow;
 
 pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
     let mut database = database.clone();
@@ -213,11 +214,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -236,6 +239,7 @@ impl TaskRepository for TursoTaskRepository {
             <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod save_task;
 mod task_row;
+
 pub mod turso_task_repository;
 
 #[cfg(test)]
@@ -270,7 +274,8 @@ pub(super) async fn test_database() -> Db {
     infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
-use super::support::test_database;
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
+
 async fn save_and_check(description: Option<String>) {
     let mut database = test_database().await;
     let repository = TursoTaskRepository::new(database.clone());

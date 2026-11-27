@@ -7,7 +7,7 @@ use std::{
 use thiserror::Error;
 use url::Host;
 
-use super::authority::Hostname;
+use crate::infra::http::hosts::authority::Hostname;
 
 #[derive(Clone, Debug)]
 pub struct HostsConfig {

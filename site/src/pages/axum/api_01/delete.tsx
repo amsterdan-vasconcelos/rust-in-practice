@@ -62,8 +62,11 @@ pub enum DeleteTaskOutcome {
 
 pub trait TaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String>;
+
     async fn find_all(&self) -> Result<Vec<Task>, String>;
+
     async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String>;
+
     async fn delete(&self, id: &str) -> Result<DeleteTaskOutcome, String>;
 }
 `}</Code>
@@ -208,10 +211,11 @@ impl<R: TaskRepository> DeleteTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::features::task::{
         app::usecases::test_repository::InMemoryTaskRepository, domain::task::Task,
     };
+
+    use crate::features::task::app::usecases::delete_task::*;
 
     async fn prepared_usecase() -> DeleteTask<InMemoryTaskRepository> {
         let repository = InMemoryTaskRepository::default();
@@ -288,11 +292,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -324,8 +330,9 @@ impl TaskRepository for TursoTaskRepository {
 mod find_tasks;
 mod save_task;
 mod task_row;
-pub mod turso_task_repository;
 mod update_task;
+
+pub mod turso_task_repository;
 
 #[cfg(test)]
 mod tests;
@@ -413,11 +420,12 @@ mod updates;
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
             <Subchapter id="src-features-task-infra-turso-tests-deletes-rs" title={<code>src/features/task/infra/repositories/turso/tests/deletes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use super::support::test_database;
-use crate::features::task::{
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
     domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_task_repository::TursoTaskRepository,
+    },
 };
 
 #[tokio::test]
@@ -518,8 +526,9 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::infra::database::turso::connection::open_database;
+
+    use crate::features::task::infra::services::*;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -641,7 +650,7 @@ mod update_task;
             <Subchapter id="src-app-tests-delete-task-rs" title={<code>src/app/tests/delete_task.rs</code>}>
               <Code language="rust" path="src/app/tests/delete_task.rs" checkpoint>{`use axum::{Router, http::StatusCode, response::Response};
 
-use super::support::{create_task, request, task_count, test_app, text_body};
+use crate::app::tests::support::{create_task, request, task_count, test_app, text_body};
 
 async fn delete_task(app: &Router, id: &str) -> Response {
     request(

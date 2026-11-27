@@ -2,7 +2,7 @@ use std::io::{BufReader, Write};
 
 use serde_json::Value;
 
-use super::{
+use crate::{
     http::{HttpResponse, read_response},
     server::TestServer,
 };

@@ -1,4 +1,4 @@
-use super::{list_id::ListId, list_name::ListName};
+use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
 #[derive(Debug, Clone)]
 pub struct List {

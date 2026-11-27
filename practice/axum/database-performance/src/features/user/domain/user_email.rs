@@ -59,7 +59,7 @@ impl TryFrom<String> for UserEmail {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::user::domain::user_email::*;
 
     #[test]
     fn trims_and_normalizes_email_to_lowercase() {

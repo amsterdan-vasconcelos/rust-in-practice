@@ -2,7 +2,7 @@ use toasty::Db;
 
 use crate::features::task::domain::task::Task;
 
-use super::task_row::TaskRow;
+use crate::features::task::infra::repositories::turso::task_row::TaskRow;
 
 pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
     let mut database = database.clone();

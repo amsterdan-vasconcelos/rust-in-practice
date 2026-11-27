@@ -37,7 +37,7 @@ impl TryFrom<String> for TaskDescription {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task_description::*;
 
     #[test]
     fn preserves_description_formatting() {

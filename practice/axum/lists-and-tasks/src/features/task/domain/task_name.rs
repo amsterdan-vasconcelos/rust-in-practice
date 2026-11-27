@@ -50,7 +50,7 @@ impl TryFrom<String> for TaskName {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task_name::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

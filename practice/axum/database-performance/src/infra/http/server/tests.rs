@@ -1,4 +1,4 @@
-use super::{ServerError, serve};
+use crate::infra::http::server::{ServerError, serve};
 use axum::{Router, http::StatusCode, routing::get};
 use std::{future::pending, io::Write, net::TcpStream, sync::Arc, time::Duration};
 use tokio::{

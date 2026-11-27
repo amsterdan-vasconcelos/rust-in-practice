@@ -1,4 +1,4 @@
-use super::super::{AppConfig, environment::Environment};
+use crate::config::{AppConfig, environment::Environment};
 use axum::{
     body::Body,
     http::{Request, StatusCode},

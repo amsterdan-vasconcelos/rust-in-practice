@@ -42,7 +42,7 @@ impl TryFrom<String> for UserPassword {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::user::domain::user_password::*;
 
     #[test]
     fn accepts_boundaries_counting_unicode_characters() {

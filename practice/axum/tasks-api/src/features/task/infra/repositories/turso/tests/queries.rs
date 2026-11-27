@@ -3,7 +3,8 @@ use crate::features::task::{
     infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
-use super::support::test_database;
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
+
 #[tokio::test]
 async fn returns_empty_when_no_tasks_exist() {
     let database = test_database().await;

@@ -1,4 +1,4 @@
-use super::ApiError;
+use crate::infra::http::error::ApiError;
 use axum::extract::rejection::{JsonRejection, PathRejection};
 
 impl From<JsonRejection> for ApiError {

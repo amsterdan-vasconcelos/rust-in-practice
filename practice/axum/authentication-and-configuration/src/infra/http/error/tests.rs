@@ -1,4 +1,4 @@
-use super::*;
+use crate::infra::http::error::*;
 use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
 #[tokio::test]
 async fn internal_error_does_not_expose_its_cause_in_response() {

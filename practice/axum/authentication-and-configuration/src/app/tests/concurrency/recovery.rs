@@ -1,4 +1,4 @@
-use super::support::{assert_overloaded, occupy_capacity};
+use crate::app::tests::concurrency::support::{assert_overloaded, occupy_capacity};
 use crate::app::tests::support::{request, test_app};
 use axum::http::StatusCode;
 use std::time::Duration;

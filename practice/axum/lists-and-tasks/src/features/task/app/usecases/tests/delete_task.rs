@@ -1,4 +1,4 @@
-use super::support::{InMemoryTaskRepository, task};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
     list::domain::list_id::ListId,
     task::{
@@ -9,7 +9,7 @@ use crate::features::{
     },
 };
 
-use super::super::delete_task::DeleteTask;
+use crate::features::task::app::usecases::delete_task::DeleteTask;
 
 #[tokio::test]
 async fn deletes_only_requested_task_and_repeating_returns_not_found() {

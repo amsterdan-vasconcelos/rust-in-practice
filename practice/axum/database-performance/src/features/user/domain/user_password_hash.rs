@@ -31,7 +31,7 @@ impl TryFrom<String> for UserPasswordHash {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::user::domain::user_password_hash::*;
 
     #[test]
     fn preserves_encoded_value_without_generating_a_hash() {

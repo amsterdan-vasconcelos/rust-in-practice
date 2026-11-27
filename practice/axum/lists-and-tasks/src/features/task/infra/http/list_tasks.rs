@@ -1,6 +1,6 @@
 use axum::{Json, extract::State};
 
-use super::task_response::TaskResponse;
+use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::list::domain::list_id::ListId,

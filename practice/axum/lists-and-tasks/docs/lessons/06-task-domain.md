@@ -46,7 +46,9 @@ pub mod task_name;
 ```rust
 use crate::features::list::domain::list_id::ListId;
 
-use super::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName};
+use crate::features::task::domain::{
+    task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+};
 
 #[derive(Debug, Clone)]
 pub struct Task {
@@ -100,7 +102,7 @@ impl TryFrom<String> for TaskDescription {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task_description::*;
 
     #[test]
     fn preserves_description_formatting() {
@@ -166,7 +168,7 @@ impl fmt::Display for TaskId {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task_id::*;
 
     #[test]
     fn parses_and_formats_a_uuid_without_changing_its_identity() {
@@ -245,7 +247,7 @@ impl TryFrom<String> for TaskName {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task_name::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

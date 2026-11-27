@@ -266,7 +266,9 @@ impl TaskRow {
 ```rust
 use toasty::sql;
 
-use super::support::{saved_task, test_database};
+use crate::features::task::infra::repositories::turso::tests::support::{
+    saved_task, test_database,
+};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -378,7 +380,9 @@ mod updates;
 ```rust
 use toasty::sql;
 
-use super::support::{saved_task, test_database};
+use crate::features::task::infra::repositories::turso::tests::support::{
+    saved_task, test_database,
+};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -560,8 +564,8 @@ async fn rejects_stored_description_above_domain_limit() {
 ```rust
 use toasty::sql;
 
-use super::super::find_tasks_by_list::SQL;
-use super::support::test_database;
+use crate::features::task::infra::repositories::turso::find_tasks_by_list::SQL;
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -595,7 +599,9 @@ async fn listing_uses_its_composite_index() {
 ```rust
 use toasty::sql;
 
-use super::support::{saved_task, test_database};
+use crate::features::task::infra::repositories::turso::tests::support::{
+    saved_task, test_database,
+};
 use crate::{
     features::{
         list::{
@@ -818,7 +824,9 @@ pub(super) async fn saved_task(description: Option<&str>) -> (Db, Task) {
 ```rust
 use toasty::sql;
 
-use super::support::{saved_task, test_database};
+use crate::features::task::infra::repositories::turso::tests::support::{
+    saved_task, test_database,
+};
 use crate::{
     features::task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
@@ -940,7 +948,7 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
 
 <!-- file: src/features/task/infra/repositories/turso/turso_task_repository.rs -->
 ```rust
-use super::{
+use crate::features::task::infra::repositories::turso::{
     delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
     update_task::update_task,
 };
@@ -1113,7 +1121,7 @@ use toasty::sql;
 
 use std::path::PathBuf;
 
-use super::connection::{connect, open_database};
+use crate::infra::database::turso::connection::{connect, open_database};
 use toasty::Db;
 use uuid::Uuid;
 

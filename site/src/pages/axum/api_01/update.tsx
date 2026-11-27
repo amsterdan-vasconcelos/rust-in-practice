@@ -57,7 +57,9 @@ pub enum UpdateTaskOutcome {
 
 pub trait TaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String>;
+
     async fn find_all(&self) -> Result<Vec<Task>, String>;
+
     async fn update(&self, task: &Task) -> Result<UpdateTaskOutcome, String>;
 }
 `}</Code>
@@ -118,6 +120,7 @@ impl<R: TaskRepository> UpdateTask<R> {
     domain::task::Task,
 };
 use std::sync::Mutex;
+
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
     pub(super) tasks: Mutex<Vec<Task>>,
@@ -207,8 +210,8 @@ impl<R: TaskRepository> UpdateTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
+    use crate::features::task::app::usecases::update_task::*;
 
     async fn prepared_usecase() -> UpdateTask<InMemoryTaskRepository> {
         let repository = InMemoryTaskRepository::default();
@@ -341,11 +344,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -372,8 +377,9 @@ impl TaskRepository for TursoTaskRepository {
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
 mod task_row;
-pub mod turso_task_repository;
 mod update_task;
+
+pub mod turso_task_repository;
 
 #[cfg(test)]
 mod tests;
@@ -426,11 +432,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -459,12 +467,13 @@ mod updates;
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
             <Subchapter id="src-features-task-infra-turso-tests-updates-rs" title={<code>src/features/task/infra/repositories/turso/tests/updates.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/updates.rs" checkpoint>{`use super::support::test_database;
-use crate::features::task::{
+              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/updates.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
     infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
+
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 async fn check_update(description: Option<String>) {
     let database = test_database().await;
@@ -572,6 +581,7 @@ pub struct TaskServices {
     pub list: ListTasks<TursoTaskRepository>,
     pub update: UpdateTask<TursoTaskRepository>,
 }
+
 impl TaskServices {
     pub fn new(database: Db) -> Self {
         let repository = TursoTaskRepository::new(database);
@@ -585,8 +595,9 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::infra::database::turso::connection::open_database;
+
+    use crate::features::task::infra::services::*;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -703,6 +714,7 @@ use axum::{
     routing::{post, put},
 };
 use std::sync::Arc;
+
 pub fn router() -> Router<Arc<TaskServices>> {
     Router::new()
         .route("/tasks", post(create_task).get(list_tasks))
@@ -726,7 +738,9 @@ mod update_task;
               <Code language="rust" path="src/app/tests/update_task.rs" checkpoint>{`use axum::{Router, http::StatusCode, response::Response};
 use serde_json::{Value, json};
 
-use super::support::{create_task, json_body, request, task_count, test_app, text_body};
+use crate::app::tests::support::{
+    create_task, json_body, request, task_count, test_app, text_body,
+};
 
 async fn put_task(app: &Router, id: &str, body: &str) -> Response {
     request(

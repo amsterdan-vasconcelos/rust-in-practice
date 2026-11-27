@@ -426,7 +426,7 @@ impl AppState {
 
 <!-- file: src/features/list/infra/http/create_list.rs -->
 ```rust
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 use crate::{
     app_state::AppState,
     features::list::domain::list_name::ListName,
@@ -464,7 +464,7 @@ pub async fn create_list(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::infra::http::create_list::*;
     use axum::{body::Body, extract::FromRequest, http::Request};
 
     #[tokio::test]
@@ -546,7 +546,7 @@ use crate::{
 
 use axum::{Json, extract::State};
 
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn get_list(
     State(state): State<AppState>,
@@ -577,7 +577,7 @@ use crate::{
 
 use axum::{Json, extract::State};
 
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn list_lists(
     State(state): State<AppState>,
@@ -631,8 +631,10 @@ pub mod update_list;
 
 <!-- file: src/features/list/infra/http/routes.rs -->
 ```rust
-use super::{create_list, delete_list, get_list, list_lists, update_list};
 use crate::app_state::AppState;
+use crate::features::list::infra::http::{
+    create_list, delete_list, get_list, list_lists, update_list,
+};
 use axum::{
     Router,
     routing::{get, post},
@@ -669,7 +671,7 @@ use crate::{
 use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -784,7 +786,7 @@ impl IntoResponse for ApiError {
 
 #[cfg(test)]
 mod tests {
-    use super::ApiError;
+    use crate::infra::http::error::ApiError;
     use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
     use serde_json::json;
 
@@ -855,7 +857,7 @@ use axum::{
 };
 use serde::de::DeserializeOwned;
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 pub struct ApiJson<T: IntoCommand>(pub T::Command);
 
@@ -880,8 +882,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{ApiJson, IntoCommand};
     use crate::infra::http::error::ApiError;
+    use crate::infra::http::json::{ApiJson, IntoCommand};
     use axum::{
         body::Body,
         extract::{FromRequest, Request},
@@ -969,7 +971,7 @@ use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 use crate::shared::pagination::{Page, Pagination};
 
 #[derive(Deserialize)]
@@ -1041,7 +1043,7 @@ use axum::{
     http::request::Parts,
 };
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 /// Extrai e converte um único parâmetro de caminho.
 pub struct ApiPath<T>(pub T);
@@ -1066,7 +1068,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::ApiPath;
+    use crate::infra::http::path::ApiPath;
     use axum::{
         Json, Router,
         body::{Body, to_bytes},

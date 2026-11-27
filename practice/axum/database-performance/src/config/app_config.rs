@@ -1,4 +1,4 @@
-use super::{
+use crate::config::{
     ConfigError, database::DatabaseConfig, environment::Environment, http::HttpConfig,
     logging::LoggingConfig, server::ServerConfig,
 };

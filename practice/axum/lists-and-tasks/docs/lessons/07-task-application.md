@@ -257,12 +257,12 @@ mod tests;
 
 <!-- file: src/features/task/app/usecases/tests/create_task.rs -->
 ```rust
-use super::support::{InMemoryTaskRepository, command};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, command};
 use crate::features::{
     list::domain::list_id::ListId, task::app::interfaces::task_repository::TaskRepositoryError,
 };
 
-use super::super::create_task::{CreateTask, CreateTaskError};
+use crate::features::task::app::usecases::create_task::{CreateTask, CreateTaskError};
 
 #[tokio::test]
 async fn creates_and_saves_task_with_description() {
@@ -334,7 +334,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 
 <!-- file: src/features/task/app/usecases/tests/delete_task.rs -->
 ```rust
-use super::support::{InMemoryTaskRepository, task};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
     list::domain::list_id::ListId,
     task::{
@@ -345,7 +345,7 @@ use crate::features::{
     },
 };
 
-use super::super::delete_task::DeleteTask;
+use crate::features::task::app::usecases::delete_task::DeleteTask;
 
 #[tokio::test]
 async fn deletes_only_requested_task_and_repeating_returns_not_found() {
@@ -406,7 +406,7 @@ async fn propagates_repository_failure_without_deleting() {
 
 <!-- file: src/features/task/app/usecases/tests/list_tasks.rs -->
 ```rust
-use super::support::{InMemoryTaskRepository, task};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -415,7 +415,7 @@ use crate::{
     shared::pagination::Pagination,
 };
 
-use super::super::list_tasks::{ListTasks, ListTasksError};
+use crate::features::task::app::usecases::list_tasks::{ListTasks, ListTasksError};
 
 #[tokio::test]
 async fn existing_list_without_tasks_returns_empty_page() {
@@ -491,7 +491,7 @@ mod update_task;
 ```rust
 use std::sync::{Arc, Mutex};
 
-use super::super::create_task::CreateTaskCommand;
+use crate::features::task::app::usecases::create_task::CreateTaskCommand;
 
 use crate::{
     features::{
@@ -615,7 +615,7 @@ pub(super) fn task(list_id: ListId, name: &str) -> Task {
 
 <!-- file: src/features/task/app/usecases/tests/update_task.rs -->
 ```rust
-use super::support::{InMemoryTaskRepository, task};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
     list::domain::list_id::ListId,
     task::{
@@ -624,7 +624,7 @@ use crate::features::{
     },
 };
 
-use super::super::update_task::{UpdateTask, UpdateTaskCommand};
+use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {

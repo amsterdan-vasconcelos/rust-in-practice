@@ -30,7 +30,7 @@ impl<R: ListRepository> ListLists<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::app::usecases::list_lists::*;
     use crate::features::{
         list::{
             app::usecases::test_repository::{

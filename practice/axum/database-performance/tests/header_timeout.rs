@@ -16,10 +16,10 @@ mod http;
 #[path = "support/server.rs"]
 mod server;
 mod support;
-use http::read_response;
+use crate::http::read_response;
 
-use bearer::test_bearer;
-use server::TestServer;
+use crate::bearer::test_bearer;
+use crate::server::TestServer;
 
 fn assert_header_timeout(mut stream: TcpStream) {
     stream

@@ -27,7 +27,7 @@ impl fmt::Display for ListId {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::domain::list_id::*;
 
     #[test]
     fn parses_and_formats_a_uuid_without_changing_its_identity() {

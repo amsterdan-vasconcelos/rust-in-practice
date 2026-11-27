@@ -1,7 +1,9 @@
 use axum::http::StatusCode;
 use serde_json::json;
 
-use super::support::{json_body, register_bearer, request_with_authorization, test_app};
+use crate::app::tests::support::{
+    json_body, register_bearer, request_with_authorization, test_app,
+};
 
 #[tokio::test]
 async fn collections_and_mutations_are_scoped_to_the_user() {

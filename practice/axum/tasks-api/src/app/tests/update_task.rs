@@ -1,7 +1,9 @@
 use axum::{Router, http::StatusCode, response::Response};
 use serde_json::{Value, json};
 
-use super::support::{create_task, json_body, request, task_count, test_app, text_body};
+use crate::app::tests::support::{
+    create_task, json_body, request, task_count, test_app, text_body,
+};
 
 async fn put_task(app: &Router, id: &str, body: &str) -> Response {
     request(

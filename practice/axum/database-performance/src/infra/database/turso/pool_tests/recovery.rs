@@ -1,9 +1,9 @@
 use toasty::{Db, sql};
 use toasty_core::driver::operation::TransactionMode;
 
-use super::{
-    super::connect,
-    support::{count_entries, pool},
+use crate::infra::database::turso::{
+    connect,
+    pool_tests::support::{count_entries, pool},
 };
 
 async fn create_entries(pool: &Db) {

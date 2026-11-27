@@ -1,4 +1,4 @@
-use super::{HostsConfig, HostsConfigError, authority::Hostname};
+use crate::infra::http::hosts::{HostsConfig, HostsConfigError, authority::Hostname};
 
 #[test]
 fn defaults_allow_only_local_hosts() {

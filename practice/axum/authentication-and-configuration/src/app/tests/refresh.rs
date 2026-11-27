@@ -9,7 +9,9 @@ use sha2::{Digest, Sha256};
 use toasty::{schema::Load, sql};
 use tokio::sync::Barrier;
 
-use super::support::{json_body, register_session, renew, request_with_authorization, test_app};
+use crate::app::tests::support::{
+    json_body, register_session, renew, request_with_authorization, test_app,
+};
 use crate::{
     app::router::build_app,
     config::http::{HttpConfig, TEST_JWT_SECRET},

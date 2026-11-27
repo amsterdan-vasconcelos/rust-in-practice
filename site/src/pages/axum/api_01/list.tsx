@@ -51,6 +51,7 @@ export default function ListLesson() {
 
 pub trait TaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String>;
+
     async fn find_all(&self) -> Result<Vec<Task>, String>;
 }
 `}</Code>
@@ -93,6 +94,7 @@ impl<R: TaskRepository> ListTasks<R> {
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;
+
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
     pub(super) tasks: Mutex<Vec<Task>>,
@@ -150,8 +152,8 @@ impl<R: TaskRepository> ListTasks<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::list_tasks::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
 
     #[tokio::test]
     async fn returns_empty_when_no_tasks_exist() {
@@ -218,11 +220,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -245,6 +249,7 @@ impl TaskRepository for TursoTaskRepository {
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
 mod task_row;
+
 pub mod turso_task_repository;
 
 #[cfg(test)]
@@ -316,11 +321,13 @@ use toasty::Db;
 pub struct TursoTaskRepository {
     database: Db,
 }
+
 impl TursoTaskRepository {
     pub fn new(database: Db) -> Self {
         Self { database }
     }
 }
+
 impl TaskRepository for TursoTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
@@ -349,6 +356,7 @@ pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
     pub list: ListTasks<TursoTaskRepository>,
 }
+
 impl TaskServices {
     pub fn new(database: Db) -> Self {
         let repository = TursoTaskRepository::new(database);
@@ -361,8 +369,9 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::infra::database::turso::connection::open_database;
+
+    use crate::features::task::infra::services::*;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -415,7 +424,8 @@ mod support;
     infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
 
-use super::support::test_database;
+use crate::features::task::infra::repositories::turso::tests::support::test_database;
+
 #[tokio::test]
 async fn returns_empty_when_no_tasks_exist() {
     let database = test_database().await;
@@ -552,6 +562,7 @@ pub async fn list_tasks(
 
 use axum::{Router, routing::post};
 use std::sync::Arc;
+
 pub fn router() -> Router<Arc<TaskServices>> {
     Router::new().route("/tasks", post(create_task).get(list_tasks))
 }
@@ -573,7 +584,9 @@ mod support;
               <Code language="rust" path="src/app/tests/list_tasks.rs" checkpoint>{`use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use super::support::{create_task, json_body, request, task_count, test_app, text_body};
+use crate::app::tests::support::{
+    create_task, json_body, request, task_count, test_app, text_body,
+};
 
 #[tokio::test]
 async fn lists_empty_collection() {

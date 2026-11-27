@@ -1,4 +1,4 @@
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 use crate::{
     app_state::AppState,
     features::list::domain::list_name::ListName,
@@ -36,7 +36,7 @@ pub async fn create_list(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::infra::http::create_list::*;
     use axum::{body::Body, extract::FromRequest, http::Request};
 
     #[tokio::test]

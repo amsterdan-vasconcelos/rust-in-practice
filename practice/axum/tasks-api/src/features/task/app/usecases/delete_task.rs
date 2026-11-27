@@ -16,10 +16,11 @@ impl<R: TaskRepository> DeleteTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::features::task::{
         app::usecases::test_repository::InMemoryTaskRepository, domain::task::Task,
     };
+
+    use crate::features::task::app::usecases::delete_task::*;
 
     async fn prepared_usecase() -> DeleteTask<InMemoryTaskRepository> {
         let repository = InMemoryTaskRepository::default();

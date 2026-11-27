@@ -50,7 +50,7 @@ impl TryFrom<String> for UserName {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::user::domain::user_name::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

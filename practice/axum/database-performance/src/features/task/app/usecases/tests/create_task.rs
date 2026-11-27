@@ -1,8 +1,8 @@
 use crate::features::{list::domain::list_id::ListId, user::domain::user_id::test_user_id};
 
-use super::{
-    super::create_task::{CreateTask, CreateTaskError},
-    support::{InMemoryTaskRepository, assert_persistence_source, command},
+use crate::features::task::app::usecases::{
+    create_task::{CreateTask, CreateTaskError},
+    tests::support::{InMemoryTaskRepository, assert_persistence_source, command},
 };
 
 #[tokio::test]

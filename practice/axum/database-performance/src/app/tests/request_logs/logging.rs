@@ -11,7 +11,7 @@ use std::io;
 use tower::ServiceExt;
 use tracing::instrument::WithSubscriber;
 
-use super::support::{LogOutput, subscriber};
+use crate::app::tests::request_logs::support::{LogOutput, subscriber};
 
 #[tokio::test]
 async fn request_log_has_method_path_status_and_latency_without_request_contents() {

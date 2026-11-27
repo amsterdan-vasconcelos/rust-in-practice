@@ -1,4 +1,4 @@
-use super::*;
+use crate::infra::http::cors::*;
 
 #[test]
 fn parses_explicit_origins_separated_by_commas() {

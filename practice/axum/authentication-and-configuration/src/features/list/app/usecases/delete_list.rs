@@ -28,7 +28,7 @@ impl<R: ListRepository> DeleteList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::app::usecases::delete_list::*;
     use crate::features::{
         list::{
             app::usecases::test_repository::{

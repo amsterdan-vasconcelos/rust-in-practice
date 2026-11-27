@@ -4,8 +4,8 @@ use axum::Router;
 use axum_server::{Handle, Server};
 use tokio::{net::TcpListener, time::sleep};
 
-use super::{ServerError, connections::ConnectionLimit};
 use crate::config::server::{HEADER_READ_TIMEOUT, SHUTDOWN_TIMEOUT};
+use crate::infra::http::server::{ServerError, connections::ConnectionLimit};
 
 pub async fn serve(
     listener: TcpListener,

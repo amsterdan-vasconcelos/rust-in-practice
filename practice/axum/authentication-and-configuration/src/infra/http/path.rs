@@ -5,7 +5,7 @@ use axum::{
     http::request::Parts,
 };
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 /// Extrai e converte um único parâmetro de caminho.
 pub struct ApiPath<T>(pub T);

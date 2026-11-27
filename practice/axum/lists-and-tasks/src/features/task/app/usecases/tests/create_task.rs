@@ -1,9 +1,9 @@
-use super::support::{InMemoryTaskRepository, command};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, command};
 use crate::features::{
     list::domain::list_id::ListId, task::app::interfaces::task_repository::TaskRepositoryError,
 };
 
-use super::super::create_task::{CreateTask, CreateTaskError};
+use crate::features::task::app::usecases::create_task::{CreateTask, CreateTaskError};
 
 #[tokio::test]
 async fn creates_and_saves_task_with_description() {

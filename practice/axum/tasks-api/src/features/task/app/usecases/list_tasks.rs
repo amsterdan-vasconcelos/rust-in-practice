@@ -16,8 +16,8 @@ impl<R: TaskRepository> ListTasks<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::list_tasks::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
 
     #[tokio::test]
     async fn returns_empty_when_no_tasks_exist() {

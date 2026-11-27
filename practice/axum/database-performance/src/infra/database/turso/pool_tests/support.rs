@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use toasty::{Db, sql, stmt::Value};
 
-use super::super::{connect, open_pool};
+use crate::infra::database::turso::{connect, open_pool};
 
 pub(super) async fn pool(size: usize) -> Db {
     open_pool(":memory:", size, Duration::from_millis(50))

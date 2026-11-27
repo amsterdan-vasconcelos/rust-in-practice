@@ -33,10 +33,10 @@ impl<R: ListRepository> CreateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{
+    use crate::features::list::app::usecases::create_list::*;
+    use crate::features::list::app::usecases::test_repository::{
         FailingListRepository, InMemoryListRepository, assert_persistence_source,
     };
-    use super::*;
     use crate::features::user::domain::user_id::test_user_id;
 
     #[tokio::test]

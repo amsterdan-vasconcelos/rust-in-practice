@@ -19,8 +19,10 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::get_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
     use crate::features::list::domain::list_name::ListName;
 
     #[tokio::test]

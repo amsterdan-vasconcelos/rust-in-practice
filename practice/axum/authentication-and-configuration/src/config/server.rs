@@ -1,4 +1,4 @@
-use super::ConfigError;
+use crate::config::ConfigError;
 use std::{net::SocketAddr, time::Duration};
 pub const MAX_CONNECTIONS: usize = 64;
 pub const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);

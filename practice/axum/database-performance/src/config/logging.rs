@@ -1,4 +1,4 @@
-use super::ConfigError;
+use crate::config::ConfigError;
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::EnvFilter;
 

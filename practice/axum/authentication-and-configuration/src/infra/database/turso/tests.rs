@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 use toasty::{sql, stmt::Value};
 use toasty_core::driver::operation::TransactionMode;
 
-use super::{DatabaseError, connect, open_database, open_pool};
 use crate::config::database::BUSY_TIMEOUT;
+use crate::infra::database::turso::{DatabaseError, connect, open_database, open_pool};
 
 const INSERT_USER: &str = "INSERT INTO users (id, name, email, password_hash)
                           VALUES ('user-id', 'Maria', 'maria@example.com', 'hash-de-teste')";

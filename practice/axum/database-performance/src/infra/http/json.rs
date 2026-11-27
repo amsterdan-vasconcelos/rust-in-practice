@@ -4,7 +4,7 @@ use axum::{
 };
 use serde::de::DeserializeOwned;
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 pub struct ApiJson<T: IntoCommand>(pub T::Command);
 

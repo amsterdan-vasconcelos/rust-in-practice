@@ -9,7 +9,7 @@ use crate::{
     },
 };
 
-use super::StartupError;
+use crate::startup::StartupError;
 
 pub fn run() -> Result<(), StartupError> {
     // O ambiente é carregado antes de criar as threads do runtime Tokio.

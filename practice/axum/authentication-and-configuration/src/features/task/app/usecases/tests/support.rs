@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use super::super::create_task::CreateTaskCommand;
+use crate::features::task::app::usecases::create_task::CreateTaskCommand;
 
 use crate::{
     features::user::domain::user_id::UserId,

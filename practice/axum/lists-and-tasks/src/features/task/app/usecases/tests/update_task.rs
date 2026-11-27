@@ -1,4 +1,4 @@
-use super::support::{InMemoryTaskRepository, task};
+use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
     list::domain::list_id::ListId,
     task::{
@@ -7,7 +7,7 @@ use crate::features::{
     },
 };
 
-use super::super::update_task::{UpdateTask, UpdateTaskCommand};
+use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {

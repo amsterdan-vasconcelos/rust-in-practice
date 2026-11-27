@@ -142,8 +142,10 @@ impl<R: ListRepository> CreateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::create_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
 
     #[tokio::test]
     async fn creates_a_list_with_a_valid_name() {
@@ -212,8 +214,10 @@ impl<R: ListRepository> DeleteList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::delete_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
     use crate::features::list::domain::{list::List, list_name::ListName};
 
     #[tokio::test]
@@ -291,8 +295,10 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::get_list::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
     use crate::features::list::domain::list_name::ListName;
 
     #[tokio::test]
@@ -368,8 +374,10 @@ impl<R: ListRepository> ListLists<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::list_lists::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
     use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
     #[tokio::test]
@@ -600,8 +608,10 @@ impl<R: ListRepository> UpdateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::{FailingListRepository, InMemoryListRepository};
-    use super::*;
+    use crate::features::list::app::usecases::test_repository::{
+        FailingListRepository, InMemoryListRepository,
+    };
+    use crate::features::list::app::usecases::update_list::*;
 
     #[tokio::test]
     async fn updates_existing_list_name() {
@@ -754,7 +764,7 @@ impl<T> Page<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::shared::pagination::*;
 
     #[test]
     fn rejects_limits_outside_supported_range() {

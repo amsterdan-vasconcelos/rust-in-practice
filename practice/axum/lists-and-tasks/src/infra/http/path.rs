@@ -5,7 +5,7 @@ use axum::{
     http::request::Parts,
 };
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 /// Extrai e converte um único parâmetro de caminho.
 pub struct ApiPath<T>(pub T);
@@ -30,7 +30,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::ApiPath;
+    use crate::infra::http::path::ApiPath;
     use axum::{
         Json, Router,
         body::{Body, to_bytes},

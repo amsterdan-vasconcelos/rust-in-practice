@@ -1,6 +1,6 @@
 use toasty::{sql, stmt::Value};
 
-use super::{super::connect, support::pool};
+use crate::infra::database::turso::{connect, pool_tests::support::pool};
 
 #[tokio::test]
 async fn reuses_connection_after_success_and_sql_error() {

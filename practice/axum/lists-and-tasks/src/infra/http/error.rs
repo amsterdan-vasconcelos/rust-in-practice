@@ -68,7 +68,7 @@ impl IntoResponse for ApiError {
 
 #[cfg(test)]
 mod tests {
-    use super::ApiError;
+    use crate::infra::http::error::ApiError;
     use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
     use serde_json::json;
 

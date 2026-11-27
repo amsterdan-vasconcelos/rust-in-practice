@@ -11,7 +11,7 @@ use crate::{
 use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use super::list_response::ListResponse;
+use crate::features::list::infra::http::list_response::ListResponse;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

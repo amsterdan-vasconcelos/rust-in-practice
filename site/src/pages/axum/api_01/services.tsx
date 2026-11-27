@@ -52,6 +52,7 @@ use crate::features::task::{
 pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
 }
+
 impl TaskServices {
     pub fn new(database: Db) -> Self {
         let repository = TursoTaskRepository::new(database);
@@ -79,6 +80,7 @@ use crate::features::task::{
 pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
 }
+
 impl TaskServices {
     pub fn new(database: Db) -> Self {
         let repository = TursoTaskRepository::new(database);
@@ -90,8 +92,9 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::infra::database::turso::connection::open_database;
+
+    use crate::features::task::infra::services::*;
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {

@@ -1,4 +1,4 @@
-use super::support::{LogOutput, subscriber};
+use crate::app::tests::request_logs::support::{LogOutput, subscriber};
 use crate::app::tests::support::{request, test_app};
 use axum::http::StatusCode;
 use tracing::instrument::WithSubscriber;

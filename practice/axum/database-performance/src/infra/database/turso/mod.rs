@@ -3,10 +3,10 @@ mod benchmark;
 mod connection;
 pub mod sql;
 
-pub use connection::{DatabaseError, connect, open_database};
+pub use crate::infra::database::turso::connection::{DatabaseError, connect, open_database};
 
 #[cfg(test)]
-use connection::open_pool;
+use crate::infra::database::turso::connection::open_pool;
 
 #[cfg(test)]
 mod tests;

@@ -118,6 +118,7 @@ mod test_repository;
             <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 use std::sync::Mutex;
+
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
     pub(super) tasks: Mutex<Vec<Task>>,
@@ -171,8 +172,8 @@ impl<R: TaskRepository> CreateTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::create_task::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
 
     #[tokio::test]
     async fn creates_and_saves_a_valid_task() {

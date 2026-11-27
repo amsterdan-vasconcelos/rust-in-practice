@@ -35,7 +35,7 @@ impl fmt::Display for UserId {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::user::domain::user_id::*;
 
     #[test]
     fn parses_and_formats_a_uuid_without_changing_its_identity() {

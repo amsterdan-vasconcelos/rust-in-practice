@@ -2,7 +2,7 @@ use toasty::sql;
 
 use std::path::PathBuf;
 
-use super::connection::{connect, open_database};
+use crate::infra::database::turso::connection::{connect, open_database};
 use toasty::Db;
 use uuid::Uuid;
 

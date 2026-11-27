@@ -1,5 +1,5 @@
-use super::super::{AppConfig, ConfigError, environment::Environment};
 use crate::config::http::TEST_JWT_SECRET;
+use crate::config::{AppConfig, ConfigError, environment::Environment};
 use std::net::SocketAddr;
 
 fn config_from(

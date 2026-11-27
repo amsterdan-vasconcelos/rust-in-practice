@@ -147,7 +147,7 @@ mod validation;
 
 <!-- file: src/app/tests/pagination/pages.rs -->
 ```rust
-use super::support::{item_ids, seeded_collections};
+use crate::app::tests::pagination::support::{item_ids, seeded_collections};
 use crate::app::tests::support::{create_list_id, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;
@@ -796,7 +796,7 @@ impl AppState {
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
-use super::task_response::TaskResponse;
+use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::{
@@ -936,7 +936,7 @@ impl From<ListTasksError> for ApiError {
 ```rust
 use axum::{Json, extract::State};
 
-use super::task_response::TaskResponse;
+use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::list::domain::list_id::ListId,
@@ -975,8 +975,8 @@ pub mod update_task;
 
 <!-- file: src/features/task/infra/http/routes.rs -->
 ```rust
-use super::{create_task, delete_task, list_tasks, update_task};
 use crate::app_state::AppState;
+use crate::features::task::infra::http::{create_task, delete_task, list_tasks, update_task};
 use axum::{
     Router,
     routing::{get, post, put},
@@ -1026,7 +1026,7 @@ impl From<Task> for TaskResponse {
 use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use super::task_response::TaskResponse;
+use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::task::{

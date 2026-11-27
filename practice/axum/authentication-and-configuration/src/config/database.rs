@@ -1,4 +1,4 @@
-use super::ConfigError;
+use crate::config::ConfigError;
 use std::time::Duration;
 
 pub const BUSY_TIMEOUT: Duration = Duration::from_secs(2);

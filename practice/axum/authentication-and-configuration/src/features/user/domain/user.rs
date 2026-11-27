@@ -1,4 +1,4 @@
-use super::{
+use crate::features::user::domain::{
     user_email::UserEmail, user_id::UserId, user_name::UserName,
     user_password_hash::UserPasswordHash,
 };

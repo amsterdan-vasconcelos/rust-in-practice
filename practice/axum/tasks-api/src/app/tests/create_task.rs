@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
-use super::support::{json_body, request, task_count, test_app, text_body};
+use crate::app::tests::support::{json_body, request, task_count, test_app, text_body};
 
 #[tokio::test]
 async fn creates_and_persists_task() {

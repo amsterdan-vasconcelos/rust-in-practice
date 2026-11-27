@@ -4,7 +4,7 @@ use axum::{
 };
 use serde::de::DeserializeOwned;
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 
 pub struct ApiJson<T: IntoCommand>(pub T::Command);
 
@@ -29,8 +29,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{ApiJson, IntoCommand};
     use crate::infra::http::error::ApiError;
+    use crate::infra::http::json::{ApiJson, IntoCommand};
     use axum::{
         body::Body,
         extract::{FromRequest, Request},

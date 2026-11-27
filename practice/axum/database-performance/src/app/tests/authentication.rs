@@ -4,7 +4,9 @@ use axum::http::{StatusCode, header::WWW_AUTHENTICATE};
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde_json::{Value, json};
 
-use super::support::{json_body, register_bearer, request_with_authorization, test_app};
+use crate::app::tests::support::{
+    json_body, register_bearer, request_with_authorization, test_app,
+};
 use crate::{
     config::http::TEST_JWT_SECRET, features::user::domain::user_id::TEST_USER_ID,
     infra::database::turso::test_support::TEST_SESSION_ID,

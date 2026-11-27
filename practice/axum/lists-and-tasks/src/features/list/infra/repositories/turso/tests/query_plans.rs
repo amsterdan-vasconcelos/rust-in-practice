@@ -1,7 +1,7 @@
 use toasty::sql;
 
-use super::super::find_lists::SQL;
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::find_lists::SQL;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {

@@ -62,7 +62,7 @@ impl<T> Page<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::shared::pagination::*;
 
     #[test]
     fn validates_limit_and_preserves_offset() {

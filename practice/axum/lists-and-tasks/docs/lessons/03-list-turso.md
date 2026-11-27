@@ -244,7 +244,7 @@ pub async fn save_list(database: &Db, list: &List) -> Result<(), ListRepositoryE
 ```rust
 use toasty::sql;
 
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
     domain::{list::List, list_id::ListId, list_name::ListName},
@@ -326,7 +326,7 @@ mod updates;
 ```rust
 use toasty::sql;
 
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
@@ -433,8 +433,8 @@ async fn returns_none_for_missing_id() {
 ```rust
 use toasty::sql;
 
-use super::super::find_lists::SQL;
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::find_lists::SQL;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -468,7 +468,7 @@ async fn listing_uses_its_composite_index() {
 ```rust
 use toasty::sql;
 
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
@@ -556,7 +556,7 @@ pub(super) async fn test_database() -> Db {
 ```rust
 use toasty::sql;
 
-use super::support::test_database;
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, UpdateListOutcome},
     domain::{list::List, list_id::ListId, list_name::ListName},
@@ -631,7 +631,7 @@ async fn update_returns_not_found_for_missing_id() {
 
 <!-- file: src/features/list/infra/repositories/turso/turso_list_repository.rs -->
 ```rust
-use super::{
+use crate::features::list::infra::repositories::turso::{
     delete_list::delete_list, find_list::find_list, find_lists::find_lists, save_list::save_list,
     update_list::update_list,
 };

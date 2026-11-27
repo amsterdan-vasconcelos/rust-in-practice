@@ -6,7 +6,7 @@ use crate::{
     infra::database::turso::open_database,
 };
 
-use super::{
+use crate::infra::database::turso::benchmark::{
     cases::CASES,
     fixtures::{Fixture, native_connect},
 };

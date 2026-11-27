@@ -24,8 +24,8 @@ impl<R: TaskRepository> CreateTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::create_task::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
 
     #[tokio::test]
     async fn creates_and_saves_a_valid_task() {

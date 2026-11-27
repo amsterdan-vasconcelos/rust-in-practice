@@ -26,7 +26,7 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::list::app::usecases::get_list::*;
     use crate::features::{
         list::{
             app::usecases::test_repository::{

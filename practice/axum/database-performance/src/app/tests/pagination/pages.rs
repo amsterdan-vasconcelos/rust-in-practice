@@ -1,4 +1,4 @@
-use super::support::{collections, item_ids};
+use crate::app::tests::pagination::support::{collections, item_ids};
 use crate::app::tests::support::{json_body, request, test_app};
 
 use axum::http::StatusCode;

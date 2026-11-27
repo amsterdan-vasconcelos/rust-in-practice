@@ -14,7 +14,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::dobrar;
+    use crate::dobrar;
 
     #[test]
     fn dobra_um_numero() {

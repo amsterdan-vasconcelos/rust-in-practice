@@ -5,7 +5,7 @@ use crate::features::task::app::usecases::{
     update_task::UpdateTask,
 };
 
-use super::repositories::turso::turso_task_repository::TursoTaskRepository;
+use crate::features::task::infra::repositories::turso::turso_task_repository::TursoTaskRepository;
 
 pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
@@ -29,7 +29,7 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::infra::services::*;
     use crate::{
         features::{
             list::{domain::list_name::ListName, infra::services::ListServices},

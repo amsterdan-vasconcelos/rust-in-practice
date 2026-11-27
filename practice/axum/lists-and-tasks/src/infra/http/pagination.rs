@@ -2,7 +2,7 @@ use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
 
-use super::error::ApiError;
+use crate::infra::http::error::ApiError;
 use crate::shared::pagination::{Page, Pagination};
 
 #[derive(Deserialize)]

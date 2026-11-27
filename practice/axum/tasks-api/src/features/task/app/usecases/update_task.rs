@@ -29,8 +29,8 @@ impl<R: TaskRepository> UpdateTask<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_repository::InMemoryTaskRepository;
-    use super::*;
+    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
+    use crate::features::task::app::usecases::update_task::*;
 
     async fn prepared_usecase() -> UpdateTask<InMemoryTaskRepository> {
         let repository = InMemoryTaskRepository::default();

@@ -288,7 +288,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::features::task::domain::task::*;
 
     #[test]
     fn trims_name_and_preserves_internal_spaces() {

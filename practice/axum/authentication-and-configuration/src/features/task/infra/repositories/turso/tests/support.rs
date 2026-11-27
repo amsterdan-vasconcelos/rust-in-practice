@@ -18,9 +18,9 @@ use crate::{
     },
 };
 
-pub(super) use crate::infra::database::turso::test_support::owned_test_database as test_database;
+pub use crate::infra::database::turso::test_support::owned_test_database as test_database;
 
-pub(super) async fn saved_task(description: Option<&str>) -> (Db, Task) {
+pub async fn saved_task(description: Option<&str>) -> (Db, Task) {
     let database = test_database().await;
     let list = List {
         id: ListId::new(),

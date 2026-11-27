@@ -19,7 +19,7 @@ use crate::{
 use axum::Router;
 use serde_json::Value;
 
-pub(super) async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
+pub async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     assert!(
         count >= 2,
         "a fixture de paginação precisa de pelo menos duas listas"
@@ -69,7 +69,7 @@ pub(super) async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     (router(AppState::new(database)), ids)
 }
 
-pub(super) fn item_ids(page: &Value) -> Vec<String> {
+pub fn item_ids(page: &Value) -> Vec<String> {
     page["items"]
         .as_array()
         .expect("items deveria ser um array")

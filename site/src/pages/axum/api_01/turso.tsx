@@ -179,7 +179,7 @@ use crate::features::task::domain::task::Task;
 
 use crate::features::task::infra::repositories::turso::task_row::TaskRow;
 
-pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
+pub async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
     let mut database = database.clone();
     let mut insert = TaskRow::create()
         .id(task.id.as_str())
@@ -257,7 +257,7 @@ mod support;
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/support.rs" checkpoint>{`use crate::infra::database::turso::connection::open_database;
 use toasty::Db;
 
-pub(super) async fn test_database() -> Db {
+pub async fn test_database() -> Db {
     open_database(":memory:")
         .await
         .expect("o banco de teste deveria abrir")

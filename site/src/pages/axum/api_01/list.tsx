@@ -97,9 +97,9 @@ use std::sync::Mutex;
 
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
-    pub(super) fail_on_find: bool,
+    pub tasks: Mutex<Vec<Task>>,
+    pub fail_on_save: bool,
+    pub fail_on_find: bool,
 }
 
 impl TaskRepository for InMemoryTaskRepository {
@@ -270,7 +270,7 @@ pub struct TaskRow {
 }
 
 impl TaskRow {
-    pub(super) fn into_task(self) -> Result<Task, String> {
+    pub fn into_task(self) -> Result<Task, String> {
         Task::new(self.id, self.name, self.description)
     }
 }

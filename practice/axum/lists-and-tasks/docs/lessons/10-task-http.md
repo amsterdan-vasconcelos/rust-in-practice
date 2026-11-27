@@ -250,7 +250,7 @@ use crate::{
 use axum::Router;
 use serde_json::Value;
 
-pub(super) async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
+pub async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     assert!(
         count >= 2,
         "a fixture de paginação precisa de pelo menos duas listas"
@@ -300,7 +300,7 @@ pub(super) async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     (router(AppState::new(database)), ids)
 }
 
-pub(super) fn item_ids(page: &Value) -> Vec<String> {
+pub fn item_ids(page: &Value) -> Vec<String> {
     page["items"]
         .as_array()
         .expect("items deveria ser um array")
@@ -367,11 +367,11 @@ use axum::{
 use serde_json::{Value, json};
 use toasty::Connection;
 use tower::ServiceExt;
-pub(super) async fn test_app() -> Router {
+pub async fn test_app() -> Router {
     test_app_with_connection().await.0
 }
 
-pub(super) async fn test_app_with_connection() -> (Router, Connection) {
+pub async fn test_app_with_connection() -> (Router, Connection) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
@@ -381,7 +381,7 @@ pub(super) async fn test_app_with_connection() -> (Router, Connection) {
     (router(AppState::new(database)), connection)
 }
 
-pub(super) async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
+pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
     app.clone()
         .oneshot(
             Request::builder()
@@ -395,7 +395,7 @@ pub(super) async fn request(app: &Router, method: &str, uri: &str, body: &str) -
         .expect("o router deveria responder")
 }
 
-pub(super) async fn json_body(response: Response<Body>) -> Value {
+pub async fn json_body(response: Response<Body>) -> Value {
     let content_type = response
         .headers()
         .get("content-type")
@@ -407,25 +407,25 @@ pub(super) async fn json_body(response: Response<Body>) -> Value {
     serde_json::from_slice(&bytes).expect("a resposta deveria conter JSON")
 }
 
-pub(super) fn default_page(items: Value) -> Value {
+pub fn default_page(items: Value) -> Value {
     json!({"items":items,"pagination":{"limit":50,"offset":0,"has_more":false}})
 }
 
-pub(super) async fn create_list(app: &Router, name: &str) -> Value {
+pub async fn create_list(app: &Router, name: &str) -> Value {
     let body = json!({"name": name});
     let response = request(app, "POST", "/lists", &body.to_string()).await;
     assert_eq!(response.status(), StatusCode::CREATED);
     json_body(response).await
 }
 
-pub(super) async fn create_list_id(app: &Router) -> String {
+pub async fn create_list_id(app: &Router) -> String {
     create_list(app, "Escola").await["id"]
         .as_str()
         .expect("a lista deveria ter um ID textual")
         .to_owned()
 }
 
-pub(super) async fn create_task(
+pub async fn create_task(
     app: &Router,
     list_id: &str,
     name: &str,

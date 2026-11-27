@@ -58,7 +58,7 @@ fetch_limit retorna limit + 1. Page::from_fetched compara len com limit para des
 
 mod declara um módulo; use importa um caminho já existente para o escopo. `app/mod.rs` declara `pub mod router`, e `main` chama `app::router::router(...)`. O código de composição fica em `router.rs`. tests/mod.rs declara seus submódulos e mantém a árvore física alinhada à árvore lógica.
 
-pub limita menos que pub(crate), mas itens só podem ser alcançados através de um caminho acessível. O executável atual não publica uma biblioteca. pub(super) em helpers de teste disponibiliza itens ao módulo pai e seus descendentes. #[cfg(test)] compila esses módulos apenas durante testes.
+pub limita menos que pub(crate), mas itens só podem ser alcançados através de um caminho acessível. O executável atual não publica uma biblioteca. Os helpers usam `pub` dentro de módulos privados, acessíveis pelo módulo pai e seus descendentes. `#[cfg(test)]` compila esses módulos apenas durante os testes.
 
 ## Drop e arquivos temporários
 

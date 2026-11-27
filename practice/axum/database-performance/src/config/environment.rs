@@ -3,16 +3,16 @@ use std::env;
 
 #[derive(Default)]
 pub struct Environment {
-    pub(super) bind_address: Option<String>,
-    pub(super) database_path: Option<String>,
-    pub(super) cors_origins: Option<String>,
-    pub(super) allowed_hosts: Option<String>,
-    pub(super) log_filter: Option<String>,
-    pub(super) jwt_secret: Option<String>,
+    pub bind_address: Option<String>,
+    pub database_path: Option<String>,
+    pub cors_origins: Option<String>,
+    pub allowed_hosts: Option<String>,
+    pub log_filter: Option<String>,
+    pub jwt_secret: Option<String>,
 }
 
 impl Environment {
-    pub(super) fn read() -> Result<Self, ConfigError> {
+    pub fn read() -> Result<Self, ConfigError> {
         Ok(Self {
             bind_address: optional("API_BIND_ADDRESS")?,
             database_path: optional("DATABASE_PATH")?,

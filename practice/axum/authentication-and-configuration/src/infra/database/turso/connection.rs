@@ -26,7 +26,7 @@ pub async fn open_database(path: &str) -> Result<Db, DatabaseError> {
     Ok(db)
 }
 
-pub(super) async fn open_pool(path: &str, size: usize, wait: Duration) -> toasty::Result<Db> {
+pub async fn open_pool(path: &str, size: usize, wait: Duration) -> toasty::Result<Db> {
     let driver = if path == ":memory:" {
         Turso::in_memory()
     } else {

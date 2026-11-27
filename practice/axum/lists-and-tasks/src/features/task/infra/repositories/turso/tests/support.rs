@@ -18,13 +18,13 @@ use crate::{
     infra::database::turso::connection::open_database,
 };
 
-pub(super) async fn test_database() -> Db {
+pub async fn test_database() -> Db {
     open_database(":memory:")
         .await
         .expect("o banco em memória deveria abrir")
 }
 
-pub(super) async fn saved_task(description: Option<&str>) -> (Db, Task) {
+pub async fn saved_task(description: Option<&str>) -> (Db, Task) {
     let database = test_database().await;
     let list = List {
         id: ListId::new(),

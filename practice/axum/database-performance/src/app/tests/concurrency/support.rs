@@ -11,7 +11,7 @@ use std::{io, task::Poll, time::Duration};
 use tokio::{sync::mpsc, task::JoinHandle};
 use tower::ServiceExt;
 
-pub(super) async fn occupy_capacity(app: &Router) -> Vec<JoinHandle<Response>> {
+pub async fn occupy_capacity(app: &Router) -> Vec<JoinHandle<Response>> {
     let (sender, mut receiver) = mpsc::channel(32);
     let mut handles = Vec::new();
     for index in 0..32 {
@@ -50,7 +50,7 @@ pub(super) async fn occupy_capacity(app: &Router) -> Vec<JoinHandle<Response>> {
     handles
 }
 
-pub(super) async fn assert_overloaded(app: &Router) {
+pub async fn assert_overloaded(app: &Router) {
     let response = tokio::time::timeout(Duration::from_secs(2), request(app, "GET", "/lists", ""))
         .await
         .expect("o excesso deveria ser rejeitado sem fila de espera");

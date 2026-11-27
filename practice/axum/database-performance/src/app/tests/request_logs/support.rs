@@ -22,7 +22,7 @@ impl io::Write for LogOutput {
 }
 
 impl LogOutput {
-    pub(super) fn text(&self) -> String {
+    pub fn text(&self) -> String {
         String::from_utf8(
             self.0
                 .lock()
@@ -33,10 +33,7 @@ impl LogOutput {
     }
 }
 
-pub(super) fn subscriber(
-    output: LogOutput,
-    directives: &str,
-) -> impl tracing::Subscriber + Send + Sync {
+pub fn subscriber(output: LogOutput, directives: &str) -> impl tracing::Subscriber + Send + Sync {
     initialize_test_tracing();
 
     tracing_subscriber::fmt()

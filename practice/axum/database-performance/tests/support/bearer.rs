@@ -7,7 +7,7 @@ use crate::{
     server::TestServer,
 };
 
-pub(super) fn test_bearer(server: &TestServer) -> String {
+pub fn test_bearer(server: &TestServer) -> String {
     let signup = post(
         server,
         "/signup",

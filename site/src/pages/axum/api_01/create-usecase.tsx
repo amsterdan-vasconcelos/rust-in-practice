@@ -121,8 +121,8 @@ use std::sync::Mutex;
 
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
+    pub tasks: Mutex<Vec<Task>>,
+    pub fail_on_save: bool,
 }
 
 impl TaskRepository for InMemoryTaskRepository {

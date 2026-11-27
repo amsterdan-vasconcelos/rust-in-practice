@@ -12,7 +12,7 @@ use crate::{
 
 use toasty::{Db, schema::Load, sql, stmt::Value};
 
-pub(super) const SQL: &str =
+pub const SQL: &str =
     "SELECT tasks_page.id, tasks_page.list_id, tasks_page.name, tasks_page.description
              FROM lists
              LEFT JOIN (

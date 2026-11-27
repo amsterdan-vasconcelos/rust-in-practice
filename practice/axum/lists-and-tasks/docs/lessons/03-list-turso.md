@@ -154,7 +154,7 @@ use crate::{
     shared::pagination::Pagination,
 };
 
-pub(super) const SQL: &str = "SELECT id, name FROM lists ORDER BY name, id LIMIT ?1 OFFSET ?2";
+pub const SQL: &str = "SELECT id, name FROM lists ORDER BY name, id LIMIT ?1 OFFSET ?2";
 
 pub async fn find_lists(
     database: &Db,
@@ -543,7 +543,7 @@ async fn rejects_a_duplicate_list_id() {
 use crate::infra::database::turso::connection::open_database;
 use toasty::Db;
 
-pub(super) async fn test_database() -> Db {
+pub async fn test_database() -> Db {
     open_database(":memory:")
         .await
         .expect("o banco em memória deveria abrir")

@@ -9,7 +9,7 @@ use tower::ServiceExt;
 
 use crate::app::tests::support::{json_body, test_bearer};
 
-pub(super) fn host_request(method: &str, uri: &str, hosts: &[&str], body: &str) -> Request<Body> {
+pub fn host_request(method: &str, uri: &str, hosts: &[&str], body: &str) -> Request<Body> {
     let mut request = Request::builder()
         .method(method)
         .uri(uri)
@@ -23,14 +23,14 @@ pub(super) fn host_request(method: &str, uri: &str, hosts: &[&str], body: &str) 
         .expect("a requisição deveria ser válida")
 }
 
-pub(super) async fn send(app: &Router, request: Request<Body>) -> Response {
+pub async fn send(app: &Router, request: Request<Body>) -> Response {
     app.clone()
         .oneshot(request)
         .await
         .expect("o roteador deveria responder")
 }
 
-pub(super) async fn assert_rejected(response: Response, status: StatusCode) {
+pub async fn assert_rejected(response: Response, status: StatusCode) {
     assert_eq!(response.status(), status);
     let expected = if status == StatusCode::FORBIDDEN {
         json!({"code": "host_not_allowed", "message": "host não permitido"})

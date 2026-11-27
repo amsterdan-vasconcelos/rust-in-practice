@@ -119,11 +119,11 @@ use crate::features::task::{
 
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
-    pub(super) fail_on_find: bool,
-    pub(super) fail_on_update: bool,
-    pub(super) fail_on_delete: bool,
+    pub tasks: Mutex<Vec<Task>>,
+    pub fail_on_save: bool,
+    pub fail_on_find: bool,
+    pub fail_on_update: bool,
+    pub fail_on_delete: bool,
 }
 
 impl TaskRepository for InMemoryTaskRepository {
@@ -344,7 +344,7 @@ mod tests;
 
 use crate::features::task::app::interfaces::task_repository::DeleteTaskOutcome;
 
-pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, String> {
+pub async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, String> {
     let mut database = database.clone();
     let affected = toasty::sql::statement("DELETE FROM tasks WHERE id = ?1")
         .bind(id)
@@ -359,6 +359,7 @@ pub(super) async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOut
     })
 }
 `}</Code>
+              <p>A função usa <code>pub</code> para que o repositório possa chamá-la. A declaração <code>mod delete_task;</code> mantém o módulo privado.</p>
               <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
             </Subchapter>
           </Chapter>

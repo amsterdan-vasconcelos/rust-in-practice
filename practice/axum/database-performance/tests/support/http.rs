@@ -2,12 +2,12 @@
 //! Os cenários de transmissão parcial continuam trabalhando com bytes diretamente.
 use std::io::BufRead;
 
-pub(super) struct HttpResponse {
-    pub(super) status: u16,
-    pub(super) body: String,
+pub struct HttpResponse {
+    pub status: u16,
+    pub body: String,
 }
 
-pub(super) fn read_response(reader: &mut impl BufRead) -> HttpResponse {
+pub fn read_response(reader: &mut impl BufRead) -> HttpResponse {
     let mut line = String::new();
     assert!(
         reader

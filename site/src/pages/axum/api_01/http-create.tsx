@@ -350,14 +350,14 @@ use crate::{
     infra::database::turso::connection::open_database,
 };
 
-pub(super) async fn test_app() -> (Router, toasty::Db) {
+pub async fn test_app() -> (Router, toasty::Db) {
     let database = open_database(":memory:").await.unwrap();
     let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
 
     (app, database)
 }
 
-pub(super) async fn request(
+pub async fn request(
     app: &Router,
     method: &str,
     uri: &str,
@@ -377,13 +377,13 @@ pub(super) async fn request(
         .unwrap()
 }
 
-pub(super) async fn text_body(response: Response) -> String {
+pub async fn text_body(response: Response) -> String {
     let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
 
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
-pub(super) async fn task_count(database: &toasty::Db) -> i64 {
+pub async fn task_count(database: &toasty::Db) -> i64 {
     let mut database = database.clone();
     let rows = toasty::sql::query("SELECT COUNT(*) FROM tasks")
         .exec(&mut database)
@@ -396,12 +396,12 @@ pub(super) async fn task_count(database: &toasty::Db) -> i64 {
     count
 }
 
-pub(super) async fn json_body(response: Response) -> Value {
+pub async fn json_body(response: Response) -> Value {
     assert_eq!(response.headers()["content-type"], "application/json");
     serde_json::from_str(&text_body(response).await).expect("a resposta deveria conter JSON válido")
 }
 
-pub(super) async fn create_task(app: &Router, name: &str, description: Option<&str>) -> Value {
+pub async fn create_task(app: &Router, name: &str, description: Option<&str>) -> Value {
     let body = json!({"name": name, "description": description});
     let response = request(app, "POST", "/tasks", &body.to_string(), "application/json").await;
     assert_eq!(response.status(), StatusCode::CREATED);

@@ -8,7 +8,7 @@ use crate::{
     shared::pagination::Pagination,
 };
 
-pub(super) const SQL: &str = "SELECT id, name FROM lists ORDER BY name, id LIMIT ?1 OFFSET ?2";
+pub const SQL: &str = "SELECT id, name FROM lists ORDER BY name, id LIMIT ?1 OFFSET ?2";
 
 pub async fn find_lists(
     database: &Db,

@@ -12,7 +12,7 @@ use std::sync::Mutex;
 
 #[derive(Default)]
 pub struct InMemoryListRepository {
-    pub(super) lists: Mutex<Vec<List>>,
+    pub lists: Mutex<Vec<List>>,
 }
 
 impl ListRepository for InMemoryListRepository {
@@ -97,7 +97,7 @@ fn persistence_error() -> ListRepositoryError {
     ListRepositoryError::Persistence(Box::new(std::io::Error::other("falha simulada")))
 }
 
-pub(super) fn assert_persistence_source(error: &ListRepositoryError) {
+pub fn assert_persistence_source(error: &ListRepositoryError) {
     assert!(matches!(error, ListRepositoryError::Persistence(_)));
     let source = std::error::Error::source(error).expect("a causa deveria ser preservada");
     assert_eq!(

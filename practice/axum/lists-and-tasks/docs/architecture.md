@@ -217,7 +217,7 @@ Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da p
 
 Os imports que começam em crate são agrupados em um use por escopo quando possível. list_routes e task_routes são aliases para os módulos de rotas, deixando a composição legível sem conflito entre as funções router.
 
-Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios Turso, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de testes usam `pub(super)` para acesso pelo módulo pai. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
+Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios Turso, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de teste ficam em módulos privados e usam `pub` para que os módulos de teste vizinhos possam chamá-los. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
 
 ## Montagem e compartilhamento
 

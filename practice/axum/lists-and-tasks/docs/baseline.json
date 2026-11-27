@@ -58,7 +58,7 @@
     },
     {
       "path": "src/app/tests/pagination/support.rs",
-      "sha256": "e05c545c8ffc16bc910368807219dbee7c11f1f0ac00fac726c5f37e5da25577"
+      "sha256": "f5d2c0ccfae197a5adf7912a220755b7b900ec2c93f4e4efa980d9985f35fae4"
     },
     {
       "path": "src/app/tests/pagination/validation.rs",
@@ -66,7 +66,7 @@
     },
     {
       "path": "src/app/tests/support.rs",
-      "sha256": "2b9d98139c737b0e69a7cbd1ad2cfd72a7783a5db1de0155e9d7e5071d24c3b9"
+      "sha256": "0d297ab0d0ee6c3346ffeabbff6f47cd11c949e6e245ca9b17d345d29d81219c"
     },
     {
       "path": "src/app/tests/tasks/creation.rs",
@@ -126,7 +126,7 @@
     },
     {
       "path": "src/features/list/app/usecases/test_repository.rs",
-      "sha256": "9649aa181312db90961092eb7a256f279eb050645acd359cf76df0e0c04ef023"
+      "sha256": "3171b97f13d37df533e5fa2550f9c3fcd125548a35ce99170b6672e121552501"
     },
     {
       "path": "src/features/list/app/usecases/update_list.rs",
@@ -206,7 +206,7 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/find_lists.rs",
-      "sha256": "2b1034d783eff3b5fd4a41dba9214e04337bbe74a21b16d565be2e62e37bca3d"
+      "sha256": "514581332544bec0761cf5bacee3dcbaa6bf85024162149895eaf02d3eca7e46"
     },
     {
       "path": "src/features/list/infra/repositories/turso/list_row.rs",
@@ -242,7 +242,7 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/support.rs",
-      "sha256": "35b34953917633dfb4aff663d6530e3ef9c0026167ec8d7c979152996bff83b4"
+      "sha256": "269d5054953044659422882299714acd8589ea3b99b14666a6356a07a82ef3d5"
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/updates.rs",
@@ -314,7 +314,7 @@
     },
     {
       "path": "src/features/task/app/usecases/tests/support.rs",
-      "sha256": "7c7700ee2f437ae8a49d9bde26a15d05bfc12ea78b239979ff4a5d8b9ae003b5"
+      "sha256": "b654d82b0ee3ddd9e6fadc00605f37cb1a31c1b58bbd9fa34d8124c9973b38e9"
     },
     {
       "path": "src/features/task/app/usecases/tests/update_task.rs",
@@ -394,7 +394,7 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/find_tasks_by_list.rs",
-      "sha256": "7600a1d803eada32127c390e383d9011e389a2138ac8cad6368ff58028d88d97"
+      "sha256": "2c4078f73cc050070a9597d0f07feb20820ee87fb058a7d6b18b3f4eebfb7751"
     },
     {
       "path": "src/features/task/infra/repositories/turso/mod.rs",
@@ -430,7 +430,7 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/support.rs",
-      "sha256": "916d5a5a1a83af3f0c0a2bef2b9b37c2b1a0040bea808e847240b830251c18e7"
+      "sha256": "a6946cd9a33f721b713a730e58927e8f07baf2a69bdbad5a9c2f1c5db9006e62"
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/updates.rs",

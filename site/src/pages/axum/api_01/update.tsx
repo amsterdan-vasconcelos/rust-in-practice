@@ -123,10 +123,10 @@ use std::sync::Mutex;
 
 #[derive(Default)]
 pub struct InMemoryTaskRepository {
-    pub(super) tasks: Mutex<Vec<Task>>,
-    pub(super) fail_on_save: bool,
-    pub(super) fail_on_find: bool,
-    pub(super) fail_on_update: bool,
+    pub tasks: Mutex<Vec<Task>>,
+    pub fail_on_save: bool,
+    pub fail_on_find: bool,
+    pub fail_on_update: bool,
 }
 
 impl TaskRepository for InMemoryTaskRepository {
@@ -393,7 +393,7 @@ use crate::features::task::{
     app::interfaces::task_repository::UpdateTaskOutcome, domain::task::Task,
 };
 
-pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome, String> {
+pub async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome, String> {
     let mut database = database.clone();
     let affected =
         toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")

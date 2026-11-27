@@ -11,7 +11,7 @@ use crate::{
     infra::database::turso::{connect, open_database},
 };
 
-pub(super) const LIST_ID: &str = "00000000-0000-4000-8000-000000000001";
+pub const LIST_ID: &str = "00000000-0000-4000-8000-000000000001";
 
 pub struct Fixture {
     // Os campos são descartados nesta ordem: banco primeiro, diretório depois.
@@ -79,7 +79,7 @@ impl Fixture {
     }
 }
 
-pub(super) async fn native_connect(database: &Database) -> turso::Result<Connection> {
+pub async fn native_connect(database: &Database) -> turso::Result<Connection> {
     let connection = database.connect()?;
     connection.busy_timeout(BUSY_TIMEOUT)?;
     connection.execute("PRAGMA foreign_keys = ON", ()).await?;

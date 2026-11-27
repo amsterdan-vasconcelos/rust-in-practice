@@ -4,13 +4,13 @@ use toasty::{Db, sql, stmt::Value};
 
 use crate::infra::database::turso::{connect, open_pool};
 
-pub(super) async fn pool(size: usize) -> Db {
+pub async fn pool(size: usize) -> Db {
     open_pool(":memory:", size, Duration::from_millis(50))
         .await
         .expect("o pool deveria abrir")
 }
 
-pub(super) async fn count_entries(pool: &Db) -> i64 {
+pub async fn count_entries(pool: &Db) -> i64 {
     let mut connection = connect(pool)
         .await
         .expect("a conexão deveria ser emprestada");

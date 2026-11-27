@@ -15,7 +15,7 @@ use nix::{
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
-pub(super) struct TestServer {
+pub struct TestServer {
     child: Child,
     logs: Receiver<String>,
     address: SocketAddr,
@@ -23,7 +23,7 @@ pub(super) struct TestServer {
 }
 
 impl TestServer {
-    pub(super) fn start() -> Self {
+    pub fn start() -> Self {
         let directory = TestDirectory::new();
         let mut child = directory
             .command()
@@ -64,7 +64,7 @@ impl TestServer {
         server
     }
 
-    pub(super) fn connect(&self) -> TcpStream {
+    pub fn connect(&self) -> TcpStream {
         let stream =
             TcpStream::connect_timeout(&self.address, TIMEOUT).expect("a conexão deveria abrir");
         stream
@@ -76,7 +76,7 @@ impl TestServer {
         stream
     }
 
-    pub(super) fn signal(&self, signal: Signal) {
+    pub fn signal(&self, signal: Signal) {
         let pid = self
             .child
             .id()
@@ -85,7 +85,7 @@ impl TestServer {
         kill(Pid::from_raw(pid), signal).expect("o sinal deveria ser enviado");
     }
 
-    pub(super) fn wait_for_log(&self, message: &str) -> String {
+    pub fn wait_for_log(&self, message: &str) -> String {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             let line = self
@@ -98,7 +98,7 @@ impl TestServer {
         }
     }
 
-    pub(super) fn assert_running(&mut self) {
+    pub fn assert_running(&mut self) {
         assert!(
             self.child
                 .try_wait()
@@ -107,7 +107,7 @@ impl TestServer {
         );
     }
 
-    pub(super) fn assert_successful_exit(&mut self) {
+    pub fn assert_successful_exit(&mut self) {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             if let Some(status) = self

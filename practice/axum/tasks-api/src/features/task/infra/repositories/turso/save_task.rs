@@ -4,7 +4,7 @@ use crate::features::task::domain::task::Task;
 
 use crate::features::task::infra::repositories::turso::task_row::TaskRow;
 
-pub(super) async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
+pub async fn save_task(database: &Db, task: &Task) -> Result<(), String> {
     let mut database = database.clone();
     let mut insert = TaskRow::create()
         .id(task.id.as_str())

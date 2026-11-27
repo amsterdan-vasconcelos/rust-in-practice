@@ -5,7 +5,7 @@ use thiserror::Error;
 use url::Host;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Hostname(pub(super) Host<String>);
+pub struct Hostname(pub Host<String>);
 
 #[derive(Debug, Error)]
 #[error("host inválido")]
@@ -35,7 +35,7 @@ impl FromStr for Hostname {
 }
 
 pub struct RequestAuthority {
-    pub(super) hostname: Hostname,
+    pub hostname: Hostname,
     port: Option<u16>,
 }
 
@@ -61,7 +61,7 @@ impl FromStr for RequestAuthority {
 }
 
 impl RequestAuthority {
-    pub(super) fn matches(&self, other: &Self, scheme: Option<&str>) -> bool {
+    pub fn matches(&self, other: &Self, scheme: Option<&str>) -> bool {
         let default_port = match scheme {
             Some("http") => Some(80),
             Some("https") => Some(443),

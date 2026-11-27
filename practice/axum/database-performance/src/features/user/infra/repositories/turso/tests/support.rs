@@ -8,13 +8,13 @@ use crate::{
     infra::database::turso::open_database,
 };
 
-pub(super) async fn test_database() -> Db {
+pub async fn test_database() -> Db {
     open_database(":memory:")
         .await
         .expect("o banco deveria abrir")
 }
 
-pub(super) fn user(email: &str) -> User {
+pub fn user(email: &str) -> User {
     User {
         id: UserId::new(),
         name: UserName::try_from("Maria Silva".to_string()).unwrap(),
@@ -23,7 +23,7 @@ pub(super) fn user(email: &str) -> User {
     }
 }
 
-pub(super) fn assert_turso_cause(error: &impl std::error::Error) {
+pub fn assert_turso_cause(error: &impl std::error::Error) {
     let mut causes = std::iter::successors(error.source(), |&cause| cause.source());
     assert!(
         causes.any(|cause| cause.is::<turso::Error>()),

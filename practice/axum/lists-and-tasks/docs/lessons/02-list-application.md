@@ -477,7 +477,7 @@ use std::sync::Mutex;
 
 #[derive(Default)]
 pub struct InMemoryListRepository {
-    pub(super) lists: Mutex<Vec<List>>,
+    pub lists: Mutex<Vec<List>>,
 }
 
 impl ListRepository for InMemoryListRepository {

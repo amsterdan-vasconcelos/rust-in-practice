@@ -511,12 +511,12 @@ use crate::{
 #[derive(Clone)]
 pub struct InMemoryTaskRepository {
     list_id: ListId,
-    pub(super) tasks: Arc<Mutex<Vec<Task>>>,
-    pub(super) unavailable: bool,
+    pub tasks: Arc<Mutex<Vec<Task>>>,
+    pub unavailable: bool,
 }
 
 impl InMemoryTaskRepository {
-    pub(super) fn new(list_id: ListId) -> Self {
+    pub fn new(list_id: ListId) -> Self {
         Self {
             list_id,
             tasks: Arc::new(Mutex::new(Vec::new())),
@@ -592,7 +592,7 @@ impl TaskRepository for InMemoryTaskRepository {
     }
 }
 
-pub(super) fn command(list_id: ListId, name: &str) -> CreateTaskCommand {
+pub fn command(list_id: ListId, name: &str) -> CreateTaskCommand {
     CreateTaskCommand {
         list_id,
         name: TaskName::try_from(name.to_owned()).unwrap(),
@@ -600,7 +600,7 @@ pub(super) fn command(list_id: ListId, name: &str) -> CreateTaskCommand {
     }
 }
 
-pub(super) fn task(list_id: ListId, name: &str) -> Task {
+pub fn task(list_id: ListId, name: &str) -> Task {
     let command = command(list_id, name);
     Task {
         id: TaskId::new(),

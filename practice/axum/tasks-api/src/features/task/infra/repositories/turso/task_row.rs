@@ -10,7 +10,7 @@ pub struct TaskRow {
 }
 
 impl TaskRow {
-    pub(super) fn into_task(self) -> Result<Task, String> {
+    pub fn into_task(self) -> Result<Task, String> {
         Task::new(self.id, self.name, self.description)
     }
 }

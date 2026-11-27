@@ -20,7 +20,7 @@ use crate::{
 };
 
 #[derive(Clone, Copy)]
-pub(super) enum Query {
+pub enum Query {
     Lists,
     Tasks,
 }
@@ -63,14 +63,14 @@ impl Query {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Mode {
+pub enum Mode {
     Fresh,
     Reused,
     Cached,
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Operation {
+pub enum Operation {
     Timer,
     Create,
     BusyTimeout,
@@ -84,7 +84,7 @@ pub(super) enum Operation {
     ReadPooled(Query),
 }
 
-pub(super) const CASES: &[(&str, Operation)] = &[
+pub const CASES: &[(&str, Operation)] = &[
     ("timer_overhead", Operation::Timer),
     ("connection_create", Operation::Create),
     ("busy_timeout", Operation::BusyTimeout),

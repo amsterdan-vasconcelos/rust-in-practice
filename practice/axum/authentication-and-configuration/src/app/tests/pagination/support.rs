@@ -20,7 +20,7 @@ use crate::{
 use axum::Router;
 use serde_json::Value;
 
-pub(super) async fn collections(count: usize) -> (Router, Vec<String>) {
+pub async fn collections(count: usize) -> (Router, Vec<String>) {
     let database = owned_test_database().await;
     let lists = TursoListRepository::new(database.clone());
     let tasks = TursoTaskRepository::new(database.clone());
@@ -73,7 +73,7 @@ pub(super) async fn collections(count: usize) -> (Router, Vec<String>) {
     (build_app(database, HttpConfig::default()), ids)
 }
 
-pub(super) fn item_ids(page: &Value) -> Vec<String> {
+pub fn item_ids(page: &Value) -> Vec<String> {
     page["items"]
         .as_array()
         .expect("items deveria ser um array")

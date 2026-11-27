@@ -411,8 +411,14 @@ pub(super) async fn update_task(database: &Db, task: &Task) -> Result<UpdateTask
     })
 }
 `}</Code>
-              <p>Os três <code>bind</code> preenchem o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> indica que a descrição é texto mesmo quando seu valor vai ser <code>NULL</code>.</p>
-              <p>O <code>WHERE id = ?3</code> limita a atualização à tarefa desejada. Se nenhuma linha for afetada, o resultado é <code>NotFound</code>.</p>
+              <p>O Toasty oferece três formas de escrever essa atualização. O que muda é o alvo que você passa e o resultado que recebe.</p>
+              <ul>
+                <li><code>row.update().name(...).exec(...)</code> parte de uma <code>TaskRow</code> mutável que você já tem em memória. O Toasty usa a chave primária da instância para atualizar o banco e recarrega os campos na própria instância.</li>
+                <li><code>toasty::update!(alvo &#123; ... &#125;).exec(...)</code> é uma sintaxe mais curta para o mesmo builder. O alvo pode ser uma instância ou uma consulta como <code>TaskRow::filter_by_id(...)</code>. Com o filtro por ID, você pode atualizar sem carregar uma instância primeiro. Na versão do Toasty usada na aula, <code>exec()</code> nesse builder retorna <code>Result&lt;()&gt;</code>. Um <code>Ok(())</code> na atualização por consulta não informa quantas linhas foram afetadas.</li>
+                <li><code>toasty::sql::statement("UPDATE ...")</code> executa o SQL que você escreve e retorna a quantidade de linhas afetadas. Aqui, essa contagem permite distinguir os dois resultados com um único <code>UPDATE</code>.</li>
+              </ul>
+              <p>O <code>WHERE id = ?3</code> limita a atualização a uma tarefa. Se uma linha for afetada, devolvemos <code>Updated</code>. Se nenhuma linha for afetada, devolvemos <code>NotFound</code>, que o handler transforma em <code>404 Not Found</code>. Uma falha na execução segue pelo <code>map_err</code> como erro do repositório.</p>
+              <p>As chamadas a <code>bind</code> e <code>bind_typed</code> passam o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> informa que a descrição é texto mesmo quando o valor enviado é <code>NULL</code>.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>

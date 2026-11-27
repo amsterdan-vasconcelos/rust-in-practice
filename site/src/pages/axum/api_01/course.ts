@@ -74,7 +74,7 @@ const groups = [
       },
       {
         id: "10-quality",
-        title: "Organização, Clippy e fechamento da versão",
+        title: "Finalize a API com testes, formatação e Clippy",
         expectedTests: 57,
         load: () => import("./quality"),
       },

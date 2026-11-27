@@ -76,6 +76,14 @@ Use essa definição no corpo e no índice.
 5. Apresente cada dependência, abstração e ferramenta quando ela resolver um problema da etapa. Ao habilitar uma feature de uma dependência, explique qual recurso ela libera e onde ele será usado. Ao desativar as features padrão, explique a escolha. Nas APIs de Axum, comece pelo domínio. Na aplicação, apresente ou atualize primeiro o contrato em `app/interfaces/`. Em seguida, declare o caso de uso em `app/usecases/mod.rs` e implemente-o no arquivo correspondente. Atualize o repositório em memória antes de escrever os testes do caso de uso. Rode esses testes antes de passar à implementação no banco e no HTTP. Em outros cursos, escolha a sequência que respeite os pré-requisitos do assunto.
 6. Escreva os testes depois do comportamento que eles cobrem. Ensine a rodá-los quando já houver casos úteis, explicando o resultado esperado. Na criação do primeiro projeto, começar com `cargo run` já permite verificar o que foi feito. Feche a aula com uma forma concreta de conferir a etapa e, quando o sistema de arquivos mudar, mostre a árvore final com os caminhos relevantes.
 
+## Ordem das etapas nas APIs de Axum
+
+- Na API 01, mantenha o ritmo introdutório. Ensine uma operação por vez, com passos curtos e verificações ao longo da implementação.
+- A partir da API 02, agrupe as operações da mesma camada. Conclua o código de `src/shared/` que a aula usa. Em seguida, conclua os contratos de `app/interfaces/`. Só então declare e implemente os casos de uso em `app/usecases/`. Prepare o repositório em memória antes dos testes dos casos de uso.
+- A partir da API 02, nas aulas de infraestrutura, conclua o trabalho global em `src/infra/` antes do trabalho específico em `src/features/`. No banco, apresente conexão, migrações, erros e testes globais antes dos repositórios das features. No HTTP, apresente os adaptadores compartilhados antes dos handlers. Depois de implementar as rotas da feature, conecte-as ao router principal e rode os testes de integração.
+- Dentro de cada bloco, separe a criação das pastas, a declaração dos módulos e a implementação. Crie apenas as pastas da etapa atual. Declare os módulos do pai até o arquivo folha e introduza cada arquivo de apoio antes do código que o usa. Se um `mod.rs` for crescer em outra etapa, mostre sua versão cumulativa quando chegar a hora.
+- Mantenha a sequência do roteiro na documentação do projeto prático. Ao revisar, percorra os blocos como um aluno que está copiando e executando os exemplos na ordem da página.
+
 ## Glossário compartilhado
 
 - Selecione para o `Glossary` apenas os termos que ajudam a entender o capítulo. Uma ocorrência incidental como `None` em uma impressão de depuração pode ficar só como código inline.

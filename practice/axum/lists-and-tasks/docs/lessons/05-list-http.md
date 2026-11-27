@@ -12,24 +12,11 @@
 
 Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. Não publique os exemplos de tarefas antes da aula 10.
 
-## Comandos
+Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
 
-Execute os comandos na pasta `lists-and-tasks`.
+## Adicione as dependências HTTP
 
-```bash
-cargo rm --dev tokio
-cargo add tokio@1 --features macros,rt-multi-thread,net
-cargo add axum@0.8.9
-cargo add serde@1 --features derive
-cargo add tower@0.5 --dev --features util
-cargo add serde_json@1 --dev
-```
-
-As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
-
-## Arquivos completos
-
-Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+Agora precisamos do Axum, de Tokio para o servidor e de Serde para JSON. Tower e serde_json ficam nas dependências dos testes de rota.
 
 ### `Cargo.toml`
 
@@ -54,663 +41,43 @@ serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
 ```
 
-### `src/app/mod.rs`
+A feature `derive` do Serde habilita `Serialize` e `Deserialize` via `#[derive(...)]`. Tokio passa para `[dependencies]`: `macros` habilita `#[tokio::main]`, `rt-multi-thread` fornece o runtime padrão desse atributo e `net` habilita `TcpListener`. Nos testes, `util` do Tower habilita `ServiceExt::oneshot` para enviar uma requisição ao router em memória.
 
-<!-- file: src/app/mod.rs -->
-```rust
-pub mod router;
+A feature `turso` do Toasty habilita o driver local. `default-features = false` desliga as features padrão das duas crates. As features de `uuid` e `tokio` foram configuradas nas aulas de domínio e aplicação.
 
-#[cfg(test)]
-mod tests;
+## Declare os módulos HTTP compartilhados
+
+Comece pela infraestrutura HTTP global. Os adaptadores de erro, corpo JSON, paginação e parâmetros de URL serão usados pelas duas features.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/infra/http
 ```
 
-### `src/app/router.rs`
+Registre `http` em `src/infra/mod.rs` e declare seus quatro módulos.
 
-<!-- file: src/app/router.rs -->
+### `src/infra/mod.rs`
+
+<!-- file: src/infra/mod.rs -->
 ```rust
-use axum::Router;
-
-use crate::{
-    app_state::AppState, features::list::infra::http::routes as list_routes,
-    infra::http::error::ApiError,
-};
-
-pub fn router(state: AppState) -> Router {
-    Router::new()
-        .merge(list_routes::router())
-        .route(
-            "/health",
-            axum::routing::get(|| async { "API funcionando" }),
-        )
-        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
-        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
-        .with_state(state)
-}
-```
-
-### `src/app/tests/errors.rs`
-
-<!-- file: src/app/tests/errors.rs -->
-```rust
-use axum::http::StatusCode;
-
-use crate::app::tests::support::{json_body, request, test_app};
-
-#[tokio::test]
-async fn unknown_route_returns_json_not_found() {
-    let app = test_app().await;
-    let response = request(&app, "GET", "/missing", "").await;
-    assert_eq!(response.status(), StatusCode::NOT_FOUND);
-    assert_eq!(
-        json_body(response).await,
-        serde_json::json!({"code": "not_found", "message": "rota não encontrada"})
-    );
-}
-
-#[tokio::test]
-async fn unsupported_method_returns_json_error_and_allowed_methods() {
-    let app = test_app().await;
-    let response = request(&app, "PATCH", "/lists", "").await;
-    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
-    let allow = response
-        .headers()
-        .get("allow")
-        .expect("Allow deveria informar os métodos disponíveis")
-        .to_str()
-        .expect("Allow deveria conter texto");
-    for method in ["GET", "POST"] {
-        assert!(
-            allow.split(',').any(|value| value.trim() == method),
-            "Allow não contém {method}: {allow}"
-        );
-    }
-    assert_eq!(
-        json_body(response).await,
-        serde_json::json!({"code": "method_not_allowed", "message": "método não permitido"})
-    );
-}
-```
-
-### `src/app/tests/lists/creation.rs`
-
-<!-- file: src/app/tests/lists/creation.rs -->
-```rust
-use toasty::sql;
-
-use axum::http::StatusCode;
-use serde_json::json;
-
-use crate::app::tests::support::{default_page, json_body, request, test_app_with_connection};
-
-#[tokio::test]
-async fn creates_and_persists_list_with_trimmed_name_and_uuid() {
-    let (app, mut connection) = test_app_with_connection().await;
-    let response = request(&app, "POST", "/lists", r#"{"name":"  Compras  "}"#).await;
-    assert_eq!(response.status(), StatusCode::CREATED);
-    let created = json_body(response).await;
-    let id = created["id"]
-        .as_str()
-        .expect("a lista deveria ter um ID textual");
-    uuid::Uuid::parse_str(id).expect("o ID retornado deveria ser um UUID válido");
-    assert_eq!(created["name"], "Compras");
-
-    let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
-        .bind(id)
-        .exec(&mut connection)
-        .await
-        .expect("a consulta deveria funcionar");
-    let row = rows
-        .first()
-        .expect("a lista criada deveria existir")
-        .as_record_unwrap();
-    assert_eq!(
-        row[0].as_str().expect("o nome deveria ser texto"),
-        "Compras"
-    );
-    assert_eq!(rows.len(), 1);
-}
-
-#[tokio::test]
-async fn invalid_requests_return_json_errors_without_creating_lists() {
-    let (app, mut connection) = test_app_with_connection().await;
-    for (body, expected_status, expected_code) in [
-        (
-            r#"{"name":"   "}"#,
-            StatusCode::BAD_REQUEST,
-            "invalid_request",
-        ),
-        (r#"{"name":"#, StatusCode::BAD_REQUEST, "invalid_json"),
-        (r#"{}"#, StatusCode::UNPROCESSABLE_ENTITY, "invalid_json"),
-        (
-            r#"{"name":123}"#,
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "invalid_json",
-        ),
-        (
-            r#"{"name":"Compras","extra":true}"#,
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "invalid_json",
-        ),
-    ] {
-        let response = request(&app, "POST", "/lists", body).await;
-        assert_eq!(response.status(), expected_status, "{body}");
-        let error = json_body(response).await;
-        assert_eq!(error["code"], expected_code, "{body}");
-        assert!(error["message"].is_string(), "{body}");
-    }
-
-    let rows = sql::query("SELECT COUNT(*) FROM lists")
-        .exec(&mut connection)
-        .await
-        .expect("a consulta deveria funcionar");
-    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
-
-    let response = request(&app, "GET", "/lists", "").await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(json_body(response).await, default_page(json!([])));
-}
-```
-
-### `src/app/tests/lists/deletes.rs`
-
-<!-- file: src/app/tests/lists/deletes.rs -->
-```rust
-use crate::app::tests::support::{create_list_id, json_body, request, test_app};
-use axum::{body::to_bytes, http::StatusCode};
-#[tokio::test]
-async fn deletes_list_and_returns_not_found_afterwards() {
-    let app = test_app().await;
-    let id = create_list_id(&app).await;
-    let path = format!("/lists/{id}");
-
-    let response = request(&app, "DELETE", &path, "").await;
-    assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    assert!(
-        to_bytes(response.into_body(), 1024)
-            .await
-            .expect("o corpo da resposta de exclusão deveria ser legível")
-            .is_empty()
-    );
-    assert_eq!(
-        request(&app, "GET", &path, "").await.status(),
-        StatusCode::NOT_FOUND
-    );
-    assert_eq!(
-        request(&app, "DELETE", &path, "").await.status(),
-        StatusCode::NOT_FOUND
-    );
-}
-```
-
-### `src/app/tests/lists/listing.rs`
-
-<!-- file: src/app/tests/lists/listing.rs -->
-```rust
-use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
-use axum::http::StatusCode;
-use serde_json::json;
-
-#[tokio::test]
-async fn returns_empty_when_no_lists_exist() {
-    let app = test_app().await;
-    let response = request(&app, "GET", "/lists", "").await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(json_body(response).await, default_page(json!([])));
-}
-
-#[tokio::test]
-async fn returns_created_list_by_id() {
-    let app = test_app().await;
-    let created = create_list(&app, "Compras").await;
-    let id = created["id"]
-        .as_str()
-        .expect("a lista deveria ter um ID textual");
-    let path = format!("/lists/{id}");
-
-    let response = request(&app, "GET", &path, "").await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(json_body(response).await, created);
-}
-
-#[tokio::test]
-async fn rejects_invalid_list_id() {
-    let app = test_app().await;
-    let response = request(&app, "GET", "/lists/invalid", "").await;
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-    let error = json_body(response).await;
-    assert_eq!(error["code"], "invalid_request");
-    assert!(error["message"].is_string());
-}
-```
-
-### `src/app/tests/lists/mod.rs`
-
-<!-- file: src/app/tests/lists/mod.rs -->
-```rust
-mod creation;
-mod deletes;
-mod listing;
-mod updates;
-```
-
-### `src/app/tests/lists/updates.rs`
-
-<!-- file: src/app/tests/lists/updates.rs -->
-```rust
-use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
-use axum::http::StatusCode;
-use serde_json::json;
-
-#[tokio::test]
-async fn updates_list_and_exposes_updated_name_in_listing() {
-    let app = test_app().await;
-    let id = create_list_id(&app).await;
-    let path = format!("/lists/{id}");
-
-    let response = request(&app, "PUT", &path, r#"{"name":"Escola"}"#).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    let updated = json_body(response).await;
-    assert_eq!(updated, json!({"id": id, "name": "Escola"}));
-    let response = request(&app, "GET", "/lists", "").await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(json_body(response).await, default_page(json!([updated])));
-}
-```
-
-### `src/app/tests/mod.rs`
-
-<!-- file: src/app/tests/mod.rs -->
-```rust
-mod errors;
-mod lists;
-mod support;
-```
-
-### `src/app/tests/support.rs`
-
-<!-- file: src/app/tests/support.rs -->
-```rust
-use crate::{
-    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
-};
-use axum::{
-    Router,
-    body::{Body, to_bytes},
-    http::{Request, Response, StatusCode},
-};
-use serde_json::{Value, json};
-use toasty::Connection;
-use tower::ServiceExt;
-pub async fn test_app() -> Router {
-    test_app_with_connection().await.0
-}
-
-pub async fn test_app_with_connection() -> (Router, Connection) {
-    let database = open_database(":memory:")
-        .await
-        .expect("o banco deveria abrir");
-    let connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-    (router(AppState::new(database)), connection)
-}
-
-pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
-    app.clone()
-        .oneshot(
-            Request::builder()
-                .method(method)
-                .uri(uri)
-                .header("content-type", "application/json")
-                .body(Body::from(body.to_owned()))
-                .expect("a requisição deveria ser válida"),
-        )
-        .await
-        .expect("o router deveria responder")
-}
-
-pub async fn json_body(response: Response<Body>) -> Value {
-    let content_type = response
-        .headers()
-        .get("content-type")
-        .expect("a resposta JSON deveria informar Content-Type");
-    assert_eq!(content_type, "application/json");
-    let bytes = to_bytes(response.into_body(), 1024 * 1024)
-        .await
-        .expect("o corpo deveria ser legível");
-    serde_json::from_slice(&bytes).expect("a resposta deveria conter JSON")
-}
-
-pub fn default_page(items: Value) -> Value {
-    json!({"items":items,"pagination":{"limit":50,"offset":0,"has_more":false}})
-}
-
-pub async fn create_list(app: &Router, name: &str) -> Value {
-    let body = json!({"name": name});
-    let response = request(app, "POST", "/lists", &body.to_string()).await;
-    assert_eq!(response.status(), StatusCode::CREATED);
-    json_body(response).await
-}
-
-pub async fn create_list_id(app: &Router) -> String {
-    create_list(app, "Escola").await["id"]
-        .as_str()
-        .expect("a lista deveria ter um ID textual")
-        .to_owned()
-}
-```
-
-### `src/app_state.rs`
-
-<!-- file: src/app_state.rs -->
-```rust
-use crate::features::list::infra::services::ListServices;
-use std::sync::Arc;
-use toasty::Db;
-
-#[derive(Clone)]
-pub struct AppState {
-    pub lists: Arc<ListServices>,
-}
-
-impl AppState {
-    pub fn new(database: Db) -> Self {
-        Self {
-            lists: Arc::new(ListServices::new(database)),
-        }
-    }
-}
-```
-
-### `src/features/list/infra/http/create_list.rs`
-
-<!-- file: src/features/list/infra/http/create_list.rs -->
-```rust
-use crate::features::list::infra::http::list_response::ListResponse;
-use crate::{
-    app_state::AppState,
-    features::list::domain::list_name::ListName,
-    infra::http::{
-        error::ApiError,
-        json::{ApiJson, IntoCommand},
-    },
-};
-
-use axum::{Json, extract::State, http::StatusCode};
-use serde::Deserialize;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CreateListRequest {
-    name: String,
-}
-
-impl IntoCommand for CreateListRequest {
-    type Command = ListName;
-
-    fn into_command(self) -> Result<ListName, ApiError> {
-        Ok(ListName::try_from(self.name)?)
-    }
-}
-
-pub async fn create_list(
-    State(state): State<AppState>,
-    ApiJson(name): ApiJson<CreateListRequest>,
-) -> Result<(StatusCode, Json<ListResponse>), ApiError> {
-    let list = state.lists.create.execute(name).await?;
-
-    Ok((StatusCode::CREATED, Json(list.into())))
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::infra::http::create_list::*;
-    use axum::{body::Body, extract::FromRequest, http::Request};
-
-    #[tokio::test]
-    async fn validates_list_name_during_extraction() {
-        let request = Request::builder()
-            .header("content-type", "application/json")
-            .body(Body::from(r#"{"name":"   "}"#))
-            .expect("a requisição de teste deveria ser construída");
-
-        let result = ApiJson::<CreateListRequest>::from_request(request, &()).await;
-        assert!(matches!(result, Err(ApiError::BadRequest(_))));
-    }
-}
-```
-
-### `src/features/list/infra/http/delete_list.rs`
-
-<!-- file: src/features/list/infra/http/delete_list.rs -->
-```rust
-use crate::{
-    app_state::AppState,
-    features::list::{
-        app::interfaces::list_repository::DeleteListOutcome, domain::list_id::ListId,
-    },
-    infra::http::{error::ApiError, path::ApiPath},
-};
-
-use axum::{extract::State, http::StatusCode};
-
-pub async fn delete_list(
-    State(state): State<AppState>,
-    ApiPath(id): ApiPath<ListId>,
-) -> Result<StatusCode, ApiError> {
-    let outcome = state.lists.delete.execute(id).await?;
-
-    match outcome {
-        DeleteListOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
-        DeleteListOutcome::NotFound => Err(ApiError::NotFound("lista não encontrada".to_string())),
-    }
-}
-```
-
-### `src/features/list/infra/http/error.rs`
-
-<!-- file: src/features/list/infra/http/error.rs -->
-```rust
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::ListRepositoryError, domain::list_name::ListNameError,
-    },
-    infra::http::error::ApiError,
-};
-
-impl From<ListNameError> for ApiError {
-    fn from(error: ListNameError) -> Self {
-        Self::BadRequest(error.to_string())
-    }
-}
-
-impl From<ListRepositoryError> for ApiError {
-    fn from(error: ListRepositoryError) -> Self {
-        match error {
-            ListRepositoryError::Busy => Self::ServiceUnavailable,
-            _ => Self::Internal,
-        }
-    }
-}
-```
-
-### `src/features/list/infra/http/get_list.rs`
-
-<!-- file: src/features/list/infra/http/get_list.rs -->
-```rust
-use crate::{
-    app_state::AppState,
-    features::list::domain::list_id::ListId,
-    infra::http::{error::ApiError, path::ApiPath},
-};
-
-use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
-
-pub async fn get_list(
-    State(state): State<AppState>,
-    ApiPath(id): ApiPath<ListId>,
-) -> Result<Json<ListResponse>, ApiError> {
-    let list = state
-        .lists
-        .get
-        .execute(id)
-        .await?
-        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
-
-    Ok(Json(list.into()))
-}
-```
-
-### `src/features/list/infra/http/list_lists.rs`
-
-<!-- file: src/features/list/infra/http/list_lists.rs -->
-```rust
-use crate::{
-    app_state::AppState,
-    infra::http::{
-        error::ApiError,
-        pagination::{ApiPagination, PageResponse},
-    },
-};
-
-use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
-
-pub async fn list_lists(
-    State(state): State<AppState>,
-    ApiPagination(pagination): ApiPagination,
-) -> Result<Json<PageResponse<ListResponse>>, ApiError> {
-    let page = state.lists.list.execute(pagination).await?;
-
-    Ok(Json(PageResponse::from_page(page)))
-}
-```
-
-### `src/features/list/infra/http/list_response.rs`
-
-<!-- file: src/features/list/infra/http/list_response.rs -->
-```rust
-use serde::Serialize;
-
-use crate::features::list::domain::list::List;
-
-#[derive(Serialize)]
-pub struct ListResponse {
-    id: String,
-    name: String,
-}
-
-impl From<List> for ListResponse {
-    fn from(list: List) -> Self {
-        Self {
-            id: list.id.to_string(),
-            name: list.name.into_inner(),
-        }
-    }
-}
-```
-
-### `src/features/list/infra/http/mod.rs`
-
-<!-- file: src/features/list/infra/http/mod.rs -->
-```rust
-pub mod create_list;
-pub mod delete_list;
-mod error;
-pub mod get_list;
-pub mod list_lists;
-pub mod list_response;
-pub mod routes;
-pub mod update_list;
-```
-
-### `src/features/list/infra/http/routes.rs`
-
-<!-- file: src/features/list/infra/http/routes.rs -->
-```rust
-use crate::app_state::AppState;
-use crate::features::list::infra::http::{
-    create_list, delete_list, get_list, list_lists, update_list,
-};
-use axum::{
-    Router,
-    routing::{get, post},
-};
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route(
-            "/lists",
-            post(create_list::create_list).get(list_lists::list_lists),
-        )
-        .route(
-            "/lists/{id}",
-            get(get_list::get_list)
-                .put(update_list::update_list)
-                .delete(delete_list::delete_list),
-        )
-}
-```
-
-### `src/features/list/infra/http/update_list.rs`
-
-<!-- file: src/features/list/infra/http/update_list.rs -->
-```rust
-use crate::{
-    app_state::AppState,
-    features::list::domain::{list_id::ListId, list_name::ListName},
-    infra::http::{
-        error::ApiError,
-        json::{ApiJson, IntoCommand},
-        path::ApiPath,
-    },
-};
-
-use axum::{Json, extract::State};
-use serde::Deserialize;
-
-use crate::features::list::infra::http::list_response::ListResponse;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UpdateListRequest {
-    name: String,
-}
-
-impl IntoCommand for UpdateListRequest {
-    type Command = ListName;
-
-    fn into_command(self) -> Result<ListName, ApiError> {
-        Ok(ListName::try_from(self.name)?)
-    }
-}
-
-pub async fn update_list(
-    State(state): State<AppState>,
-    ApiPath(id): ApiPath<ListId>,
-    ApiJson(name): ApiJson<UpdateListRequest>,
-) -> Result<Json<ListResponse>, ApiError> {
-    let list = state
-        .lists
-        .update
-        .execute(id, name)
-        .await?
-        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
-
-    Ok(Json(list.into()))
-}
-```
-
-### `src/features/list/infra/mod.rs`
-
-<!-- file: src/features/list/infra/mod.rs -->
-```rust
+pub mod database;
 pub mod http;
-pub mod repositories;
-pub mod services;
 ```
+
+### `src/infra/http/mod.rs`
+
+<!-- file: src/infra/http/mod.rs -->
+```rust
+pub mod error;
+pub mod json;
+pub mod pagination;
+pub mod path;
+```
+
+## Padronize erros e adapte as entradas HTTP
+
+Implemente primeiro `ApiError`, que define o formato das falhas. Em seguida, use esse formato nos adaptadores de corpo JSON, paginação e parâmetros de URL.
 
 ### `src/infra/http/error.rs`
 
@@ -953,15 +320,7 @@ mod tests {
 }
 ```
 
-### `src/infra/http/mod.rs`
-
-<!-- file: src/infra/http/mod.rs -->
-```rust
-pub mod error;
-pub mod json;
-pub mod pagination;
-pub mod path;
-```
+ApiJson primeiro usa Json para ler o formato HTTP. Só depois chama IntoCommand. Uma rejeição da leitura conserva o status gerado pelo Axum.
 
 ### `src/infra/http/pagination.rs`
 
@@ -1031,6 +390,8 @@ impl<T> PageResponse<T> {
     }
 }
 ```
+
+A query string produz uma Pagination ou um erro HTTP 400. A resposta tem items e pagination, sem uma contagem total de registros.
 
 ### `src/infra/http/path.rs`
 
@@ -1123,12 +484,379 @@ mod tests {
 }
 ```
 
-### `src/infra/mod.rs`
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
-<!-- file: src/infra/mod.rs -->
+```bash
+cargo test infra::http
+```
+
+O resultado esperado é de 6 testes aprovados.
+
+## Prepare o estado compartilhado
+
+Com a infraestrutura HTTP pronta, prepare o estado que os handlers vão receber. Nesta etapa ele carrega os serviços de listas.
+
+Adicione `app_state` aos módulos de `main.rs`. A inicialização do servidor entra depois da montagem das rotas.
+
+### `src/main.rs` nesta etapa
+
 ```rust
-pub mod database;
+mod app_state;
+mod features;
+mod infra;
+mod shared;
+
+fn main() {}
+```
+
+### `src/app_state.rs`
+
+<!-- file: src/app_state.rs -->
+```rust
+use crate::features::list::infra::services::ListServices;
+use std::sync::Arc;
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub lists: Arc<ListServices>,
+}
+
+impl AppState {
+    pub fn new(database: Db) -> Self {
+        Self {
+            lists: Arc::new(ListServices::new(database)),
+        }
+    }
+}
+```
+
+AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.
+
+## Declare os módulos HTTP de listas
+
+Com o estado disponível, organize os arquivos HTTP da feature. Eles vão usar os adaptadores globais já implementados.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/features/list/infra/http
+```
+
+Registre `http` na infraestrutura da feature e declare os módulos dos handlers, das respostas e das rotas.
+
+### `src/features/list/infra/mod.rs`
+
+<!-- file: src/features/list/infra/mod.rs -->
+```rust
 pub mod http;
+pub mod repositories;
+pub mod services;
+```
+
+### `src/features/list/infra/http/mod.rs`
+
+<!-- file: src/features/list/infra/http/mod.rs -->
+```rust
+pub mod create_list;
+pub mod delete_list;
+mod error;
+pub mod get_list;
+pub mod list_lists;
+pub mod list_response;
+pub mod routes;
+pub mod update_list;
+```
+
+## Defina as respostas e implemente as rotas de leitura
+
+Comece pelo DTO que define como a lista aparece no JSON. Depois use esse DTO nos handlers de busca por ID e listagem paginada.
+
+### `src/features/list/infra/http/list_response.rs`
+
+<!-- file: src/features/list/infra/http/list_response.rs -->
+```rust
+use serde::Serialize;
+
+use crate::features::list::domain::list::List;
+
+#[derive(Serialize)]
+pub struct ListResponse {
+    id: String,
+    name: String,
+}
+
+impl From<List> for ListResponse {
+    fn from(list: List) -> Self {
+        Self {
+            id: list.id.to_string(),
+            name: list.name.into_inner(),
+        }
+    }
+}
+```
+
+ListResponse define a forma que o cliente recebe. O ID sai como string, embora seja um ListId nas camadas internas.
+
+### `src/features/list/infra/http/error.rs`
+
+<!-- file: src/features/list/infra/http/error.rs -->
+```rust
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::ListRepositoryError, domain::list_name::ListNameError,
+    },
+    infra::http::error::ApiError,
+};
+
+impl From<ListNameError> for ApiError {
+    fn from(error: ListNameError) -> Self {
+        Self::BadRequest(error.to_string())
+    }
+}
+
+impl From<ListRepositoryError> for ApiError {
+    fn from(error: ListRepositoryError) -> Self {
+        match error {
+            ListRepositoryError::Busy => Self::ServiceUnavailable,
+            _ => Self::Internal,
+        }
+    }
+}
+```
+
+### `src/features/list/infra/http/get_list.rs`
+
+<!-- file: src/features/list/infra/http/get_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::domain::list_id::ListId,
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+use axum::{Json, extract::State};
+
+use crate::features::list::infra::http::list_response::ListResponse;
+
+pub async fn get_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+) -> Result<Json<ListResponse>, ApiError> {
+    let list = state
+        .lists
+        .get
+        .execute(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
+
+    Ok(Json(list.into()))
+}
+```
+
+### `src/features/list/infra/http/list_lists.rs`
+
+<!-- file: src/features/list/infra/http/list_lists.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    infra::http::{
+        error::ApiError,
+        pagination::{ApiPagination, PageResponse},
+    },
+};
+
+use axum::{Json, extract::State};
+
+use crate::features::list::infra::http::list_response::ListResponse;
+
+pub async fn list_lists(
+    State(state): State<AppState>,
+    ApiPagination(pagination): ApiPagination,
+) -> Result<Json<PageResponse<ListResponse>>, ApiError> {
+    let page = state.lists.list.execute(pagination).await?;
+
+    Ok(Json(PageResponse::from_page(page)))
+}
+```
+
+## Implemente as operações de escrita
+
+Com a leitura pronta, implemente criação, atualização e exclusão. Observe o status 201 na criação e o 204 sem corpo na exclusão.
+
+### `src/features/list/infra/http/create_list.rs`
+
+<!-- file: src/features/list/infra/http/create_list.rs -->
+```rust
+use crate::features::list::infra::http::list_response::ListResponse;
+use crate::{
+    app_state::AppState,
+    features::list::domain::list_name::ListName,
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    },
+};
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateListRequest {
+    name: String,
+}
+
+impl IntoCommand for CreateListRequest {
+    type Command = ListName;
+
+    fn into_command(self) -> Result<ListName, ApiError> {
+        Ok(ListName::try_from(self.name)?)
+    }
+}
+
+pub async fn create_list(
+    State(state): State<AppState>,
+    ApiJson(name): ApiJson<CreateListRequest>,
+) -> Result<(StatusCode, Json<ListResponse>), ApiError> {
+    let list = state.lists.create.execute(name).await?;
+
+    Ok((StatusCode::CREATED, Json(list.into())))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::list::infra::http::create_list::*;
+    use axum::{body::Body, extract::FromRequest, http::Request};
+
+    #[tokio::test]
+    async fn validates_list_name_during_extraction() {
+        let request = Request::builder()
+            .header("content-type", "application/json")
+            .body(Body::from(r#"{"name":"   "}"#))
+            .expect("a requisição de teste deveria ser construída");
+
+        let result = ApiJson::<CreateListRequest>::from_request(request, &()).await;
+        assert!(matches!(result, Err(ApiError::BadRequest(_))));
+    }
+}
+```
+
+### `src/features/list/infra/http/update_list.rs`
+
+<!-- file: src/features/list/infra/http/update_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::domain::{list_id::ListId, list_name::ListName},
+    infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+        path::ApiPath,
+    },
+};
+
+use axum::{Json, extract::State};
+use serde::Deserialize;
+
+use crate::features::list::infra::http::list_response::ListResponse;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateListRequest {
+    name: String,
+}
+
+impl IntoCommand for UpdateListRequest {
+    type Command = ListName;
+
+    fn into_command(self) -> Result<ListName, ApiError> {
+        Ok(ListName::try_from(self.name)?)
+    }
+}
+
+pub async fn update_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+    ApiJson(name): ApiJson<UpdateListRequest>,
+) -> Result<Json<ListResponse>, ApiError> {
+    let list = state
+        .lists
+        .update
+        .execute(id, name)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("lista não encontrada".to_string()))?;
+
+    Ok(Json(list.into()))
+}
+```
+
+### `src/features/list/infra/http/delete_list.rs`
+
+<!-- file: src/features/list/infra/http/delete_list.rs -->
+```rust
+use crate::{
+    app_state::AppState,
+    features::list::{
+        app::interfaces::list_repository::DeleteListOutcome, domain::list_id::ListId,
+    },
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+use axum::{extract::State, http::StatusCode};
+
+pub async fn delete_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+) -> Result<StatusCode, ApiError> {
+    let outcome = state.lists.delete.execute(id).await?;
+
+    match outcome {
+        DeleteListOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteListOutcome::NotFound => Err(ApiError::NotFound("lista não encontrada".to_string())),
+    }
+}
+```
+
+## Monte as rotas da feature de listas
+
+Com todos os handlers prontos, reúna as cinco operações no router da feature. Em seguida ele será conectado ao router principal.
+
+### `src/features/list/infra/http/routes.rs`
+
+<!-- file: src/features/list/infra/http/routes.rs -->
+```rust
+use crate::app_state::AppState;
+use crate::features::list::infra::http::{
+    create_list, delete_list, get_list, list_lists, update_list,
+};
+use axum::{
+    Router,
+    routing::{get, post},
+};
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/lists",
+            post(create_list::create_list).get(list_lists::list_lists),
+        )
+        .route(
+            "/lists/{id}",
+            get(get_list::get_list)
+                .put(update_list::update_list)
+                .delete(delete_list::delete_list),
+        )
+}
+```
+
+## Conecte as rotas ao router principal
+
+Com as rotas da feature completas, monte o router principal. Atualize `main.rs` para declarar `app`, abrir `todo.db` e iniciar o servidor com esse router.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/app
 ```
 
 ### `src/main.rs`
@@ -1173,6 +901,374 @@ async fn main() -> Result<(), String> {
         .map_err(|error| format!("falha durante a execução do servidor: {error}"))?;
 
     Ok(())
+}
+```
+
+Declare `router` em `app/mod.rs`. A declaração dos testes entra na próxima etapa.
+
+### `src/app/mod.rs` nesta etapa
+
+```rust
+pub mod router;
+```
+
+### `src/app/router.rs`
+
+<!-- file: src/app/router.rs -->
+```rust
+use axum::Router;
+
+use crate::{
+    app_state::AppState, features::list::infra::http::routes as list_routes,
+    infra::http::error::ApiError,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .merge(list_routes::router())
+        .route(
+            "/health",
+            axum::routing::get(|| async { "API funcionando" }),
+        )
+        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .with_state(state)
+}
+```
+
+## Teste as listas pelo router
+
+Com o router montado, envie requisições em memória e confira as respostas para entradas válidas e inválidas.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/app/tests/lists
+```
+
+Atualize `app/mod.rs` para incluir os testes. Declare os módulos de teste antes de implementar o apoio e os cenários.
+
+### `src/app/mod.rs`
+
+<!-- file: src/app/mod.rs -->
+```rust
+pub mod router;
+
+#[cfg(test)]
+mod tests;
+```
+
+### `src/app/tests/mod.rs`
+
+<!-- file: src/app/tests/mod.rs -->
+```rust
+mod errors;
+mod lists;
+mod support;
+```
+
+### `src/app/tests/lists/mod.rs`
+
+<!-- file: src/app/tests/lists/mod.rs -->
+```rust
+mod creation;
+mod deletes;
+mod listing;
+mod updates;
+```
+
+### `src/app/tests/support.rs`
+
+<!-- file: src/app/tests/support.rs -->
+```rust
+use crate::{
+    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
+};
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, Response, StatusCode},
+};
+use serde_json::{Value, json};
+use toasty::Connection;
+use tower::ServiceExt;
+pub async fn test_app() -> Router {
+    test_app_with_connection().await.0
+}
+
+pub async fn test_app_with_connection() -> (Router, Connection) {
+    let database = open_database(":memory:")
+        .await
+        .expect("o banco deveria abrir");
+    let connection = crate::infra::database::turso::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    (router(AppState::new(database)), connection)
+}
+
+pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_owned()))
+                .expect("a requisição deveria ser válida"),
+        )
+        .await
+        .expect("o router deveria responder")
+}
+
+pub async fn json_body(response: Response<Body>) -> Value {
+    let content_type = response
+        .headers()
+        .get("content-type")
+        .expect("a resposta JSON deveria informar Content-Type");
+    assert_eq!(content_type, "application/json");
+    let bytes = to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("o corpo deveria ser legível");
+    serde_json::from_slice(&bytes).expect("a resposta deveria conter JSON")
+}
+
+pub fn default_page(items: Value) -> Value {
+    json!({"items":items,"pagination":{"limit":50,"offset":0,"has_more":false}})
+}
+
+pub async fn create_list(app: &Router, name: &str) -> Value {
+    let body = json!({"name": name});
+    let response = request(app, "POST", "/lists", &body.to_string()).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+
+pub async fn create_list_id(app: &Router) -> String {
+    create_list(app, "Escola").await["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual")
+        .to_owned()
+}
+```
+
+Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
+
+### `src/app/tests/errors.rs`
+
+<!-- file: src/app/tests/errors.rs -->
+```rust
+use axum::http::StatusCode;
+
+use crate::app::tests::support::{json_body, request, test_app};
+
+#[tokio::test]
+async fn unknown_route_returns_json_not_found() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/missing", "").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        json_body(response).await,
+        serde_json::json!({"code": "not_found", "message": "rota não encontrada"})
+    );
+}
+
+#[tokio::test]
+async fn unsupported_method_returns_json_error_and_allowed_methods() {
+    let app = test_app().await;
+    let response = request(&app, "PATCH", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+    let allow = response
+        .headers()
+        .get("allow")
+        .expect("Allow deveria informar os métodos disponíveis")
+        .to_str()
+        .expect("Allow deveria conter texto");
+    for method in ["GET", "POST"] {
+        assert!(
+            allow.split(',').any(|value| value.trim() == method),
+            "Allow não contém {method}: {allow}"
+        );
+    }
+    assert_eq!(
+        json_body(response).await,
+        serde_json::json!({"code": "method_not_allowed", "message": "método não permitido"})
+    );
+}
+```
+
+### `src/app/tests/lists/creation.rs`
+
+<!-- file: src/app/tests/lists/creation.rs -->
+```rust
+use toasty::sql;
+
+use axum::http::StatusCode;
+use serde_json::json;
+
+use crate::app::tests::support::{default_page, json_body, request, test_app_with_connection};
+
+#[tokio::test]
+async fn creates_and_persists_list_with_trimmed_name_and_uuid() {
+    let (app, mut connection) = test_app_with_connection().await;
+    let response = request(&app, "POST", "/lists", r#"{"name":"  Compras  "}"#).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let created = json_body(response).await;
+    let id = created["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual");
+    uuid::Uuid::parse_str(id).expect("o ID retornado deveria ser um UUID válido");
+    assert_eq!(created["name"], "Compras");
+
+    let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+        .bind(id)
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    let row = rows
+        .first()
+        .expect("a lista criada deveria existir")
+        .as_record_unwrap();
+    assert_eq!(
+        row[0].as_str().expect("o nome deveria ser texto"),
+        "Compras"
+    );
+    assert_eq!(rows.len(), 1);
+}
+
+#[tokio::test]
+async fn invalid_requests_return_json_errors_without_creating_lists() {
+    let (app, mut connection) = test_app_with_connection().await;
+    for (body, expected_status, expected_code) in [
+        (
+            r#"{"name":"   "}"#,
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+        ),
+        (r#"{"name":"#, StatusCode::BAD_REQUEST, "invalid_json"),
+        (r#"{}"#, StatusCode::UNPROCESSABLE_ENTITY, "invalid_json"),
+        (
+            r#"{"name":123}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_json",
+        ),
+        (
+            r#"{"name":"Compras","extra":true}"#,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_json",
+        ),
+    ] {
+        let response = request(&app, "POST", "/lists", body).await;
+        assert_eq!(response.status(), expected_status, "{body}");
+        let error = json_body(response).await;
+        assert_eq!(error["code"], expected_code, "{body}");
+        assert!(error["message"].is_string(), "{body}");
+    }
+
+    let rows = sql::query("SELECT COUNT(*) FROM lists")
+        .exec(&mut connection)
+        .await
+        .expect("a consulta deveria funcionar");
+    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
+
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([])));
+}
+```
+
+### `src/app/tests/lists/listing.rs`
+
+<!-- file: src/app/tests/lists/listing.rs -->
+```rust
+use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn returns_empty_when_no_lists_exist() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([])));
+}
+
+#[tokio::test]
+async fn returns_created_list_by_id() {
+    let app = test_app().await;
+    let created = create_list(&app, "Compras").await;
+    let id = created["id"]
+        .as_str()
+        .expect("a lista deveria ter um ID textual");
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "GET", &path, "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, created);
+}
+
+#[tokio::test]
+async fn rejects_invalid_list_id() {
+    let app = test_app().await;
+    let response = request(&app, "GET", "/lists/invalid", "").await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let error = json_body(response).await;
+    assert_eq!(error["code"], "invalid_request");
+    assert!(error["message"].is_string());
+}
+```
+
+### `src/app/tests/lists/updates.rs`
+
+<!-- file: src/app/tests/lists/updates.rs -->
+```rust
+use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
+use axum::http::StatusCode;
+use serde_json::json;
+
+#[tokio::test]
+async fn updates_list_and_exposes_updated_name_in_listing() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "PUT", &path, r#"{"name":"Escola"}"#).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let updated = json_body(response).await;
+    assert_eq!(updated, json!({"id": id, "name": "Escola"}));
+    let response = request(&app, "GET", "/lists", "").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_body(response).await, default_page(json!([updated])));
+}
+```
+
+### `src/app/tests/lists/deletes.rs`
+
+<!-- file: src/app/tests/lists/deletes.rs -->
+```rust
+use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use axum::{body::to_bytes, http::StatusCode};
+#[tokio::test]
+async fn deletes_list_and_returns_not_found_afterwards() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(
+        to_bytes(response.into_body(), 1024)
+            .await
+            .expect("o corpo da resposta de exclusão deveria ser legível")
+            .is_empty()
+    );
+    assert_eq!(
+        request(&app, "GET", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, "DELETE", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
 }
 ```
 

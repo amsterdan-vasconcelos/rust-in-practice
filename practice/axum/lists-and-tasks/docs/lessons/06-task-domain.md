@@ -22,12 +22,25 @@ Nenhuma dependência nova nesta aula.
 
 Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
 
+Na raiz de `lists-and-tasks`, crie a pasta do domínio. Depois declare os módulos abaixo, do pai para o filho.
+
+```bash
+mkdir -p src/features/task/domain
+```
+
 ### `src/features/mod.rs`
 
 <!-- file: src/features/mod.rs -->
 ```rust
 pub mod list;
 pub mod task;
+```
+
+### `src/features/task/mod.rs`
+
+<!-- file: src/features/task/mod.rs -->
+```rust
+pub mod domain;
 ```
 
 ### `src/features/task/domain/mod.rs`
@@ -40,100 +53,7 @@ pub mod task_id;
 pub mod task_name;
 ```
 
-### `src/features/task/domain/task.rs`
-
-<!-- file: src/features/task/domain/task.rs -->
-```rust
-use crate::features::list::domain::list_id::ListId;
-
-use crate::features::task::domain::{
-    task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
-};
-
-#[derive(Debug, Clone)]
-pub struct Task {
-    pub id: TaskId,
-    pub list_id: ListId,
-    pub name: TaskName,
-    pub description: Option<TaskDescription>,
-}
-```
-
-### `src/features/task/domain/task_description.rs`
-
-<!-- file: src/features/task/domain/task_description.rs -->
-```rust
-use thiserror::Error;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TaskDescription(String);
-
-#[derive(Debug, Error)]
-pub enum TaskDescriptionError {
-    #[error(
-        "a descrição não pode exceder {} caracteres",
-        TaskDescription::MAX_LENGTH
-    )]
-    TooLong,
-}
-
-impl TaskDescription {
-    pub const MAX_LENGTH: usize = 5_000;
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    pub fn into_inner(self) -> String {
-        self.0
-    }
-}
-
-impl TryFrom<String> for TaskDescription {
-    type Error = TaskDescriptionError;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        if value.chars().count() > Self::MAX_LENGTH {
-            return Err(TaskDescriptionError::TooLong);
-        }
-        Ok(Self(value))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_description::*;
-
-    #[test]
-    fn preserves_description_formatting() {
-        let text = "  Comprar frutas\nComparar preços  ";
-        let description =
-            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
-        assert_eq!(description.as_str(), text);
-    }
-
-    #[test]
-    fn accepts_empty_and_whitespace_only_descriptions() {
-        for text in ["", "   ", "\t\n"] {
-            let description = TaskDescription::try_from(text.to_string())
-                .expect("a descrição deveria ser válida");
-            assert_eq!(description.as_str(), text);
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_without_trimming() {
-        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
-        let description =
-            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
-        assert_eq!(description.as_str(), text);
-        assert!(matches!(
-            TaskDescription::try_from(format!("{text} ")),
-            Err(TaskDescriptionError::TooLong)
-        ));
-    }
-}
-```
+Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
 
 ### `src/features/task/domain/task_id.rs`
 
@@ -278,11 +198,99 @@ mod tests {
 }
 ```
 
-### `src/features/task/mod.rs`
+### `src/features/task/domain/task_description.rs`
 
-<!-- file: src/features/task/mod.rs -->
+<!-- file: src/features/task/domain/task_description.rs -->
 ```rust
-pub mod domain;
+use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskDescription(String);
+
+#[derive(Debug, Error)]
+pub enum TaskDescriptionError {
+    #[error(
+        "a descrição não pode exceder {} caracteres",
+        TaskDescription::MAX_LENGTH
+    )]
+    TooLong,
+}
+
+impl TaskDescription {
+    pub const MAX_LENGTH: usize = 5_000;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for TaskDescription {
+    type Error = TaskDescriptionError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.chars().count() > Self::MAX_LENGTH {
+            return Err(TaskDescriptionError::TooLong);
+        }
+        Ok(Self(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::task::domain::task_description::*;
+
+    #[test]
+    fn preserves_description_formatting() {
+        let text = "  Comprar frutas\nComparar preços  ";
+        let description =
+            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+        assert_eq!(description.as_str(), text);
+    }
+
+    #[test]
+    fn accepts_empty_and_whitespace_only_descriptions() {
+        for text in ["", "   ", "\t\n"] {
+            let description = TaskDescription::try_from(text.to_string())
+                .expect("a descrição deveria ser válida");
+            assert_eq!(description.as_str(), text);
+        }
+    }
+
+    #[test]
+    fn enforces_unicode_length_without_trimming() {
+        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
+        let description =
+            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
+        assert_eq!(description.as_str(), text);
+        assert!(matches!(
+            TaskDescription::try_from(format!("{text} ")),
+            Err(TaskDescriptionError::TooLong)
+        ));
+    }
+}
+```
+
+### `src/features/task/domain/task.rs`
+
+<!-- file: src/features/task/domain/task.rs -->
+```rust
+use crate::features::list::domain::list_id::ListId;
+
+use crate::features::task::domain::{
+    task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+};
+
+#[derive(Debug, Clone)]
+pub struct Task {
+    pub id: TaskId,
+    pub list_id: ListId,
+    pub name: TaskName,
+    pub description: Option<TaskDescription>,
+}
 ```
 
 ## Verificação antes de avançar

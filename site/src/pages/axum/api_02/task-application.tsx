@@ -13,7 +13,7 @@ const objectives = [
 ]
 
 const chapters = {
-  chapter1: { id: "declare-os-modulos-e-defina-o-contrato", title: "1. Declare os módulos e defina o contrato" },
+  chapter1: { id: "declare-os-modulos-e-defina-o-contrato", title: "1. Defina a interface do repositório de tarefas" },
   chapter2: { id: "implemente-os-casos-de-uso", title: "2. Implemente os casos de uso" },
   chapter3: { id: "prepare-o-repositorio-em-memoria", title: "3. Prepare o repositório em memória" },
   chapter4: { id: "teste-criacao-e-listagem", title: "4. Teste criação e listagem" },
@@ -35,40 +35,24 @@ export default function TaskApplicationLesson() {
         <LessonBody>
           <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
           <Chapter {...chapters.chapter1}>
-            <p>Registre a interface e os casos de uso. O contrato de tarefas precisa distinguir uma lista inexistente, uma tarefa inexistente e uma falha no acesso ao banco.</p>
-            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
-            <Code language="bash">{`mkdir -p src/features/task/app/interfaces src/features/task/app/usecases/tests
+            <p>O contrato de tarefas distingue lista ausente, tarefa ausente e falha de persistência. Comece pela interface que todos os casos de uso vão chamar.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/features/task/app/interfaces
 `}</Code>
+            </Subchapter>
+            <p>Declare <code>app</code>, depois <code>interfaces</code> e <code>task_repository</code>. Por enquanto, <code>app/mod.rs</code> declara apenas <code>interfaces</code>.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
-pub mod usecases;
+              <Code language="rust" path="src/features/task/app/mod.rs">{`pub mod interfaces;
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/mod.rs" checkpoint>{`pub mod task_repository;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
-mod delete_task;
-mod list_tasks;
-mod support;
-mod update_task;
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
@@ -134,7 +118,25 @@ pub trait TaskRepository {
             <Glossary terms={["trait", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
-            <p>Crie uma tarefa vinculada a uma lista, liste por ListId, atualize os dados mutáveis e exclua pelo ID. Cada operação delega ao contrato.</p>
+            <p>Com a interface pronta, implemente as operações que a aplicação oferece. Cada caso de uso delega o acesso aos dados ao repositório.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/features/task/app/usecases
+`}</Code>
+            </Subchapter>
+            <p>Atualize <code>app/mod.rs</code> para registrar <code>usecases</code> e declare os quatro módulos de produção.</p>
+            <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs">{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+`}</Code>
+            </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use thiserror::Error;
 
@@ -190,27 +192,6 @@ impl<R: TaskRepository> CreateTask<R> {
 impl From<TaskRepositoryError> for CreateTaskError {
     fn from(error: TaskRepositoryError) -> Self {
         Self::TaskRepository(error)
-    }
-}
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::{
-    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, TaskRepositoryError},
-    domain::task_id::TaskId,
-};
-
-pub struct DeleteTask<R> {
-    repository: R,
-}
-
-impl<R: TaskRepository> DeleteTask<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
-        self.repository.delete(id).await
     }
 }
 `}</Code>
@@ -299,9 +280,54 @@ impl<R: TaskRepository> UpdateTask<R> {
 }
 `}</Code>
             </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::{
+    app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, TaskRepositoryError},
+    domain::task_id::TaskId,
+};
+
+pub struct DeleteTask<R> {
+    repository: R,
+}
+
+impl<R: TaskRepository> DeleteTask<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(&self, id: TaskId) -> Result<DeleteTaskOutcome, TaskRepositoryError> {
+        self.repository.delete(id).await
+    }
+}
+`}</Code>
+            </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>O repositório de teste guarda as tarefas em memória e consegue simular uma lista ausente ou uma falha técnica. Prepare as funções que criam entradas válidas para os testes.</p>
+            <p>Com os casos de uso implementados, prepare a estrutura dos testes e o repositório em memória antes dos cenários. Ele também permite simular lista ausente e falha técnica.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/features/task/app/usecases/tests
+`}</Code>
+            </Subchapter>
+            <p>Atualize <code>usecases/mod.rs</code> para incluir os testes e declare os arquivos da suíte em <code>tests/mod.rs</code>.</p>
+            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+`}</Code>
+            </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
@@ -576,75 +602,6 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Confira se a atualização preserva o ID e o vínculo com a lista, e se a exclusão remove apenas a tarefa indicada.</p>
-            <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
-use crate::features::{
-    list::domain::list_id::ListId,
-    task::{
-        app::interfaces::task_repository::{
-            DeleteTaskOutcome, TaskRepository, TaskRepositoryError,
-        },
-        domain::task_id::TaskId,
-    },
-};
-
-use crate::features::task::app::usecases::delete_task::DeleteTask;
-
-#[tokio::test]
-async fn deletes_only_requested_task_and_repeating_returns_not_found() {
-    let list_id = ListId::new();
-    let repository = InMemoryTaskRepository::new(list_id);
-    let first = task(list_id, "Primeira");
-    let other = task(list_id, "Outra");
-    repository.save(&first).await.unwrap();
-    repository.save(&other).await.unwrap();
-    let usecase = DeleteTask::new(repository.clone());
-    assert_eq!(
-        usecase.execute(first.id).await.unwrap(),
-        DeleteTaskOutcome::Deleted
-    );
-    assert_eq!(
-        usecase.execute(first.id).await.unwrap(),
-        DeleteTaskOutcome::NotFound
-    );
-    let stored = repository.tasks.lock().unwrap();
-    assert_eq!(stored.len(), 1);
-    assert_eq!(stored[0].id, other.id);
-}
-
-#[tokio::test]
-async fn missing_task_returns_not_found_without_changing_others() {
-    let list_id = ListId::new();
-    let repository = InMemoryTaskRepository::new(list_id);
-    let other = task(list_id, "Outra");
-    repository.save(&other).await.unwrap();
-    assert_eq!(
-        DeleteTask::new(repository.clone())
-            .execute(TaskId::new())
-            .await
-            .unwrap(),
-        DeleteTaskOutcome::NotFound
-    );
-    let stored = repository.tasks.lock().unwrap();
-    assert_eq!(stored.len(), 1);
-    assert_eq!(stored[0].id, other.id);
-}
-
-#[tokio::test]
-async fn propagates_repository_failure_without_deleting() {
-    let list_id = ListId::new();
-    let mut repository = InMemoryTaskRepository::new(list_id);
-    let original = task(list_id, "Estudar");
-    repository.save(&original).await.unwrap();
-    repository.unavailable = true;
-    let result = DeleteTask::new(repository.clone())
-        .execute(original.id)
-        .await;
-    assert!(matches!(result, Err(TaskRepositoryError::Persistence)));
-    assert_eq!(repository.tasks.lock().unwrap()[0].id, original.id);
-}
-`}</Code>
-            </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
@@ -751,6 +708,75 @@ async fn propagates_repository_failure_without_changing_task() {
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0].name, original.name);
     assert_eq!(stored[0].description, original.description);
+}
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
+use crate::features::{
+    list::domain::list_id::ListId,
+    task::{
+        app::interfaces::task_repository::{
+            DeleteTaskOutcome, TaskRepository, TaskRepositoryError,
+        },
+        domain::task_id::TaskId,
+    },
+};
+
+use crate::features::task::app::usecases::delete_task::DeleteTask;
+
+#[tokio::test]
+async fn deletes_only_requested_task_and_repeating_returns_not_found() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let first = task(list_id, "Primeira");
+    let other = task(list_id, "Outra");
+    repository.save(&first).await.unwrap();
+    repository.save(&other).await.unwrap();
+    let usecase = DeleteTask::new(repository.clone());
+    assert_eq!(
+        usecase.execute(first.id).await.unwrap(),
+        DeleteTaskOutcome::Deleted
+    );
+    assert_eq!(
+        usecase.execute(first.id).await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].id, other.id);
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found_without_changing_others() {
+    let list_id = ListId::new();
+    let repository = InMemoryTaskRepository::new(list_id);
+    let other = task(list_id, "Outra");
+    repository.save(&other).await.unwrap();
+    assert_eq!(
+        DeleteTask::new(repository.clone())
+            .execute(TaskId::new())
+            .await
+            .unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].id, other.id);
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_without_deleting() {
+    let list_id = ListId::new();
+    let mut repository = InMemoryTaskRepository::new(list_id);
+    let original = task(list_id, "Estudar");
+    repository.save(&original).await.unwrap();
+    repository.unavailable = true;
+    let result = DeleteTask::new(repository.clone())
+        .execute(original.id)
+        .await;
+    assert!(matches!(result, Err(TaskRepositoryError::Persistence)));
+    assert_eq!(repository.tasks.lock().unwrap()[0].id, original.id);
 }
 `}</Code>
             </Subchapter>

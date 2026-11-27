@@ -12,22 +12,11 @@
 
 Só agora instalamos o banco. O adaptador implementa ListRepository com o driver Turso do Toasty. ListRow é um modelo da infraestrutura e valida os dados antes de reconstruir uma List. Os testes usam Turso em memória e observam SQL real, inclusive que outra lista não muda ao atualizar/excluir uma. Na etapa de listas, `open_database` executa apenas os dois arquivos SQL da tabela e do índice de listas. Cada arquivo tem uma instrução idempotente passada diretamente para `toasty::sql::statement`. A listagem e o teste `EXPLAIN` compartilham a mesma consulta. A tabela e o índice de tarefas entram na aula 08. Não declaramos testes de migração de tarefas antes de ensiná-las.
 
-## Comandos
+Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
 
-Execute os comandos na pasta `lists-and-tasks`.
+## Adicione Toasty e Turso local
 
-```bash
-cargo add turso@0.8.3 --no-default-features
-cargo add toasty --git https://github.com/tokio-rs/toasty.git --rev 674e77a4547a353aee67f8635dd2f3f496d267c5 --no-default-features --features turso
-```
-
-As versões de cargo add acima são requisitos de versão, não uma garantia de que um Cargo.lock novo será idêntico ao da base. O manifesto completo abaixo é o checkpoint esperado; o lockfile da versão concluída acompanha o repositório.
-
-## Arquivos completos
-
-Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
-
-Os adaptadores da feature de listas ficam em `src/features/list/infra/repositories/turso`. A conexão e os scripts de migração ficam em `src/infra/database/turso`.
+Agora o projeto precisa de um banco real. Toasty abre a conexão e executa SQL. A crate Turso permite reconhecer os erros retornados pelo driver. Deixe os recursos opcionais padrão desligados, pois as consultas da aula usam apenas o banco local.
 
 ### `Cargo.toml`
 
@@ -49,6 +38,151 @@ turso = { version = "0.8.3", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
+A feature `turso` do Toasty habilita o driver local. `default-features = false` desliga as features padrão das duas crates. As features de `uuid` e `tokio` foram configuradas nas aulas de domínio e aplicação.
+
+## Declare os módulos globais do banco
+
+A conexão e as migrações serão usadas pelas duas features. Comece pela estrutura de `src/infra/database/turso`.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/infra/database/turso/migrations
+```
+
+Declare `infra` no `main.rs` e siga até os módulos `connection` e `error`.
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+mod infra;
+mod shared;
+
+fn main() {}
+```
+
+### `src/infra/mod.rs`
+
+<!-- file: src/infra/mod.rs -->
+```rust
+pub mod database;
+```
+
+### `src/infra/database/mod.rs`
+
+<!-- file: src/infra/database/mod.rs -->
+```rust
+pub mod turso;
+```
+
+### `src/infra/database/turso/mod.rs`
+
+<!-- file: src/infra/database/turso/mod.rs -->
+```rust
+pub mod connection;
+pub mod error;
+```
+
+## Crie o esquema, abra a conexão e classifique os erros
+
+Com os módulos globais declarados, crie a tabela e o índice de listas. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.
+
+### `src/infra/database/turso/migrations/0001_create_lists.sql`
+
+<!-- file: src/infra/database/turso/migrations/0001_create_lists.sql -->
+```sql
+CREATE TABLE IF NOT EXISTS lists (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL
+);
+```
+
+A tabela de listas guarda o UUID como texto e exige que o nome esteja presente.
+
+### `src/infra/database/turso/migrations/0003_index_lists.sql`
+
+<!-- file: src/infra/database/turso/migrations/0003_index_lists.sql -->
+```sql
+CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
+```
+
+O índice acompanha os campos usados para filtrar ou ordenar a página.
+
+### `src/infra/database/turso/connection.rs`
+
+<!-- file: src/infra/database/turso/connection.rs -->
+```rust
+use toasty::{Connection, Db, Error, sql};
+
+pub async fn open_database(path: &str) -> Result<Db, Error> {
+    let database = Db::builder()
+        .models(toasty::models!(crate::*))
+        .connect(&format!("turso:{path}"))
+        .await?;
+    let mut connection = connect(&database).await?;
+
+    for statement in [
+        include_str!("migrations/0001_create_lists.sql"),
+        include_str!("migrations/0003_index_lists.sql"),
+    ] {
+        sql::statement(statement).exec(&mut connection).await?;
+    }
+
+    Ok(database)
+}
+
+pub async fn connect(database: &Db) -> Result<Connection, Error> {
+    let mut connection = database.connection().await?;
+    sql::statement("PRAGMA foreign_keys = ON")
+        .exec(&mut connection)
+        .await?;
+    Ok(connection)
+}
+```
+
+open_database registra os modelos e executa os scripts SQL. O helper connect habilita as chaves estrangeiras sempre que obtém uma conexão para executar uma operação.
+
+### [src/infra/database/turso/error.rs](../../src/infra/database/turso/error.rs)
+
+<!-- file: src/infra/database/turso/error.rs -->
+```rust
+use std::error::Error as _;
+
+use toasty::Error;
+
+pub fn is_constraint(error: &Error) -> bool {
+    std::iter::successors(error.source(), |&source| source.source()).any(|source| {
+        matches!(
+            source.downcast_ref::<turso::Error>(),
+            Some(turso::Error::Constraint(_))
+        )
+    })
+}
+```
+
+## Declare os módulos do repositório de listas
+
+Com a infraestrutura global do banco pronta, passe para a feature de listas. O diretório `repositories/turso` reúne os arquivos que implementam o contrato usando esse banco.
+
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
+
+```bash
+mkdir -p src/features/list/infra/repositories/turso
+```
+
+Declare `infra` na feature e siga até os módulos do repositório.
+
+### `src/features/list/mod.rs`
+
+<!-- file: src/features/list/mod.rs -->
+```rust
+pub mod app;
+pub mod domain;
+pub mod infra;
+```
+
 ### `src/features/list/infra/mod.rs`
 
 <!-- file: src/features/list/infra/mod.rs -->
@@ -63,60 +197,80 @@ pub mod repositories;
 pub mod turso;
 ```
 
-### `src/features/list/infra/repositories/turso/delete_list.rs`
+### `src/features/list/infra/repositories/turso/mod.rs`
 
-<!-- file: src/features/list/infra/repositories/turso/delete_list.rs -->
+<!-- file: src/features/list/infra/repositories/turso/mod.rs -->
 ```rust
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::{DeleteListOutcome, ListRepositoryError},
-        domain::list_id::ListId,
-    },
-    infra::database::turso::connection::connect,
-};
+mod delete_list;
+mod error;
+mod find_list;
+mod find_lists;
+mod list_row;
+mod save_list;
+pub mod turso_list_repository;
+mod update_list;
 
-use toasty::{Db, sql};
-
-pub async fn delete_list(
-    database: &Db,
-    id: ListId,
-) -> Result<DeleteListOutcome, ListRepositoryError> {
-    let mut connection = connect(database).await?;
-    let id = id.to_string();
-    let affected = sql::statement("DELETE FROM lists WHERE id = ?1")
-        .bind(id.as_str())
-        .exec(&mut connection)
-        .await?;
-
-    Ok(if affected > 0 {
-        DeleteListOutcome::Deleted
-    } else {
-        DeleteListOutcome::NotFound
-    })
-}
+#[cfg(test)]
+mod tests;
 ```
 
-### `src/features/list/infra/repositories/turso/error.rs`
+## Converta as linhas e implemente a criação e as consultas
 
-<!-- file: src/features/list/infra/repositories/turso/error.rs -->
+Implemente primeiro `ListRow`, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.
+
+### `src/features/list/infra/repositories/turso/list_row.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/list_row.rs -->
 ```rust
-use crate::{
-    features::list::app::interfaces::list_repository::ListRepositoryError,
-    infra::database::turso::error::is_constraint,
+use crate::features::list::{
+    app::interfaces::list_repository::ListRepositoryError,
+    domain::{list::List, list_id::ListId, list_name::ListName},
 };
 
-impl From<toasty::Error> for ListRepositoryError {
-    fn from(error: toasty::Error) -> Self {
-        if error.is_serialization_failure() {
-            Self::Busy
-        } else if is_constraint(&error) {
-            Self::ConstraintViolation
-        } else {
-            Self::Persistence
-        }
+#[derive(Debug, toasty::Model)]
+#[table = "lists"]
+pub struct ListRow {
+    #[key]
+    id: String,
+    name: String,
+}
+
+impl ListRow {
+    pub fn into_list(self) -> Result<List, ListRepositoryError> {
+        let id: ListId = self
+            .id
+            .parse()
+            .map_err(|_| ListRepositoryError::Persistence)?;
+        let name = ListName::try_from(self.name).map_err(|_| ListRepositoryError::Persistence)?;
+        Ok(List { id, name })
     }
 }
 ```
+
+Os campos vêm do banco como texto. A conversão chama os construtores do domínio e pode falhar mesmo quando a consulta SQL foi bem-sucedida.
+
+### `src/features/list/infra/repositories/turso/save_list.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/save_list.rs -->
+```rust
+use toasty::Db;
+
+use crate::features::list::{
+    app::interfaces::list_repository::ListRepositoryError, domain::list::List,
+    infra::repositories::turso::list_row::ListRow,
+};
+
+pub async fn save_list(database: &Db, list: &List) -> Result<(), ListRepositoryError> {
+    ListRow::create()
+        .id(list.id.to_string())
+        .name(list.name.as_str())
+        .exec(&mut database.clone())
+        .await?;
+    Ok(())
+}
+```
+
+O INSERT recebe os valores por parâmetros. Assim, o nome entra como dado em vez de fazer parte do texto SQL.
 
 ### `src/features/list/infra/repositories/turso/find_list.rs`
 
@@ -171,142 +325,171 @@ pub async fn find_lists(
 }
 ```
 
-### `src/features/list/infra/repositories/turso/list_row.rs`
+A consulta solicita até limit + 1 linhas. Ordenar por nome e depois por ID desempata listas com nomes iguais.
 
-<!-- file: src/features/list/infra/repositories/turso/list_row.rs -->
+## Implemente atualização, exclusão e conecte o contrato
+
+Com a criação e as consultas prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte essas operações à implementação de `ListRepository`.
+
+### `src/features/list/infra/repositories/turso/error.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/error.rs -->
 ```rust
-use crate::features::list::{
-    app::interfaces::list_repository::ListRepositoryError,
-    domain::{list::List, list_id::ListId, list_name::ListName},
+use crate::{
+    features::list::app::interfaces::list_repository::ListRepositoryError,
+    infra::database::turso::error::is_constraint,
 };
 
-#[derive(Debug, toasty::Model)]
-#[table = "lists"]
-pub struct ListRow {
-    #[key]
-    id: String,
-    name: String,
-}
-
-impl ListRow {
-    pub fn into_list(self) -> Result<List, ListRepositoryError> {
-        let id: ListId = self
-            .id
-            .parse()
-            .map_err(|_| ListRepositoryError::Persistence)?;
-        let name = ListName::try_from(self.name).map_err(|_| ListRepositoryError::Persistence)?;
-        Ok(List { id, name })
+impl From<toasty::Error> for ListRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
     }
 }
 ```
 
-### `src/features/list/infra/repositories/turso/mod.rs`
+### `src/features/list/infra/repositories/turso/update_list.rs`
 
-<!-- file: src/features/list/infra/repositories/turso/mod.rs -->
+<!-- file: src/features/list/infra/repositories/turso/update_list.rs -->
 ```rust
-mod delete_list;
-mod error;
-mod find_list;
-mod find_lists;
-mod list_row;
-mod save_list;
-pub mod turso_list_repository;
-mod update_list;
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
+        domain::{list_id::ListId, list_name::ListName},
+    },
+    infra::database::turso::connection::connect,
+};
 
-#[cfg(test)]
-mod tests;
+use toasty::{Db, sql};
+
+pub async fn update_list(
+    database: &Db,
+    id: ListId,
+    name: &ListName,
+) -> Result<UpdateListOutcome, ListRepositoryError> {
+    let mut connection = connect(database).await?;
+    let id = id.to_string();
+    let affected = sql::statement("UPDATE lists SET name = ?1 WHERE id = ?2")
+        .bind(name.as_str())
+        .bind(id.as_str())
+        .exec(&mut connection)
+        .await?;
+
+    Ok(if affected > 0 {
+        UpdateListOutcome::Updated
+    } else {
+        UpdateListOutcome::NotFound
+    })
+}
 ```
 
-### `src/features/list/infra/repositories/turso/save_list.rs`
+### `src/features/list/infra/repositories/turso/delete_list.rs`
 
-<!-- file: src/features/list/infra/repositories/turso/save_list.rs -->
+<!-- file: src/features/list/infra/repositories/turso/delete_list.rs -->
 ```rust
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::{DeleteListOutcome, ListRepositoryError},
+        domain::list_id::ListId,
+    },
+    infra::database::turso::connection::connect,
+};
+
+use toasty::{Db, sql};
+
+pub async fn delete_list(
+    database: &Db,
+    id: ListId,
+) -> Result<DeleteListOutcome, ListRepositoryError> {
+    let mut connection = connect(database).await?;
+    let id = id.to_string();
+    let affected = sql::statement("DELETE FROM lists WHERE id = ?1")
+        .bind(id.as_str())
+        .exec(&mut connection)
+        .await?;
+
+    Ok(if affected > 0 {
+        DeleteListOutcome::Deleted
+    } else {
+        DeleteListOutcome::NotFound
+    })
+}
+```
+
+### `src/features/list/infra/repositories/turso/turso_list_repository.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/turso_list_repository.rs -->
+```rust
+use crate::features::list::infra::repositories::turso::{
+    delete_list::delete_list, find_list::find_list, find_lists::find_lists, save_list::save_list,
+    update_list::update_list,
+};
+use crate::{
+    features::list::{
+        app::interfaces::list_repository::{
+            DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
+        },
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    shared::pagination::Pagination,
+};
+
 use toasty::Db;
 
-use crate::features::list::{
-    app::interfaces::list_repository::ListRepositoryError, domain::list::List,
-    infra::repositories::turso::list_row::ListRow,
-};
+#[derive(Clone)]
+pub struct TursoListRepository {
+    database: Db,
+}
 
-pub async fn save_list(database: &Db, list: &List) -> Result<(), ListRepositoryError> {
-    ListRow::create()
-        .id(list.id.to_string())
-        .name(list.name.as_str())
-        .exec(&mut database.clone())
-        .await?;
-    Ok(())
+impl TursoListRepository {
+    pub fn new(database: Db) -> Self {
+        Self { database }
+    }
+}
+
+impl ListRepository for TursoListRepository {
+    async fn save(&self, list: &List) -> Result<(), ListRepositoryError> {
+        save_list(&self.database, list).await
+    }
+
+    async fn find_all(&self, pagination: Pagination) -> Result<Vec<List>, ListRepositoryError> {
+        find_lists(&self.database, pagination).await
+    }
+
+    async fn find_by_id(&self, id: ListId) -> Result<Option<List>, ListRepositoryError> {
+        find_list(&self.database, id).await
+    }
+
+    async fn update_name(
+        &self,
+        id: ListId,
+        name: &ListName,
+    ) -> Result<UpdateListOutcome, ListRepositoryError> {
+        update_list(&self.database, id, name).await
+    }
+
+    async fn delete(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
+        delete_list(&self.database, id).await
+    }
 }
 ```
 
-### `src/features/list/infra/repositories/turso/tests/deletes.rs`
+## Teste a persistência com Turso em memória
 
-<!-- file: src/features/list/infra/repositories/turso/tests/deletes.rs -->
-```rust
-use toasty::sql;
+Com o adaptador completo, verifique a gravação, as consultas, as alterações e o uso do índice com um banco em memória.
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
-use crate::features::list::{
-    app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
-    domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
-};
-#[tokio::test]
-async fn deletes_existing_list() {
-    let database = test_database().await;
-    let mut connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-    let repository = TursoListRepository::new(database);
-    let list = List {
-        id: ListId::new(),
-        name: ListName::try_from("Compras".to_string())
-            .expect("o nome de teste deveria ser válido"),
-    };
-    repository
-        .save(&list)
-        .await
-        .expect("a lista deveria ser salva");
+Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
-    let other = List {
-        id: ListId::new(),
-        name: ListName::try_from("Outra lista".to_string()).unwrap(),
-    };
-    repository.save(&other).await.unwrap();
-
-    assert_eq!(
-        repository
-            .delete(list.id)
-            .await
-            .expect("a exclusão deveria funcionar"),
-        DeleteListOutcome::Deleted
-    );
-
-    let rows = sql::query("SELECT id FROM lists")
-        .exec(&mut connection)
-        .await
-        .expect("a consulta após exclusão deveria funcionar");
-    assert_eq!(rows.len(), 1);
-    let remaining_id = rows[0].as_record_unwrap()[0].as_str().unwrap();
-    assert_eq!(remaining_id, other.id.to_string());
-    assert_eq!(
-        repository.delete(list.id).await.unwrap(),
-        DeleteListOutcome::NotFound
-    );
-}
-
-#[tokio::test]
-async fn delete_returns_not_found_for_missing_id() {
-    let database = test_database().await;
-    let repository = TursoListRepository::new(database);
-    assert_eq!(
-        repository
-            .delete(ListId::new())
-            .await
-            .expect("a exclusão por ID inexistente deveria retornar sem erro"),
-        DeleteListOutcome::NotFound
-    );
-}
+```bash
+mkdir -p src/features/list/infra/repositories/turso/tests
 ```
+
+Declare os módulos de teste e prepare o banco usado pelos cenários.
 
 ### `src/features/list/infra/repositories/turso/tests/mod.rs`
 
@@ -318,6 +501,96 @@ mod query_plans;
 mod saves;
 mod support;
 mod updates;
+```
+
+### `src/features/list/infra/repositories/turso/tests/support.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/tests/support.rs -->
+```rust
+use crate::infra::database::turso::connection::open_database;
+use toasty::Db;
+
+pub async fn test_database() -> Db {
+    open_database(":memory:")
+        .await
+        .expect("o banco em memória deveria abrir")
+}
+```
+
+Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
+
+### `src/features/list/infra/repositories/turso/tests/saves.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/tests/saves.rs -->
+```rust
+use toasty::sql;
+
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
+use crate::features::list::{
+    app::interfaces::list_repository::{ListRepository, ListRepositoryError},
+    domain::{list::List, list_id::ListId, list_name::ListName},
+    infra::repositories::turso::turso_list_repository::TursoListRepository,
+};
+#[tokio::test]
+async fn saves_a_list_in_turso() {
+    let database = test_database().await;
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+
+    let repository = TursoListRepository::new(database);
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
+    };
+    repository
+        .save(&list)
+        .await
+        .expect("a lista deveria ser salva");
+
+    let rows = sql::query("SELECT id, name FROM lists")
+        .exec(&mut connection)
+        .await
+        .expect("a consulta SQL deveria funcionar");
+
+    let row = rows
+        .first()
+        .expect("a lista salva deveria existir")
+        .as_record_unwrap();
+    let saved_id = row[0]
+        .as_str()
+        .expect("a coluna de ID deveria conter texto");
+    let saved_name = row[1]
+        .as_str()
+        .expect("a coluna de nome deveria conter texto");
+
+    assert_eq!(saved_id, list.id.to_string());
+    assert_eq!(saved_name, "Compras");
+    assert_eq!(rows.len(), 1);
+}
+
+#[tokio::test]
+async fn rejects_a_duplicate_list_id() {
+    let database = test_database().await;
+    let repository = TursoListRepository::new(database);
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
+    };
+
+    repository
+        .save(&list)
+        .await
+        .expect("a primeira gravação deveria funcionar");
+    let result = repository.save(&list).await;
+
+    assert!(matches!(
+        result,
+        Err(ListRepositoryError::ConstraintViolation)
+    ));
+}
 ```
 
 ### `src/features/list/infra/repositories/turso/tests/queries.rs`
@@ -462,93 +735,7 @@ async fn listing_uses_its_composite_index() {
 }
 ```
 
-### `src/features/list/infra/repositories/turso/tests/saves.rs`
-
-<!-- file: src/features/list/infra/repositories/turso/tests/saves.rs -->
-```rust
-use toasty::sql;
-
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
-use crate::features::list::{
-    app::interfaces::list_repository::{ListRepository, ListRepositoryError},
-    domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
-};
-#[tokio::test]
-async fn saves_a_list_in_turso() {
-    let database = test_database().await;
-    let mut connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-
-    let repository = TursoListRepository::new(database);
-    let list = List {
-        id: ListId::new(),
-        name: ListName::try_from("Compras".to_string())
-            .expect("o nome de teste deveria ser válido"),
-    };
-    repository
-        .save(&list)
-        .await
-        .expect("a lista deveria ser salva");
-
-    let rows = sql::query("SELECT id, name FROM lists")
-        .exec(&mut connection)
-        .await
-        .expect("a consulta SQL deveria funcionar");
-
-    let row = rows
-        .first()
-        .expect("a lista salva deveria existir")
-        .as_record_unwrap();
-    let saved_id = row[0]
-        .as_str()
-        .expect("a coluna de ID deveria conter texto");
-    let saved_name = row[1]
-        .as_str()
-        .expect("a coluna de nome deveria conter texto");
-
-    assert_eq!(saved_id, list.id.to_string());
-    assert_eq!(saved_name, "Compras");
-    assert_eq!(rows.len(), 1);
-}
-
-#[tokio::test]
-async fn rejects_a_duplicate_list_id() {
-    let database = test_database().await;
-    let repository = TursoListRepository::new(database);
-    let list = List {
-        id: ListId::new(),
-        name: ListName::try_from("Compras".to_string())
-            .expect("o nome de teste deveria ser válido"),
-    };
-
-    repository
-        .save(&list)
-        .await
-        .expect("a primeira gravação deveria funcionar");
-    let result = repository.save(&list).await;
-
-    assert!(matches!(
-        result,
-        Err(ListRepositoryError::ConstraintViolation)
-    ));
-}
-```
-
-### `src/features/list/infra/repositories/turso/tests/support.rs`
-
-<!-- file: src/features/list/infra/repositories/turso/tests/support.rs -->
-```rust
-use crate::infra::database::turso::connection::open_database;
-use toasty::Db;
-
-pub async fn test_database() -> Db {
-    open_database(":memory:")
-        .await
-        .expect("o banco em memória deveria abrir")
-}
-```
+EXPLAIN QUERY PLAN examina a mesma consulta que o repositório usa. O teste procura o índice esperado no plano.
 
 ### `src/features/list/infra/repositories/turso/tests/updates.rs`
 
@@ -627,206 +814,74 @@ async fn update_returns_not_found_for_missing_id() {
 }
 ```
 
-### `src/features/list/infra/repositories/turso/turso_list_repository.rs`
+### `src/features/list/infra/repositories/turso/tests/deletes.rs`
 
-<!-- file: src/features/list/infra/repositories/turso/turso_list_repository.rs -->
+<!-- file: src/features/list/infra/repositories/turso/tests/deletes.rs -->
 ```rust
-use crate::features::list::infra::repositories::turso::{
-    delete_list::delete_list, find_list::find_list, find_lists::find_lists, save_list::save_list,
-    update_list::update_list,
+use toasty::sql;
+
+use crate::features::list::infra::repositories::turso::tests::support::test_database;
+use crate::features::list::{
+    app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+    domain::{list::List, list_id::ListId, list_name::ListName},
+    infra::repositories::turso::turso_list_repository::TursoListRepository,
 };
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::{
-            DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
-        },
-        domain::{list::List, list_id::ListId, list_name::ListName},
-    },
-    shared::pagination::Pagination,
-};
+#[tokio::test]
+async fn deletes_existing_list() {
+    let database = test_database().await;
+    let mut connection = crate::infra::database::turso::connection::connect(&database)
+        .await
+        .expect("a conexão deveria abrir");
+    let repository = TursoListRepository::new(database);
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
+    };
+    repository
+        .save(&list)
+        .await
+        .expect("a lista deveria ser salva");
 
-use toasty::Db;
+    let other = List {
+        id: ListId::new(),
+        name: ListName::try_from("Outra lista".to_string()).unwrap(),
+    };
+    repository.save(&other).await.unwrap();
 
-#[derive(Clone)]
-pub struct TursoListRepository {
-    database: Db,
-}
+    assert_eq!(
+        repository
+            .delete(list.id)
+            .await
+            .expect("a exclusão deveria funcionar"),
+        DeleteListOutcome::Deleted
+    );
 
-impl TursoListRepository {
-    pub fn new(database: Db) -> Self {
-        Self { database }
-    }
-}
-
-impl ListRepository for TursoListRepository {
-    async fn save(&self, list: &List) -> Result<(), ListRepositoryError> {
-        save_list(&self.database, list).await
-    }
-
-    async fn find_all(&self, pagination: Pagination) -> Result<Vec<List>, ListRepositoryError> {
-        find_lists(&self.database, pagination).await
-    }
-
-    async fn find_by_id(&self, id: ListId) -> Result<Option<List>, ListRepositoryError> {
-        find_list(&self.database, id).await
-    }
-
-    async fn update_name(
-        &self,
-        id: ListId,
-        name: &ListName,
-    ) -> Result<UpdateListOutcome, ListRepositoryError> {
-        update_list(&self.database, id, name).await
-    }
-
-    async fn delete(&self, id: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
-        delete_list(&self.database, id).await
-    }
-}
-```
-
-### `src/features/list/infra/repositories/turso/update_list.rs`
-
-<!-- file: src/features/list/infra/repositories/turso/update_list.rs -->
-```rust
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
-        domain::{list_id::ListId, list_name::ListName},
-    },
-    infra::database::turso::connection::connect,
-};
-
-use toasty::{Db, sql};
-
-pub async fn update_list(
-    database: &Db,
-    id: ListId,
-    name: &ListName,
-) -> Result<UpdateListOutcome, ListRepositoryError> {
-    let mut connection = connect(database).await?;
-    let id = id.to_string();
-    let affected = sql::statement("UPDATE lists SET name = ?1 WHERE id = ?2")
-        .bind(name.as_str())
-        .bind(id.as_str())
+    let rows = sql::query("SELECT id FROM lists")
         .exec(&mut connection)
-        .await?;
-
-    Ok(if affected > 0 {
-        UpdateListOutcome::Updated
-    } else {
-        UpdateListOutcome::NotFound
-    })
-}
-```
-
-### `src/features/list/mod.rs`
-
-<!-- file: src/features/list/mod.rs -->
-```rust
-pub mod app;
-pub mod domain;
-pub mod infra;
-```
-
-### `src/infra/mod.rs`
-
-<!-- file: src/infra/mod.rs -->
-```rust
-pub mod database;
-```
-
-### [src/infra/database/turso/error.rs](../../src/infra/database/turso/error.rs)
-
-<!-- file: src/infra/database/turso/error.rs -->
-```rust
-use std::error::Error as _;
-
-use toasty::Error;
-
-pub fn is_constraint(error: &Error) -> bool {
-    std::iter::successors(error.source(), |&source| source.source()).any(|source| {
-        matches!(
-            source.downcast_ref::<turso::Error>(),
-            Some(turso::Error::Constraint(_))
-        )
-    })
-}
-```
-
-### `src/infra/database/turso/mod.rs`
-
-<!-- file: src/infra/database/turso/mod.rs -->
-```rust
-pub mod connection;
-pub mod error;
-```
-
-### `src/infra/database/turso/connection.rs`
-
-<!-- file: src/infra/database/turso/connection.rs -->
-```rust
-use toasty::{Connection, Db, Error, sql};
-
-pub async fn open_database(path: &str) -> Result<Db, Error> {
-    let database = Db::builder()
-        .models(toasty::models!(crate::*))
-        .connect(&format!("turso:{path}"))
-        .await?;
-    let mut connection = connect(&database).await?;
-
-    for statement in [
-        include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
-    ] {
-        sql::statement(statement).exec(&mut connection).await?;
-    }
-
-    Ok(database)
+        .await
+        .expect("a consulta após exclusão deveria funcionar");
+    assert_eq!(rows.len(), 1);
+    let remaining_id = rows[0].as_record_unwrap()[0].as_str().unwrap();
+    assert_eq!(remaining_id, other.id.to_string());
+    assert_eq!(
+        repository.delete(list.id).await.unwrap(),
+        DeleteListOutcome::NotFound
+    );
 }
 
-pub async fn connect(database: &Db) -> Result<Connection, Error> {
-    let mut connection = database.connection().await?;
-    sql::statement("PRAGMA foreign_keys = ON")
-        .exec(&mut connection)
-        .await?;
-    Ok(connection)
+#[tokio::test]
+async fn delete_returns_not_found_for_missing_id() {
+    let database = test_database().await;
+    let repository = TursoListRepository::new(database);
+    assert_eq!(
+        repository
+            .delete(ListId::new())
+            .await
+            .expect("a exclusão por ID inexistente deveria retornar sem erro"),
+        DeleteListOutcome::NotFound
+    );
 }
-```
-
-### `src/infra/database/turso/migrations/0001_create_lists.sql`
-
-<!-- file: src/infra/database/turso/migrations/0001_create_lists.sql -->
-```sql
-CREATE TABLE IF NOT EXISTS lists (
-    id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL
-);
-```
-
-### `src/infra/database/turso/migrations/0003_index_lists.sql`
-
-<!-- file: src/infra/database/turso/migrations/0003_index_lists.sql -->
-```sql
-CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
-```
-
-### `src/infra/database/mod.rs`
-
-<!-- file: src/infra/database/mod.rs -->
-```rust
-pub mod turso;
-```
-
-### `src/main.rs`
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-mod infra;
-mod shared;
-
-fn main() {}
 ```
 
 ## Verificação antes de avançar

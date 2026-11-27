@@ -38,18 +38,45 @@ thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
 ```
 
-### `src/features/list/domain/list.rs`
+Na raiz de `lists-and-tasks`, crie a pasta do domínio. Depois declare os módulos abaixo, do pai para o filho.
 
-<!-- file: src/features/list/domain/list.rs -->
-```rust
-use crate::features::list::domain::{list_id::ListId, list_name::ListName};
-
-#[derive(Debug, Clone)]
-pub struct List {
-    pub id: ListId,
-    pub name: ListName,
-}
+```bash
+mkdir -p src/features/list/domain
 ```
+
+### `src/main.rs`
+
+<!-- file: src/main.rs -->
+```rust
+mod features;
+
+fn main() {}
+```
+
+### `src/features/mod.rs`
+
+<!-- file: src/features/mod.rs -->
+```rust
+pub mod list;
+```
+
+### `src/features/list/mod.rs`
+
+<!-- file: src/features/list/mod.rs -->
+```rust
+pub mod domain;
+```
+
+### `src/features/list/domain/mod.rs`
+
+<!-- file: src/features/list/domain/mod.rs -->
+```rust
+pub mod list;
+pub mod list_id;
+pub mod list_name;
+```
+
+Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
 
 ### `src/features/list/domain/list_id.rs`
 
@@ -200,36 +227,17 @@ mod tests {
 }
 ```
 
-### `src/features/list/domain/mod.rs`
+### `src/features/list/domain/list.rs`
 
-<!-- file: src/features/list/domain/mod.rs -->
+<!-- file: src/features/list/domain/list.rs -->
 ```rust
-pub mod list;
-pub mod list_id;
-pub mod list_name;
-```
+use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
-### `src/features/list/mod.rs`
-
-<!-- file: src/features/list/mod.rs -->
-```rust
-pub mod domain;
-```
-
-### `src/features/mod.rs`
-
-<!-- file: src/features/mod.rs -->
-```rust
-pub mod list;
-```
-
-### `src/main.rs`
-
-<!-- file: src/main.rs -->
-```rust
-mod features;
-
-fn main() {}
+#[derive(Debug, Clone)]
+pub struct List {
+    pub id: ListId,
+    pub name: ListName,
+}
 ```
 
 ## Verificação antes de avançar

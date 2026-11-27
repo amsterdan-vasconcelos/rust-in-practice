@@ -14,16 +14,19 @@ const objectives = [
 
 const chapters = {
   chapter1: { id: "adicione-as-dependencias-http", title: "1. Adicione as dependências HTTP" },
-  chapter2: { id: "declare-o-http-compartilhado-e-os-modulos-de-listas", title: "2. Declare o HTTP compartilhado e os módulos de listas" },
+  chapter2: { id: "declare-o-http-compartilhado-e-os-modulos-de-listas", title: "2. Declare os módulos HTTP compartilhados" },
   chapter3: { id: "padronize-erros-e-adapte-as-entradas-http", title: "3. Padronize erros e adapte as entradas HTTP" },
-  chapter4: { id: "defina-as-respostas-e-implemente-as-rotas-de-leitura", title: "4. Defina as respostas e implemente as rotas de leitura" },
-  chapter5: { id: "implemente-as-operacoes-de-escrita", title: "5. Implemente as operações de escrita" },
-  chapter6: { id: "monte-o-estado-conecte-as-rotas-e-inicie-o-servidor", title: "6. Monte o estado, conecte as rotas e inicie o servidor" },
-  chapter7: { id: "teste-as-listas-pelo-router", title: "7. Teste as listas pelo router" },
-  chapter8: { id: "confira-esta-versao", title: "8. Confira esta versão" },
-  chapter9: { id: "confira-os-arquivos-da-aula", title: "9. Confira os arquivos da aula" },
-  chapter10: { id: "experimente-pelo-terminal", title: "10. Experimente pelo terminal" },
-  chapter11: { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
+  state: { id: "prepare-o-estado-compartilhado", title: "4. Prepare o estado compartilhado" },
+  featureModules: { id: "declare-os-modulos-http-de-listas", title: "5. Declare os módulos HTTP de listas" },
+  chapter4: { id: "defina-as-respostas-e-implemente-as-rotas-de-leitura", title: "6. Defina as respostas e implemente as rotas de leitura" },
+  chapter5: { id: "implemente-as-operacoes-de-escrita", title: "7. Implemente as operações de escrita" },
+  listRoutes: { id: "monte-as-rotas-da-feature-de-listas", title: "8. Monte as rotas da feature de listas" },
+  chapter6: { id: "monte-o-estado-conecte-as-rotas-e-inicie-o-servidor", title: "9. Conecte as rotas ao router principal" },
+  chapter7: { id: "teste-as-listas-pelo-router", title: "10. Teste as listas pelo router" },
+  chapter8: { id: "confira-esta-versao", title: "11. Confira esta versão" },
+  chapter9: { id: "confira-os-arquivos-da-aula", title: "12. Confira os arquivos da aula" },
+  chapter10: { id: "experimente-pelo-terminal", title: "13. Experimente pelo terminal" },
+  chapter11: { id: "confira-sua-compreensao", title: "14. Confira sua compreensão" },
 }
 
 export default function ListHttpLesson() {
@@ -58,20 +61,18 @@ uuid = { version = "1", features = ["v4"] }
 serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
 `}</Code>
+              <p>A feature <code>derive</code> do Serde habilita <code>Serialize</code> e <code>Deserialize</code> via <code>#[derive(...)]</code>. Tokio passa para <code>[dependencies]</code>: <code>macros</code> habilita <code>#[tokio::main]</code>, <code>rt-multi-thread</code> fornece o runtime padrão desse atributo e <code>net</code> habilita <code>TcpListener</code>. Nos testes, <code>util</code> do Tower habilita <code>ServiceExt::oneshot</code> para enviar uma requisição ao router em memória.</p>
+              <p>A feature <code>turso</code> do Toasty habilita o driver local. <code>default-features = false</code> desliga as features padrão das duas crates. As features de <code>uuid</code> e <code>tokio</code> foram configuradas nas aulas de domínio e aplicação.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter2}>
-            <p>Registre os adaptadores HTTP e os arquivos das rotas. Os módulos compartilhados ficam em src/infra/http e os handlers específicos ficam dentro da feature.</p>
-            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
-            <Code language="bash">{`mkdir -p src/app src/features/list/infra/http src/infra/http
-`}</Code>
-            <Subchapter title={<code>src/app/mod.rs</code>}>
-              <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
-
-#[cfg(test)]
-mod tests;
+            <p>Comece pela infraestrutura HTTP global. Os adaptadores de erro, corpo JSON, paginação e parâmetros de URL serão usados pelas duas features.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/infra/http
 `}</Code>
             </Subchapter>
+            <p>Registre <code>http</code> em <code>src/infra/mod.rs</code> e declare seus quatro módulos.</p>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 pub mod http;
@@ -84,26 +85,9 @@ pub mod pagination;
 pub mod path;
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod http;
-pub mod repositories;
-pub mod services;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`pub mod create_list;
-pub mod delete_list;
-mod error;
-pub mod get_list;
-pub mod list_lists;
-pub mod list_response;
-pub mod routes;
-pub mod update_list;
-`}</Code>
-            </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>ApiJson desserializa o corpo e chama IntoCommand para validar a entrada. ApiPath converte o parâmetro da URL. A paginação interpreta limit e offset, e ApiError devolve code e message em JSON.</p>
+            <p>Implemente primeiro <code>ApiError</code>, que define o formato das falhas. Em seguida, use esse formato nos adaptadores de corpo JSON, paginação e parâmetros de URL.</p>
             <Subchapter title={<code>src/infra/http/error.rs</code>}>
               <Code language="rust" path="src/infra/http/error.rs" checkpoint>{`use axum::{
     Json,
@@ -495,10 +479,98 @@ mod tests {
 }
 `}</Code>
             </Subchapter>
+            <Subchapter title="Rode os testes dos adaptadores">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`cargo test infra::http
+`}</Code>
+            </Subchapter>
+            <p>O resultado esperado é de 6 testes aprovados.</p>
             <Glossary terms={["dto", "json", "from_into"]} />
           </Chapter>
+          <Chapter {...chapters.state}>
+            <p>Com a infraestrutura HTTP pronta, prepare o estado que os handlers vão receber. Nesta etapa ele carrega os serviços de listas.</p>
+            <p>Adicione <code>app_state</code> aos módulos de <code>main.rs</code>. A inicialização do servidor entra depois da montagem das rotas.</p>
+            <Subchapter title={<code>src/main.rs</code>}>
+              <Code language="rust" path="src/main.rs">{`mod app_state;
+mod features;
+mod infra;
+mod shared;
+
+fn main() {}
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/app_state.rs</code>}>
+              <Code language="rust" path="src/app_state.rs" checkpoint>{`use crate::features::list::infra::services::ListServices;
+use std::sync::Arc;
+use toasty::Db;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub lists: Arc<ListServices>,
+}
+
+impl AppState {
+    pub fn new(database: Db) -> Self {
+        Self {
+            lists: Arc::new(ListServices::new(database)),
+        }
+    }
+}
+`}</Code>
+              <p>AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.</p>
+            </Subchapter>
+            <Glossary terms={["arc"]} />
+          </Chapter>
+          <Chapter {...chapters.featureModules}>
+            <p>Com o estado disponível, organize os arquivos HTTP da feature. Eles vão usar os adaptadores globais já implementados.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/features/list/infra/http
+`}</Code>
+            </Subchapter>
+            <p>Registre <code>http</code> na infraestrutura da feature e declare os módulos dos handlers, das respostas e das rotas.</p>
+            <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod http;
+pub mod repositories;
+pub mod services;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`pub mod create_list;
+pub mod delete_list;
+mod error;
+pub mod get_list;
+pub mod list_lists;
+pub mod list_response;
+pub mod routes;
+pub mod update_list;
+`}</Code>
+            </Subchapter>
+          </Chapter>
           <Chapter {...chapters.chapter4}>
-            <p>As respostas convertem as entidades em DTOs. Os handlers de leitura pegam o serviço no estado do Axum e devolvem uma lista individual ou uma página.</p>
+            <p>Comece pelo DTO que define como a lista aparece no JSON. Depois use esse DTO nos handlers de busca por ID e listagem paginada.</p>
+            <Subchapter title={<code>src/features/list/infra/http/list_response.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/http/list_response.rs" checkpoint>{`use serde::Serialize;
+
+use crate::features::list::domain::list::List;
+
+#[derive(Serialize)]
+pub struct ListResponse {
+    id: String,
+    name: String,
+}
+
+impl From<List> for ListResponse {
+    fn from(list: List) -> Self {
+        Self {
+            id: list.id.to_string(),
+            name: list.name.into_inner(),
+        }
+    }
+}
+`}</Code>
+              <p>ListResponse define a forma que o cliente recebe. O ID sai como string, embora seja um ListId nas camadas internas.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/error.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/error.rs" checkpoint>{`use crate::{
     features::list::{
@@ -572,32 +644,10 @@ pub async fn list_lists(
 }
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/http/list_response.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/list_response.rs" checkpoint>{`use serde::Serialize;
-
-use crate::features::list::domain::list::List;
-
-#[derive(Serialize)]
-pub struct ListResponse {
-    id: String,
-    name: String,
-}
-
-impl From<List> for ListResponse {
-    fn from(list: List) -> Self {
-        Self {
-            id: list.id.to_string(),
-            name: list.name.into_inner(),
-        }
-    }
-}
-`}</Code>
-              <p>ListResponse define a forma que o cliente recebe. O ID sai como string, embora seja um ListId nas camadas internas.</p>
-            </Subchapter>
             <Glossary terms={["state"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
-            <p>POST, PUT e DELETE chamam os casos de uso de criação, atualização e exclusão. Observe o 201 na criação e o 204 sem corpo na exclusão.</p>
+            <p>Com a leitura pronta, implemente criação, atualização e exclusão. Observe o status 201 na criação e o 204 sem corpo na exclusão.</p>
             <Subchapter title={<code>src/features/list/infra/http/create_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/create_list.rs" checkpoint>{`use crate::features::list::infra::http::list_response::ListResponse;
 use crate::{
@@ -653,30 +703,6 @@ mod tests {
 }
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/http/delete_list.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/delete_list.rs" checkpoint>{`use crate::{
-    app_state::AppState,
-    features::list::{
-        app::interfaces::list_repository::DeleteListOutcome, domain::list_id::ListId,
-    },
-    infra::http::{error::ApiError, path::ApiPath},
-};
-
-use axum::{extract::State, http::StatusCode};
-
-pub async fn delete_list(
-    State(state): State<AppState>,
-    ApiPath(id): ApiPath<ListId>,
-) -> Result<StatusCode, ApiError> {
-    let outcome = state.lists.delete.execute(id).await?;
-
-    match outcome {
-        DeleteListOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
-        DeleteListOutcome::NotFound => Err(ApiError::NotFound("lista não encontrada".to_string())),
-    }
-}
-`}</Code>
-            </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/update_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/update_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
@@ -723,9 +749,65 @@ pub async fn update_list(
 }
 `}</Code>
             </Subchapter>
+            <Subchapter title={<code>src/features/list/infra/http/delete_list.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/http/delete_list.rs" checkpoint>{`use crate::{
+    app_state::AppState,
+    features::list::{
+        app::interfaces::list_repository::DeleteListOutcome, domain::list_id::ListId,
+    },
+    infra::http::{error::ApiError, path::ApiPath},
+};
+
+use axum::{extract::State, http::StatusCode};
+
+pub async fn delete_list(
+    State(state): State<AppState>,
+    ApiPath(id): ApiPath<ListId>,
+) -> Result<StatusCode, ApiError> {
+    let outcome = state.lists.delete.execute(id).await?;
+
+    match outcome {
+        DeleteListOutcome::Deleted => Ok(StatusCode::NO_CONTENT),
+        DeleteListOutcome::NotFound => Err(ApiError::NotFound("lista não encontrada".to_string())),
+    }
+}
+`}</Code>
+            </Subchapter>
+          </Chapter>
+          <Chapter {...chapters.listRoutes}>
+            <p>Com todos os handlers prontos, reúna as cinco operações no router da feature. Em seguida ele será conectado ao router principal.</p>
+            <Subchapter title={<code>src/features/list/infra/http/routes.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use crate::app_state::AppState;
+use crate::features::list::infra::http::{
+    create_list, delete_list, get_list, list_lists, update_list,
+};
+use axum::{
+    Router,
+    routing::{get, post},
+};
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route(
+            "/lists",
+            post(create_list::create_list).get(list_lists::list_lists),
+        )
+        .route(
+            "/lists/{id}",
+            get(get_list::get_list)
+                .put(update_list::update_list)
+                .delete(delete_list::delete_list),
+        )
+}
+`}</Code>
+            </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter6}>
-            <p>AppState guarda os serviços montados e Arc compartilha o estado com os handlers. Conecte as rotas de listas e abra o banco todo.db antes de iniciar o servidor.</p>
+            <p>Com as rotas da feature completas, monte o router principal. Atualize <code>main.rs</code> para declarar <code>app</code>, abrir <code>todo.db</code> e iniciar o servidor com esse router.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/app
+`}</Code>
+            </Subchapter>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod app;
 mod app_state;
@@ -763,25 +845,10 @@ async fn main() -> Result<(), String> {
 }
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/app_state.rs</code>}>
-              <Code language="rust" path="src/app_state.rs" checkpoint>{`use crate::features::list::infra::services::ListServices;
-use std::sync::Arc;
-use toasty::Db;
-
-#[derive(Clone)]
-pub struct AppState {
-    pub lists: Arc<ListServices>,
-}
-
-impl AppState {
-    pub fn new(database: Db) -> Self {
-        Self {
-            lists: Arc::new(ListServices::new(database)),
-        }
-    }
-}
+            <p>Declare <code>router</code> em <code>app/mod.rs</code>. A declaração dos testes entra na próxima etapa.</p>
+            <Subchapter title={<code>src/app/mod.rs</code>}>
+              <Code language="rust" path="src/app/mod.rs">{`pub mod router;
 `}</Code>
-              <p>AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/router.rs</code>}>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use axum::Router;
@@ -804,37 +871,22 @@ pub fn router(state: AppState) -> Router {
 }
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use crate::app_state::AppState;
-use crate::features::list::infra::http::{
-    create_list, delete_list, get_list, list_lists, update_list,
-};
-use axum::{
-    Router,
-    routing::{get, post},
-};
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route(
-            "/lists",
-            post(create_list::create_list).get(list_lists::list_lists),
-        )
-        .route(
-            "/lists/{id}",
-            get(get_list::get_list)
-                .put(update_list::update_list)
-                .delete(delete_list::delete_list),
-        )
-}
-`}</Code>
-            </Subchapter>
-            <Glossary terms={["arc"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
-            <p>A suíte passa requisições ao Router em memória. Confira o contrato das respostas e o que acontece quando o corpo, o ID ou a paginação são inválidos.</p>
-            <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
-            <Code language="bash">{`mkdir -p src/app/tests/lists
+            <p>Com o router montado, envie requisições em memória e confira as respostas para entradas válidas e inválidas.</p>
+            <Subchapter title="Crie a pasta">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
+              <Code language="bash">{`mkdir -p src/app/tests/lists
 `}</Code>
+            </Subchapter>
+            <p>Atualize <code>app/mod.rs</code> para incluir os testes. Declare os módulos de teste antes de implementar o apoio e os cenários.</p>
+            <Subchapter title={<code>src/app/mod.rs</code>}>
+              <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod errors;
 mod lists;
@@ -1037,34 +1089,6 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
 }
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
-              <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, json_body, request, test_app};
-use axum::{body::to_bytes, http::StatusCode};
-#[tokio::test]
-async fn deletes_list_and_returns_not_found_afterwards() {
-    let app = test_app().await;
-    let id = create_list_id(&app).await;
-    let path = format!("/lists/{id}");
-
-    let response = request(&app, "DELETE", &path, "").await;
-    assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    assert!(
-        to_bytes(response.into_body(), 1024)
-            .await
-            .expect("o corpo da resposta de exclusão deveria ser legível")
-            .is_empty()
-    );
-    assert_eq!(
-        request(&app, "GET", &path, "").await.status(),
-        StatusCode::NOT_FOUND
-    );
-    assert_eq!(
-        request(&app, "DELETE", &path, "").await.status(),
-        StatusCode::NOT_FOUND
-    );
-}
-`}</Code>
-            </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/listing.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/listing.rs" checkpoint>{`use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
 use axum::http::StatusCode;
@@ -1121,6 +1145,34 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
     let response = request(&app, "GET", "/lists", "").await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(json_body(response).await, default_page(json!([updated])));
+}
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
+              <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use axum::{body::to_bytes, http::StatusCode};
+#[tokio::test]
+async fn deletes_list_and_returns_not_found_afterwards() {
+    let app = test_app().await;
+    let id = create_list_id(&app).await;
+    let path = format!("/lists/{id}");
+
+    let response = request(&app, "DELETE", &path, "").await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(
+        to_bytes(response.into_body(), 1024)
+            .await
+            .expect("o corpo da resposta de exclusão deveria ser legível")
+            .is_empty()
+    );
+    assert_eq!(
+        request(&app, "GET", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, "DELETE", &path, "").await.status(),
+        StatusCode::NOT_FOUND
+    );
 }
 `}</Code>
             </Subchapter>

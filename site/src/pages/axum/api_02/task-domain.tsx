@@ -56,80 +56,6 @@ pub mod task_name;
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>TaskId e TaskName protegem as regras da tarefa. TaskDescription valida o comprimento. Uma descrição vazia é um texto válido e continua diferente de uma descrição ausente.</p>
-            <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
-              <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TaskDescription(String);
-
-#[derive(Debug, Error)]
-pub enum TaskDescriptionError {
-    #[error(
-        "a descrição não pode exceder {} caracteres",
-        TaskDescription::MAX_LENGTH
-    )]
-    TooLong,
-}
-
-impl TaskDescription {
-    pub const MAX_LENGTH: usize = 5_000;
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    pub fn into_inner(self) -> String {
-        self.0
-    }
-}
-
-impl TryFrom<String> for TaskDescription {
-    type Error = TaskDescriptionError;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        if value.chars().count() > Self::MAX_LENGTH {
-            return Err(TaskDescriptionError::TooLong);
-        }
-        Ok(Self(value))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_description::*;
-
-    #[test]
-    fn preserves_description_formatting() {
-        let text = "  Comprar frutas\\nComparar preços  ";
-        let description =
-            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
-        assert_eq!(description.as_str(), text);
-    }
-
-    #[test]
-    fn accepts_empty_and_whitespace_only_descriptions() {
-        for text in ["", "   ", "\\t\\n"] {
-            let description = TaskDescription::try_from(text.to_string())
-                .expect("a descrição deveria ser válida");
-            assert_eq!(description.as_str(), text);
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_without_trimming() {
-        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
-        let description =
-            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
-        assert_eq!(description.as_str(), text);
-        assert!(matches!(
-            TaskDescription::try_from(format!("{text} ")),
-            Err(TaskDescriptionError::TooLong)
-        ));
-    }
-}
-`}</Code>
-              <p>A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.</p>
-            </Subchapter>
             <Subchapter title={<code>src/features/task/domain/task_id.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
 
@@ -266,6 +192,80 @@ mod tests {
     }
 }
 `}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskDescription(String);
+
+#[derive(Debug, Error)]
+pub enum TaskDescriptionError {
+    #[error(
+        "a descrição não pode exceder {} caracteres",
+        TaskDescription::MAX_LENGTH
+    )]
+    TooLong,
+}
+
+impl TaskDescription {
+    pub const MAX_LENGTH: usize = 5_000;
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl TryFrom<String> for TaskDescription {
+    type Error = TaskDescriptionError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        if value.chars().count() > Self::MAX_LENGTH {
+            return Err(TaskDescriptionError::TooLong);
+        }
+        Ok(Self(value))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::features::task::domain::task_description::*;
+
+    #[test]
+    fn preserves_description_formatting() {
+        let text = "  Comprar frutas\\nComparar preços  ";
+        let description =
+            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+        assert_eq!(description.as_str(), text);
+    }
+
+    #[test]
+    fn accepts_empty_and_whitespace_only_descriptions() {
+        for text in ["", "   ", "\\t\\n"] {
+            let description = TaskDescription::try_from(text.to_string())
+                .expect("a descrição deveria ser válida");
+            assert_eq!(description.as_str(), text);
+        }
+    }
+
+    #[test]
+    fn enforces_unicode_length_without_trimming() {
+        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
+        let description =
+            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
+        assert_eq!(description.as_str(), text);
+        assert!(matches!(
+            TaskDescription::try_from(format!("{text} ")),
+            Err(TaskDescriptionError::TooLong)
+        ));
+    }
+}
+`}</Code>
+              <p>A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.</p>
             </Subchapter>
             <Glossary terms={["option"]} />
           </Chapter>

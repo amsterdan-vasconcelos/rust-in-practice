@@ -10,7 +10,7 @@ Rust na Prática é um site que ensina Rust por meio de projetos práticos. O co
 
 ## Estilo do código Rust
 
-Nos arquivos Rust dos projetos práticos, declare primeiro os módulos privados, depois os públicos e, por fim, os módulos de teste sob `#[cfg(test)]`. Separe os grupos com uma linha em branco. Use também uma linha em branco entre declarações de tipos, funções e blocos `impl`. Mantenha cada atributo junto da declaração a que pertence. Use `use crate::...` para imports internos, inclusive em testes e reexportações. Use o nome da dependência nos imports externos.
+Nos arquivos Rust dos projetos práticos, declare primeiro os módulos privados, depois os públicos e, por fim, os módulos de teste sob `#[cfg(test)]`. Separe os grupos com uma linha em branco. Use também uma linha em branco entre declarações de tipos, funções e blocos `impl`. Mantenha cada atributo junto da declaração a que pertence. Agrupe os imports internos em um único `use crate::...` por escopo, inclusive nos módulos de teste. Use `crate::` também nas reexportações. Use o nome da dependência nos imports externos.
 
 ## Nomes das operações de leitura
 

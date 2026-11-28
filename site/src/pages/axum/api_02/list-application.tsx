@@ -61,6 +61,7 @@ fn main() {}
 `}</Code>
               <p>Exponha <code>pagination</code> para que os contratos e os casos de uso de ambas as features possam importar <code>Pagination</code> e <code>Page</code>.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.pagination}>
             <p>Com os módulos declarados, implemente <code>Pagination</code> para validar o limite e guardar o deslocamento. A busca pede um registro a mais que o limite. Se esse item chegar, <code>Page</code> marca <code>has_more</code> e retira o item extra da resposta.</p>
@@ -193,6 +194,7 @@ mod tests {
               <Code language="bash">{`cargo test shared::pagination::tests
 `}</Code>
             </Subchapter>
+            <Glossary terms={["pagination", "generics", "vec", "domain_validation", "thiserror", "result", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.repositoryInterface}>
             <p>Com a paginação pronta, defina o que a aplicação precisa do repositório de listas. O contrato usa <code>Pagination</code> para informar quantos registros buscar e quantos pular.</p>
@@ -270,7 +272,7 @@ pub trait ListRepository {
 `}</Code>
               <p>Na atualização e na exclusão, NotFound representa uma operação válida sobre um ID ausente. Um erro de acesso ao banco segue por Err.</p>
             </Subchapter>
-            <Glossary terms={["trait", "option"]} />
+            <Glossary terms={["modules", "trait", "option", "result", "enum_match", "async", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.useCaseModules}>
             <p>Com o contrato pronto, prepare os casos de uso que vão chamá-lo. Os testes vão chamar métodos assíncronos, então declare Tokio como dependência de desenvolvimento.</p>
@@ -314,7 +316,7 @@ mod test_repository;
 `}</Code>
               <p>Os cinco casos de uso são públicos. <code>test_repository</code> fornece as implementações de apoio e só é compilado com <code>#[cfg(test)]</code>.</p>
             </Subchapter>
-            <Glossary terms={["async", "cfg_test"]} />
+            <Glossary terms={["modules", "cargo_features", "tokio", "async", "cfg_test"]} />
           </Chapter>
           <Chapter {...chapters.testRepository}>
             <p>Os casos de uso receberão uma implementação de ListRepository. Monte uma versão em memória para testar o fluxo com dados controlados e uma versão que simula falhas.</p>
@@ -432,7 +434,7 @@ impl ListRepository for FailingListRepository {
 `}</Code>
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
             </Subchapter>
-            <Glossary terms={["mutex"]} />
+            <Glossary terms={["test_double", "mutex", "clone", "unwrap", "vec", "iterators", "sort_keys", "pagination", "let_else"]} />
           </Chapter>
           <Chapter {...chapters.createAndGet}>
             <p>Com os repositórios de teste prontos, escreva os primeiros casos de uso. A criação recebe um nome já validado e gera o ID. A busca passa o ID ao repositório e propaga a resposta. Os testes acompanham cada implementação no mesmo arquivo.</p>
@@ -586,7 +588,7 @@ mod tests {
 `}</Code>
               <p>O caso de uso repassa o ID ao repositório. A consulta pode retornar None quando nenhum registro corresponde ao ID.</p>
             </Subchapter>
-            <Glossary terms={["generics"]} />
+            <Glossary terms={["generics", "uuid", "trait", "option", "result", "async", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.list}>
             <p>Depois da criação e da busca por ID, use os tipos de <code>shared</code> para buscar uma página de listas. O caso de uso passa <code>Pagination</code> ao repositório e usa <code>Page::from_fetched</code> para montar a resposta.</p>
@@ -693,6 +695,7 @@ mod tests {
 `}</Code>
               <p><code>ListLists</code> passa a paginação ao repositório e entrega os registros a <code>Page::from_fetched</code>. O teste com deslocamento verifica se o primeiro item foi pulado e se o registro extra marca <code>has_more</code>.</p>
             </Subchapter>
+            <Glossary terms={["pagination", "generics", "vec", "option", "result", "question_mark", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.updateAndDelete}>
             <p>Com a listagem pronta, implemente as operações que modificam uma lista existente. A atualização troca o nome e mantém o ID. A exclusão devolve <code>Deleted</code> ou <code>NotFound</code>, conforme o contrato. Os testes usam os repositórios de apoio do capítulo 5.</p>
@@ -870,6 +873,7 @@ mod tests {
 `}</Code>
               <p><code>DeleteList</code> repassa o ID e devolve o resultado do repositório. Os testes conferem a remoção, o retorno <code>NotFound</code> para um ID ausente e a propagação de um erro técnico.</p>
             </Subchapter>
+            <Glossary terms={["generics", "trait", "enum_match", "result", "async", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.verify}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -880,6 +884,7 @@ mod tests {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 25 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.files}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -907,6 +912,7 @@ mod tests {
         ├── mod.rs
         └── pagination.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

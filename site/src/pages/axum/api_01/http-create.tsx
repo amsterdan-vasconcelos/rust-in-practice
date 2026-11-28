@@ -68,6 +68,7 @@ uuid = { version = "1", features = ["v4"] }
             <p>Crie as pastas que vão receber os arquivos do HTTP e do router.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/http/axum src/app
 `}</Code>
+            <Glossary terms={["cargo_features", "router", "tokio", "serde"]} />
           </Chapter>
           <Chapter {...chapters.declareOsModulosHttp}>
             <p>Com o manifesto salvo, ligue à aplicação os módulos que vão conter o router e os arquivos da rota.</p>
@@ -102,6 +103,7 @@ pub mod task_response;
 `}</Code>
               <p>Cada linha declara um dos arquivos HTTP que vamos criar a seguir.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandler}>
             <p>Antes de registrar a rota, vamos definir o JSON de saída e escrever a função que recebe a requisição e chama o caso de uso de criação.</p>
@@ -176,7 +178,7 @@ pub async fn create_task(
               <p><code>CreateTaskRequest</code> representa a entrada. <code>#[derive(Deserialize)]</code> permite preencher seus campos a partir do JSON enviado pelo cliente. O Axum chama o handler com os serviços em <code>State</code> e a entrada em <code>Json</code>. O argumento <code>Json</code> fica por último porque lê o corpo da requisição.</p>
               <p>O <code>Arc&lt;TaskServices&gt;</code> dá às requisições acesso aos mesmos serviços. O handler transforma falhas de validação em status 400. Depois da validação, chama o caso de uso. Se a execução falhar, responde 500. Quando a gravação dá certo, devolve a tarefa em JSON com status 201.</p>
             </Subchapter>
-            <Glossary terms={["from_into", "state", "json", "arc", "map_err", "question_mark"]} />
+            <Glossary terms={["dto", "serde", "from_into", "state", "extractors", "json", "arc", "map_err", "question_mark", "into_response"]} />
           </Chapter>
           <Chapter {...chapters.entendaAsRespostas}>
             <p>O handler já devolve uma tupla com status e JSON no caso de sucesso. Antes de ligar a função à rota, vamos ver como o Axum monta essa resposta e quais retornos servem para outros casos. Os exemplos deste capítulo são independentes e servem para experimentar esses formatos.</p>
@@ -244,7 +246,7 @@ fn task_lookup(name: Option<String>) -> Response {
               <p>Os dois ramos agora devolvem <code>Response</code>. Quando precisar montar a resposta manualmente, <code>Response::builder()</code> permite definir status, cabeçalhos e corpo. Um tipo de erro próprio também pode implementar <code>IntoResponse</code> para concentrar essa conversão e reutilizá-la entre handlers.</p>
               <p><a href="https://docs.rs/axum/latest/axum/response/index.html">Respostas na documentação do Axum</a> · <a href="https://docs.rs/axum/0.8.9/axum/response/trait.IntoResponseParts.html">Referência de IntoResponseParts</a></p>
             </Subchapter>
-            <Glossary terms={["json_format", "result"]} />
+            <Glossary terms={["into_response", "http", "json_format", "result"]} />
           </Chapter>
           <Chapter {...chapters.monteOServidor}>
             <p>Com o handler pronto, ligue-o ao <code>POST /tasks</code>. Em seguida, forneça os serviços ao router e inicie o servidor no endereço local.</p>
@@ -312,6 +314,7 @@ async fn main() -> Result<(), String> {
               <p>O <code>main</code> abre <code>tasks.db</code>, cria os serviços e chama o router. Depois, <code>TcpListener::bind</code> abre o endereço local <code>127.0.0.1:3000</code> e <code>axum::serve</code> executa o servidor.</p>
               <p>A checagem de argumentos vem antes de abrir o banco. Se abrir a porta ou executar o servidor falhar, <code>map_err</code> inclui a mensagem do erro original na <code>String</code> retornada.</p>
             </Subchapter>
+            <Glossary terms={["router", "state", "arc", "tokio", "tcp_listener", "async"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteERodeOsTestes}>
             <p>Com a rota montada, declare as dependências dos testes e prepare os arquivos que vão enviar requisições ao router e conferir as respostas.</p>
@@ -603,7 +606,7 @@ async fn native_json_ignores_unknown_fields() {
 `}</Code>
               <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. No exercício ao fim da aula, <code>cargo run</code> cria <code>tasks.db</code> na pasta do projeto.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test"]} />
+            <Glossary terms={["cargo_features", "cfg_test", "memory_db", "http_tests", "serde", "json_format", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -667,6 +670,7 @@ async fn native_json_ignores_unknown_fields() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.experimenteComXh}>
             <p>Com a rota de criação testada, envie sua primeira requisição pelo terminal. Na pasta <code>tasks-api</code>, inicie a API com <code>cargo run</code>.</p>
@@ -677,6 +681,7 @@ async fn native_json_ignores_unknown_fields() {
 `}</Code>
             <p>O <code>xh</code> envia os pares <code>campo=valor</code> como JSON. As aspas mantêm os espaços no mesmo argumento. <code>--print=hb</code> mostra o status, os cabeçalhos e o corpo. Confira o <strong>201 Created</strong>, o nome sem espaços nas pontas e o <code>id</code> gerado. Guarde o ID para os próximos exercícios.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

@@ -1,3 +1,4 @@
+import { Glossary } from "../../../components/glossary/Glossary"
 import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
@@ -54,6 +55,7 @@ export default function QualityLesson() {
               <p>A opção <code>--all-targets</code> inclui os alvos de teste na análise. O projeto desta aula deve passar sem avisos do Clippy. Se você fizer alguma mudança a partir de um aviso, rode <code>cargo fmt</code> e <code>cargo test</code> de novo.</p>
             </Subchapter>
             <p id="4-confira-sua-arvore-de-arquivos" class="scroll-mt-4">A API 01 está pronta. Você construiu as operações de tarefas do domínio até as rotas Axum, com persistência no Turso e testes em cada camada. Obrigado por acompanhar o curso. Até a próxima!</p>
+            <Glossary terms={["cargo_commands", "tests", "clippy"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

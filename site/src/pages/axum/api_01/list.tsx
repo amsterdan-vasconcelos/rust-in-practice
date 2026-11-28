@@ -61,6 +61,7 @@ pub trait TaskRepository {
 `}</Code>
               <p>A assinatura nova é <code>find_all</code>. Se a consulta der certo, ela devolve um <code>Vec&lt;Task&gt;</code>. Quando o banco está vazio, o vetor vem vazio.</p>
             </Subchapter>
+            <Glossary terms={["trait", "vec", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters.implementeOCasoDeUso}>
             <p>Com <code>find_all</code> definido na interface, declare <code>list_tasks</code> e implemente o caso de uso que chama essa operação.</p>
@@ -92,6 +93,7 @@ impl<R: TaskRepository> ListTasks<R> {
 `}</Code>
               <p><code>ListTasks</code> usa o mesmo padrão de <code>CreateTask</code>. O construtor recebe o repositório e <code>execute</code> delega a consulta para <code>find_all</code>.</p>
             </Subchapter>
+            <Glossary terms={["modules", "generics", "trait", "vec", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Antes de testar o caso de uso, ensine o repositório em memória a devolver as tarefas salvas e a simular uma falha de leitura.</p>
@@ -134,6 +136,7 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p>O repositório em memória agora também devolve as tarefas guardadas. Ele pode simular uma falha de leitura para os testes.</p>
             </Subchapter>
+            <Glossary terms={["test_double", "vec", "mutex", "clone", "unwrap", "result"]} />
           </Chapter>
           <Chapter {...chapters.testeOCasoDeUso}>
             <p>Com o repositório em memória pronto, verifique como o caso de uso se comporta com tarefas, sem tarefas e quando a leitura falha.</p>
@@ -209,6 +212,7 @@ mod tests {
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários verificam a lista vazia, o retorno das tarefas salvas e a propagação de uma falha de leitura.</p>
             </Subchapter>
+            <Glossary terms={["test_double", "tokio", "tests", "unwrap", "vec", "result"]} />
           </Chapter>
           <Chapter {...chapters.rodeOsTestesDaAplicacao}>
             <p>Agora vamos rodar os três testes de <code>ListTasks</code>. O filtro do Cargo escolhe quais testes executar depois da compilação. Como <code>TaskRepository</code> passou a exigir <code>find_all</code>, o adaptador Turso também precisa declarar o método para o projeto compilar.</p>
@@ -246,6 +250,7 @@ impl TaskRepository for TursoTaskRepository {
             <Code language="bash">{`cargo test features::task::app::usecases::list_tasks::tests
 `}</Code>
             <p>O resumo deve mostrar <strong>3 testes aprovados</strong>. Com o caso de uso verificado, siga para a consulta no Turso.</p>
+            <Glossary terms={["cargo_commands", "trait", "tests"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com o caso de uso testado em memória, escreva a consulta no Turso e converta as linhas em entidades do domínio.</p>
@@ -308,7 +313,7 @@ pub async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
               </ol>
               <p>O import de <code>TaskRow</code> parte da raiz da crate. <code>find_tasks</code> usa <code>pub</code> para que o módulo do repositório possa chamar a função. O módulo continua privado na declaração <code>mod find_tasks;</code>.</p>
             </Subchapter>
-            <Glossary terms={["map", "result"]} />
+            <Glossary terms={["toasty", "sql_order", "iterators", "map", "map_err", "question_mark", "result", "clone"]} />
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
             <p>A consulta já ordena e reconstrói as tarefas. Substitua a versão provisória do repositório pelo arquivo completo abaixo para que <code>find_all</code> passe a chamar essa consulta.</p>
@@ -344,7 +349,7 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p><code>find_all</code> chama a função de consulta. O <code>derive(Clone)</code> permite copiar o repositório, pois seu único campo é um <code>Db</code> clonável. Os clones acessam o mesmo banco.</p>
             </Subchapter>
-            <Glossary terms={["clone"]} />
+            <Glossary terms={["clone", "trait", "result", "toasty"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
             <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com o repositório pronto, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>ListTasks</code> a <code>TaskServices</code> para disponibilizar a listagem ao handler e preserva o teste da aula de criação.</p>
@@ -412,6 +417,7 @@ mod tests {
 `}</Code>
               <p><code>TaskServices</code> passa a ter <code>create</code> e <code>list</code>. Como os construtores recebem o repositório por valor, um fica com o clone e o outro recebe o valor original.</p>
             </Subchapter>
+            <Glossary terms={["generics", "clone", "ownership", "memory_db", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.testeAOperacaoNoTurso}>
             <p>Antes de expor a listagem por HTTP, teste a consulta pelo próprio repositório. Os testes chamam <code>find_all()</code> com um banco Turso em memória.</p>
@@ -517,6 +523,7 @@ async fn rejects_invalid_fields_stored_in_database() {
             <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::queries
 `}</Code>
             <p>O Cargo ainda compila a crate inteira. O filtro executa só os testes da consulta, e a rota <code>GET /tasks</code> será implementada na próxima etapa.</p>
+            <Glossary terms={["memory_db", "sql_order", "tokio", "tests", "unwrap", "vec"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerERegistreARota}>
             <p>Com a consulta testada no Turso e <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
@@ -573,7 +580,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>post(create_task).get(list_tasks)</code> reúne os dois métodos na mesma rota. O Axum escolhe o handler pelo método da requisição.</p>
             </Subchapter>
-            <Glossary terms={["json"]} />
+            <Glossary terms={["router", "state", "json", "iterators", "from_into", "map_err", "into_response"]} />
           </Chapter>
           <Chapter {...chapters.testeARotaHttp}>
             <p>Com os serviços montados, envie requisições ao router e confira o status e o array JSON, inclusive quando não houver tarefas.</p>
@@ -648,12 +655,14 @@ async fn listing_failure_returns_internal_server_error() {
 `}</Code>
               <p><strong>HTTP · 3 testes novos.</strong> O router deve devolver um array vazio, listar as tarefas criadas e responder 500 quando a leitura falhar.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "json_format", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com os testes da listagem incluídos, rode a suíte na raiz de <code>tasks-api</code> para conferir também a criação de tarefas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resumo deve mostrar <strong>34 testes aprovados</strong>. A rota de criação continua coberta pela mesma suíte.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -722,6 +731,7 @@ async fn listing_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.experimenteComXh}>
             <p>Com <code>GET /tasks</code> disponível, inicie a API atualizada na pasta <code>tasks-api</code> e consulte as tarefas gravadas.</p>
@@ -732,6 +742,7 @@ async fn listing_failure_returns_internal_server_error() {
 `}</Code>
             <p>Espere <strong>200 OK</strong> com um array em JSON. Procure a tarefa criada na aula anterior. A ordem é por nome, com o ID como desempate. Um banco sem tarefas retorna <code>[]</code>.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

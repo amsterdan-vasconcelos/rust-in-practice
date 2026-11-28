@@ -53,6 +53,7 @@ uuid = { version = "1", features = ["v4"] }
               </ul>
               <p>Quando você rodar <code>cargo test</code> no fim da aula, o Cargo resolve as versões compatíveis, baixa o que ainda não estiver no cache e compila o projeto com as dependências. Comandos como <code>cargo build</code> e <code>cargo run</code> também preparam as dependências quando necessário. O <code>Cargo.lock</code> registra as versões exatas resolvidas para que o Cargo possa reutilizá-las nas próximas execuções.</p>
             </Subchapter>
+            <Glossary terms={["cargo_features", "thiserror", "uuid"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Comece na raiz da crate e vá até o domínio da lista. Cada mod registra um arquivo ou uma pasta na árvore lógica de Rust.</p>
@@ -84,7 +85,7 @@ pub mod list_name;
 `}</Code>
               <p>Declare os três arquivos que formam o domínio de listas. <code>list</code> contém a entidade e os outros dois módulos contêm os tipos dos seus campos.</p>
             </Subchapter>
-            <Glossary terms={["crate"]} />
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Vamos criar tipos próprios para o ID e o nome de uma lista. <strong>Newtype</strong> é um padrão de modelagem em Rust. Usamos uma <em>struct de tupla</em> com um único campo para envolver um tipo existente. Em <code>struct ListId(Uuid)</code>, os parênteses declaram o campo, que pode ser lido como <code>self.0</code> dentro de uma implementação do tipo. <a href="https://doc.rust-lang.org/book/ch20-04-advanced-types.html#type-safety-and-abstraction-with-the-newtype-pattern">Padrão newtype no Rust Book</a>.</p>
@@ -235,7 +236,7 @@ mod tests {
 `}</Code>
               <p>TryFrom&lt;String&gt; só constrói ListName se a validação passar. chars().count() conta valores Unicode após trim, em vez de contar os bytes da string.</p>
             </Subchapter>
-            <Glossary terms={["thiserror", "result"]} />
+            <Glossary terms={["newtype", "uuid", "fallible_conversion", "thiserror", "result", "domain_validation", "strings"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os dois tipos disponíveis, monte a lista com seu ID e um nome validado. A entidade recebe os valores já tipados.</p>
@@ -250,6 +251,7 @@ pub struct List {
 `}</Code>
               <p>A entidade junta um <code>ListId</code> e um <code>ListName</code>. Quando uma <code>List</code> é construída, cada campo já tem o tipo que representa seu valor no domínio.</p>
             </Subchapter>
+            <Glossary terms={["newtype", "domain_validation", "ownership"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -260,6 +262,7 @@ pub struct List {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 5 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -277,6 +280,7 @@ pub struct List {
     │   └── mod.rs
     └── main.rs
 `}</Code>
+            <Glossary terms={["modules", "cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <LessonReview questions={reviews[lesson.id]} />

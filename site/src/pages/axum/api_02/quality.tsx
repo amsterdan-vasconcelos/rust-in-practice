@@ -1,3 +1,4 @@
+import { Glossary } from "../../../components/glossary/Glossary"
 import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
@@ -41,6 +42,7 @@ export default function QualityLesson() {
             <Code language="bash">{`cargo clippy --all-targets -- -D warnings
 `}</Code>
             <p>O Clippy analisa o código de produção e os testes. A opção -D warnings faz avisos falharem a checagem. O projeto completo deve passar sem avisos.</p>
+            <Glossary terms={["cargo_commands", "tests", "clippy"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Você construiu duas features completas, do domínio às rotas, e conferiu o vínculo entre elas com testes. Obrigado por acompanhar o curso. Até a próxima!</p>

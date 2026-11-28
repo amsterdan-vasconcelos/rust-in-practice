@@ -102,7 +102,7 @@ mod tests {
 `}</Code>
               <p><code>ListServices::new</code> cria um repositório Turso e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.</p>
             </Subchapter>
-            <Glossary terms={["clone", "generics"]} />
+            <Glossary terms={["clone", "generics", "trait", "toasty", "memory_db", "tokio", "tests", "unwrap", "sql_parameters"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -113,6 +113,7 @@ mod tests {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 38 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -124,6 +125,7 @@ mod tests {
                 ├── mod.rs
                 └── services.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <LessonReview questions={reviews[lesson.id]} />

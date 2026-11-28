@@ -91,7 +91,7 @@ Use essa definição no corpo e no índice.
 
 ## Glossário compartilhado
 
-- Selecione para o `Glossary` apenas os termos que ajudam a entender o capítulo. Uma ocorrência incidental como `None` em uma impressão de depuração pode ficar só como código inline.
+- Cubra, de preferência, todos os conceitos relevantes apresentados ou usados no capítulo, inclusive nos blocos de código e nos testes. Cada glossário tem no máximo 10 verbetes. Se o capítulo trouxer mais conceitos, priorize os novos e os indispensáveis para acompanhar o raciocínio. Agrupe termos relacionados quando fizer sentido e explique os demais no texto. Capítulos de revisão, encerramento ou conferência podem ter menos verbetes ou dispensar o glossário quando não houver conceitos a retomar.
 - Reutilize entradas existentes. Para um termo novo, crie um arquivo TSX em `src/components/glossary/terms/`, use um identificador `snake_case` e registre-o em `src/components/glossary/terms.ts`. Exporte a entrada com `satisfies GlossaryEntry`.
 - Escreva `label` e `description` de forma que sirvam a qualquer curso. Comece pela ideia principal e use dados e tipos simples. Reserve o contexto específico da aula para a própria página. Use `example` para código demonstrável e `steps` para explicar a sequência quando isso ajudar.
 - Quando uma trait explicar o comportamento, mostre um `impl` manual ou o trecho pertinente da biblioteca. Leve da explicação básica ao detalhe técnico. Em `?`, por exemplo, mostre a mesma operação com `match` e com `?` antes de entrar em `Try`. Preencha `implementation` com `TraitImplementation` para o trecho vinculado à fonte e indique quando a versão exibida é um recorte ou adaptação didática.

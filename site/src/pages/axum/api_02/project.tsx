@@ -45,7 +45,7 @@ cd lists-and-tasks
             <Code language="bash">{`cargo init --bin --vcs none
 `}</Code>
             <p><code>cargo init</code> prepara a pasta atual. <code>--bin</code> cria um executável com <code>src/main.rs</code>, e <code>--vcs none</code> pula a criação automática de um repositório Git. O Cargo usa <code>lists-and-tasks</code> como nome do pacote no <code>Cargo.toml</code>.</p>
-            <Glossary terms={["cargo"]} />
+            <Glossary terms={["cargo", "crate"]} />
           </Chapter>
           <Chapter {...chapters.confiraOProjetoCriado}>
             <p>O Cargo já criou os dois arquivos abaixo. Confira o nome da crate e a função que executa quando você chama o programa.</p>
@@ -66,13 +66,14 @@ edition = "2024"
 `}</Code>
               <p>O manifesto dá nome e versão ao pacote e seleciona a edição 2024. A seção <code>[dependencies]</code> está pronta para receber as crates da próxima aula.</p>
             </Subchapter>
-            <Glossary terms={["crate"]} />
+            <Glossary terms={["crate", "cargo", "macro_bang"]} />
           </Chapter>
           <Chapter {...chapters.rodeOPrograma}>
             <p>Na pasta <code>lists-and-tasks</code>, compile e execute o binário para conferir que a crate está funcionando.</p>
             <Code language="bash">{`cargo run
 `}</Code>
             <p>O terminal deve imprimir <code>Hello, world!</code></p>
+            <Glossary terms={["cargo_commands"]} />
           </Chapter>
           <Chapter {...chapters.confiraOsArquivos}>
             <p>Depois de rodar o programa, a pasta do projeto tem estes arquivos. O Cargo gera <code>Cargo.lock</code> e <code>target/</code> na primeira compilação.</p>
@@ -83,6 +84,7 @@ edition = "2024"
 │   └── main.rs
 └── target/
 `}</Code>
+            <Glossary terms={["cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaCompreensao}>
             <LessonReview questions={reviews[lesson.id]} />

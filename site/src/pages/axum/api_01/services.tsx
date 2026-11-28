@@ -68,7 +68,7 @@ impl TaskServices {
               <p><code>TaskServices::new</code> recebe o banco aberto, cria o repositório do Turso e o entrega a <code>CreateTask::new</code>. Por isso o campo tem o tipo <code>CreateTask&lt;TursoTaskRepository&gt;</code>.</p>
               <p>O construtor monta valores. A gravação assíncrona continua em <code>execute</code>, quando chamarmos o caso de uso.</p>
             </Subchapter>
-            <Glossary terms={["generics", "async"]} />
+            <Glossary terms={["generics", "async", "ownership", "toasty"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOTesteDoServico}>
             <p>Agora vamos conferir se o serviço montado consegue criar e salvar uma tarefa.</p>
@@ -134,12 +134,14 @@ mod tests {
 `}</Code>
               <p>O teste passa um banco em memória ao serviço, chama <code>create.execute</code> e consulta a tabela pelo ID retornado. Assim, ele verifica se o caso de uso e o repositório foram conectados corretamente.</p>
             </Subchapter>
+            <Glossary terms={["memory_db", "tokio", "tests", "unwrap", "sql_parameters", "clone"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com o teste do serviço salvo, rode a suíte em <code>tasks-api</code> para conferir a montagem junto com os testes que já existiam.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>A suíte agora tem <strong>18 testes aprovados</strong>. O novo teste verifica a montagem do serviço com o banco.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -188,6 +190,7 @@ mod tests {
 │   └── main.rs
 └── target/
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

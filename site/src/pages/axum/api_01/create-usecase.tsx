@@ -58,6 +58,7 @@ uuid = { version = "1", features = ["v4"] }
             <p>Crie a pasta que vai guardar os casos de uso.</p>
             <Code language="bash">{`mkdir -p src/features/task/app/usecases
 `}</Code>
+            <Glossary terms={["cargo_features", "uuid"]} />
           </Chapter>
           <Chapter {...chapters.crieOCasoDeUso}>
             <p>Com o gerador de identificadores disponível, declare os módulos e escreva a operação que valida e salva a tarefa.</p>
@@ -96,7 +97,7 @@ impl<R: TaskRepository> CreateTask<R> {
               <p>Em <code>CreateTask&lt;R&gt;</code>, <code>R</code> é o tipo de repositório escolhido quando chamamos <code>new</code>. A restrição <code>R: TaskRepository</code> garante que o tipo sabe salvar a tarefa.</p>
               <p>Em <code>execute</code>, geramos o identificador, chamamos <code>Task::new</code> e pedimos ao repositório que grave a tarefa. O primeiro <code>?</code> devolve um erro de validação. O <code>?</code> depois de <code>.await</code> devolve uma falha de gravação. Só chegamos a <code>Ok(task)</code> quando as duas etapas dão certo.</p>
             </Subchapter>
-            <Glossary terms={["generics", "result", "question_mark", "async"]} />
+            <Glossary terms={["generics", "trait", "ownership", "uuid", "async", "result", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsTestes}>
             <p>O caso de uso já está pronto. Substitua o manifesto pela versão abaixo para declarar o Tokio como dependência de desenvolvimento. Em seguida, declare o módulo de apoio aos testes.</p>
@@ -122,7 +123,7 @@ mod test_repository;
 `}</Code>
               <p><code>#[cfg(test)]</code> carrega o repositório em memória quando compilamos os testes.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test"]} />
+            <Glossary terms={["cargo_features", "tokio", "cfg_test", "modules"]} />
           </Chapter>
           <Chapter {...chapters.monteORepositorioEmMemoria}>
             <p>Vamos implementar <code>TaskRepository</code> em memória para observar o que o caso de uso grava e simular falhas.</p>
@@ -152,7 +153,7 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p>Este repositório guarda tarefas em um vetor. Já vimos <code>Clone</code> na entidade: aqui, <code>task.clone()</code> coloca uma cópia no vetor mesmo que <code>save</code> tenha recebido só uma referência. O <code>Mutex</code> permite alterar o vetor por meio de <code>&amp;self</code> enquanto o método mantém a trava. O campo <code>fail_on_save</code> ajuda a simular um erro de gravação.</p>
             </Subchapter>
-            <Glossary terms={["clone", "as_ref", "mutex"]} />
+            <Glossary terms={["test_double", "mutex", "vec", "clone", "default", "as_ref", "unwrap", "ownership"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOsTestesDaCriacao}>
             <p>Com o repositório em memória pronto, substitua <code>create_task.rs</code> pela versão completa, que inclui os testes da criação.</p>
@@ -255,12 +256,14 @@ mod tests {
 `}</Code>
               <p>Os quatro testes novos conferem a tarefa salva, a rejeição de nomes e descrições inválidos e a mensagem devolvida quando a gravação falha.</p>
             </Subchapter>
+            <Glossary terms={["cfg_test", "tokio", "tests", "unwrap", "test_double", "as_ref", "result"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Agora rode a suíte na raiz de <code>tasks-api</code> para conferir os testes de domínio e do caso de uso juntos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Procure <strong>13 testes aprovados</strong>. Os 9 primeiros continuam conferindo o domínio. Os 4 novos exercitam a criação.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -287,6 +290,7 @@ mod tests {
 │   └── main.rs
 └── target/
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

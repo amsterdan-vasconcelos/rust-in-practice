@@ -59,6 +59,7 @@ pub mod domain;
 `}</Code>
               <p>O <code>mod</code> declara o arquivo <code>task_repository.rs</code>. O <code>pub</code> permite que os outros módulos usem a trait por esse caminho.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.declareOContrato}>
             <p>A aplicação precisa pedir que uma tarefa seja salva. A trait descreve essa operação para qualquer implementação de repositório.</p>
@@ -77,13 +78,14 @@ pub trait TaskRepository {
                 <li><code>async fn</code> permite que uma implementação espere uma operação, por exemplo, uma gravação no banco. Nesta aula, estamos só declarando a assinatura.</li>
               </ul>
             </Subchapter>
-            <Glossary terms={["trait", "as_ref", "result", "async"]} />
+            <Glossary terms={["trait", "as_ref", "result", "async", "ownership"]} />
           </Chapter>
           <Chapter {...chapters.confiraOProjeto}>
             <p>Rode a suíte para verificar se a declaração da trait compila junto com os testes que já existiam.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>A trait só acrescentou uma assinatura. Os <strong>9 testes do domínio</strong> continuam sendo toda a suíte deste ponto.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -106,6 +108,7 @@ pub trait TaskRepository {
 │   └── main.rs
 └── target/
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

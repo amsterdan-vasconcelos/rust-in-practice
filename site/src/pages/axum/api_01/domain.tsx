@@ -69,6 +69,7 @@ fn main() {
 `}</Code>
               <p>Aqui, <code>mod task;</code> declara o módulo que vamos escrever em <code>task.rs</code>, ao lado desse arquivo. O <code>pub</code> deixa outros módulos acessarem <code>task</code> pelo caminho do domínio.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAEstruturaDaTarefa}>
             <p>Crie o arquivo abaixo. A cada etapa, o novo bloco de <code>task.rs</code> já inclui o código anterior. Substitua o conteúdo inteiro do arquivo pela nova versão.</p>
@@ -96,7 +97,7 @@ pub struct Task {
             <Subchapter id="por-que-a-struct-e-os-campos-tem-pub" title={<>Por que a struct e os campos têm <code>pub</code></>}>
               <p>Em <code>pub struct Task</code>, o <code>pub</code> permite que outros módulos usem o tipo <code>Task</code> pelo caminho do módulo. Cada campo tem sua própria visibilidade. O <code>pub</code> de <code>name</code>, por exemplo, permite ler <code>task.name</code> diretamente. Isso ajuda quando outra parte da API precisa salvar a tarefa ou mostrar seus dados. Os campos públicos também podem ser alterados se a tarefa estiver em uma variável mutável. Vamos usar o construtor para aplicar as regras ao criar uma tarefa.</p>
             </Subchapter>
-            <Glossary terms={["option", "clone", "debug", "trait"]} />
+            <Glossary terms={["option", "strings", "clone", "debug", "trait"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteAValidacaoDoNome}>
             <p>A estrutura já guarda o nome. Agora vamos retirar os espaços das pontas e rejeitar nomes vazios ou longos demais.</p>
@@ -132,7 +133,7 @@ pub fn validate_name(value: String) -> Result<String, String> {
               <li><code>is_empty()</code> detecta quando o nome ficou vazio. <code>chars().count()</code> mede o texto já limpo. O nome precisa ter de 1 a 200 caracteres. Por exemplo, <code>á</code> conta como um, mesmo ocupando mais de um byte.</li>
               <li><code>to_owned()</code> transforma o trecho devolvido por <code>trim()</code> em uma <code>String</code> que a tarefa pode guardar.</li>
             </ol>
-            <Glossary terms={["result", "strings", "to_owned", "to_string"]} />
+            <Glossary terms={["result", "strings", "iterators", "to_owned", "to_string"]} />
           </Chapter>
           <Chapter {...chapters.acrescenteAValidacaoDaDescricao}>
             <p>A descrição é opcional. Quando houver texto, a validação precisa apenas respeitar o limite de tamanho.</p>
@@ -173,6 +174,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
 }
 `}</Code>
             <p>A função nova, <code>validate_description</code>, recebe o texto de uma descrição que está presente. Ela só verifica o limite de 5.000 caracteres. Se estiver dentro do limite, devolve o mesmo texto, com os espaços e as quebras de linha preservados. Uma string vazia também é válida. A função é pública para que o HTTP possa conferir a descrição antes de criar a tarefa.</p>
+            <Glossary terms={["option", "strings", "iterators", "result"]} />
           </Chapter>
           <Chapter {...chapters.useAsValidacoesAoCriarATarefa}>
             <p>As duas validações já estão definidas. Use-as em <code>Task::new</code> para verificar os dados na criação.</p>
@@ -231,7 +233,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
 `}</Code>
             <p>Agora <code>Task::new</code> reúne os passos da criação. O <code>pub</code> em <code>pub fn new</code> permite que outro módulo crie uma tarefa por esse caminho e aplique as validações. <code>Result&lt;Self, String&gt;</code> indica que o sucesso contém uma <code>Task</code>, pois <code>Self</code> é o nome do tipo dentro de <code>impl Task</code>.</p>
             <p>Em <code>validate_name(name)?</code>, o <code>?</code> pega o nome limpo quando recebe <code>Ok</code>. Se receber <code>Err</code>, encerra a função e devolve esse erro. Depois, o <code>match</code> valida o texto no caso de <code>Some(text)</code> e mantém <code>None</code> quando a descrição está ausente. Com os dados prontos, <code>Ok(Self &#123; ... &#125;)</code> devolve a tarefa.</p>
-            <Glossary terms={["result", "option", "question_mark"]} />
+            <Glossary terms={["result", "option", "enum_match", "question_mark", "ownership"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOsTestesDoDominio}>
             <p>Com a criação da tarefa pronta, vamos testar as entradas aceitas e os erros de validação.</p>
@@ -388,13 +390,14 @@ mod tests {
               <p>O bloco <code>mod tests</code> entrou no fim do arquivo. <code>#[cfg(test)]</code> inclui esse bloco quando o projeto é compilado para executar os testes. Cada função marcada com <code>#[test]</code> vira um caso que o Cargo executa.</p>
               <p>No primeiro teste, <code>assert_eq!</code> compara o nome limpo com o texto esperado. Os demais conferem nomes inválidos, limites de tamanho e a diferença entre uma descrição vazia e uma descrição ausente.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test", "macro_bang"]} />
+            <Glossary terms={["cfg_test", "tests", "macro_bang", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com os testes no fim de <code>task.rs</code>, rode a suíte dentro de <code>tasks-api</code>.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -413,6 +416,7 @@ mod tests {
 └── target/
 `}</Code>
             <p>Os testes que você acabou de rodar ficam dentro de <code>task.rs</code>, no bloco <code>mod tests</code>.</p>
+            <Glossary terms={["modules", "cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

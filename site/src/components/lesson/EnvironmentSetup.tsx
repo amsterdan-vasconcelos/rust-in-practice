@@ -1,3 +1,4 @@
+import { Glossary } from "../glossary/Glossary"
 import { Code } from "./Code"
 import { Chapter, Subchapter } from "./Lesson"
 
@@ -31,6 +32,7 @@ export function EnvironmentSetup(props: { exercise: string }) {
           <p>Essa variante instala o mise e ativa a ferramenta nos próximos terminais Zsh por meio do <code>.zshrc</code>.</p>
         </Subchapter>
         <p>Abra um novo terminal e avance para o capítulo 3. Se usar outro shell ou se sua distribuição oferecer o mise no gerenciador de pacotes, consulte as instruções do seu ambiente. <a href="https://mise.jdx.dev/installing-mise.html">Métodos de instalação do mise</a> · <a href="https://mise.jdx.dev/shell-setup.html">Ativação por shell</a></p>
+        <Glossary terms={["mise", "shell_path"]} />
       </Chapter>
       <Chapter {...environmentChapters.windows}>
         <p>Para usar o Windows sem WSL, abra o PowerShell e execute as duas linhas na mesma janela.</p>
@@ -38,6 +40,7 @@ export function EnvironmentSetup(props: { exercise: string }) {
 irm https://mise.run/powershell | iex
 `}</Code>
         <p>A primeira linha pede ao instalador que também adicione ao <code>Path</code> os atalhos das ferramentas gerenciadas pelo mise. A segunda baixa e executa o instalador oficial. Feche e reabra o PowerShell para que ele leia o <code>Path</code> atualizado. <a href="https://mise.jdx.dev/installing-mise.html#powershell-script">Instalação oficial no PowerShell</a></p>
+        <Glossary terms={["mise", "shell_path"]} />
       </Chapter>
       <Chapter {...environmentChapters.tools}>
         <p>Rust e <code>xh</code> são as duas ferramentas obrigatórias do curso. O Rust inclui o compilador <code>rustc</code> e o Cargo, que usaremos para criar, compilar e testar o projeto. O <code>xh</code> é o cliente HTTP de terminal que usaremos para enviar requisições à API.</p>
@@ -51,6 +54,7 @@ irm https://mise.run/powershell | iex
 `}</Code>
         <p><code>xh@latest</code> instala a versão mais recente do cliente HTTP e também a registra na configuração do seu usuário. O comando que você vai digitar nas aulas é <code>xh</code>. <a href="https://github.com/ducaale/xh">Documentação do xh</a></p>
         <p>Para compilar Rust, o sistema também precisa de um linker. No Windows com a toolchain MSVC, instale as ferramentas de compilação C++ do Visual Studio e o Windows SDK, se ainda não estiverem presentes. No Linux, use GCC ou Clang pelo gerenciador de pacotes da distribuição. <a href="https://doc.rust-lang.org/stable/book/ch01-01-installation.html">Requisitos de compilação do Rust por sistema</a></p>
+        <Glossary terms={["mise", "rust_toolchain", "cargo", "xh"]} />
       </Chapter>
       <Chapter {...environmentChapters.verify}>
         <p>Confira que os comandos das próximas aulas funcionam diretamente no terminal. Se precisar, abra uma nova janela após a instalação.</p>
@@ -63,6 +67,7 @@ irm https://mise.run/powershell | iex
         <Code language="bash">{`xh --version
 `}</Code>
         <p>O <code>xh</code> deve mostrar sua versão. Na aula de HTTP, você vai usá-lo para {props.exercise} no servidor local.</p>
+        <Glossary terms={["rust_toolchain", "cargo", "xh", "shell_path"]} />
       </Chapter>
     </>
   )

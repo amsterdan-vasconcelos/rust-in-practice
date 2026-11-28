@@ -58,6 +58,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 `}</Code>
               <p>A feature <code>turso</code> do Toasty habilita o driver local. <code>default-features = false</code> desliga as features padrão das duas crates. As features de <code>uuid</code> e <code>tokio</code> foram configuradas nas aulas de domínio e aplicação.</p>
             </Subchapter>
+            <Glossary terms={["cargo_features", "toasty"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>A conexão e as migrações serão usadas pelas duas features. Comece pela estrutura de <code>src/infra/database/turso</code>.</p>
@@ -93,6 +94,7 @@ pub mod error;
 `}</Code>
               <p><code>connection</code> expõe a abertura do banco. <code>error</code> expõe a função que classifica erros do driver para os repositórios.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Com os módulos globais declarados, crie a tabela de listas no script <code>0001</code> e o índice no <code>0002</code>. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.</p>
@@ -167,7 +169,7 @@ pub fn is_constraint(error: &Error) -> bool {
               </ol>
               <p><code>any</code> retorna <code>true</code> no primeiro acerto e <code>false</code> se percorrer toda a cadeia sem encontrar essa variante. Mais adiante, o repositório usa esse resultado para devolver <code>ListRepositoryError::ConstraintViolation</code>. Assim, ele identifica uma chave primária duplicada pelo tipo do erro, sem depender do texto da mensagem.</p>
             </Subchapter>
-            <Glossary terms={["result"]} />
+            <Glossary terms={["result", "sql_schema", "sql_index", "include_str", "toasty", "foreign_key", "error_source", "question_mark", "async"]} />
           </Chapter>
           <Chapter {...chapters.repositoryModules}>
             <p>Com a infraestrutura global do banco pronta, passe para a feature de listas. O diretório <code>repositories/turso</code> reúne os arquivos que implementam o contrato usando esse banco.</p>
@@ -231,6 +233,7 @@ impl From<toasty::Error> for ListRepositoryError {
 `}</Code>
               <p>Nas operações do repositório, <code>.exec(...).await</code> pode devolver um <code>toasty::Error</code>. Como as funções retornam <code>ListRepositoryError</code>, o operador <code>?</code> usa essa implementação de <code>From</code> para converter a falha antes de propagá-la. Deixe esse módulo pronto antes de escrever <code>save_list</code>, <code>find_list</code> e <code>find_lists</code>.</p>
             </Subchapter>
+            <Glossary terms={["modules", "trait", "error_source", "from_into", "enum_match"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com a conversão de erros pronta, implemente <code>ListRow</code>, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.</p>
@@ -329,6 +332,7 @@ pub async fn find_lists(
 `}</Code>
               <p>A consulta solicita até limit + 1 linhas. Ordenar por nome e depois por ID desempata listas com nomes iguais.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "fallible_conversion", "from_into", "map_err", "option", "sql_order", "pagination", "async", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com a criação e as consultas prontas, implemente a atualização e a exclusão usando a mesma conversão de erros. Por último, conecte essas operações à implementação de <code>ListRepository</code>.</p>
@@ -448,6 +452,7 @@ impl ListRepository for TursoListRepository {
 `}</Code>
               <p>O adaptador guarda um <code>Db</code> e implementa <code>ListRepository</code>. Cada método repassa o banco e os argumentos à operação correspondente, de modo que os casos de uso dependam do contrato.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "sql_parameters", "foreign_key", "enum_match", "clone", "trait", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Com o adaptador completo, verifique a gravação, as consultas, as alterações e o uso do índice com um banco em memória.</p>
@@ -844,7 +849,7 @@ async fn delete_returns_not_found_for_missing_id() {
 `}</Code>
               <p>Os testes verificam se a lista escolhida some e se o repositório devolve <code>NotFound</code> ao tentar excluir um ID que não existe.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test"]} />
+            <Glossary terms={["memory_db", "sql_index", "sql_order", "pagination", "foreign_key", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -855,6 +860,7 @@ async fn delete_returns_not_found_for_missing_id() {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 37 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -899,6 +905,7 @@ async fn delete_returns_not_found_for_missing_id() {
     │   └── mod.rs
     └── main.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
             <LessonReview questions={reviews[lesson.id]} />

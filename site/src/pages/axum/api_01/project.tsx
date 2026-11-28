@@ -102,7 +102,7 @@ cd tasks-api
                                 criação automática de um repositório Git.
                             </li>
                         </ul>
-                      <Glossary terms={["cargo"]} />
+                      <Glossary terms={["cargo", "crate"]} />
                     </Chapter>
                     <Chapter {...chapters.vejaOsArquivosCriados}>
                         <p>
@@ -151,7 +151,7 @@ edition = "2024"
 [dependencies]
 `}</Code>
                         </Subchapter>
-                      <Glossary terms={["macro_bang", "cargo"]} />
+                      <Glossary terms={["macro_bang", "cargo", "crate"]} />
                     </Chapter>
                     <Chapter {...chapters.rodeOPrograma}>
                         <p>
@@ -164,6 +164,7 @@ edition = "2024"
                             A última linha no terminal deve ser{" "}
                             <code>Hello, world!</code>.
                         </p>
+                      <Glossary terms={["cargo_commands"]} />
                     </Chapter>
                     <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
                         <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -180,6 +181,7 @@ edition = "2024"
                             <code>target/</code> guarda os arquivos da
                             compilação.
                         </p>
+                      <Glossary terms={["cargo_artifacts"]} />
                     </Chapter>
                   <Chapter {...chapters.review}>
                     <LessonReview questions={reviews[lesson.id]} />

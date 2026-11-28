@@ -66,6 +66,7 @@ tower = { version = "0.5", features = ["util"] }
               <p>A feature <code>derive</code> do Serde habilita <code>Serialize</code> e <code>Deserialize</code> via <code>#[derive(...)]</code>. Tokio passa para <code>[dependencies]</code>: <code>macros</code> habilita <code>#[tokio::main]</code>, <code>rt-multi-thread</code> fornece o runtime padrão desse atributo e <code>net</code> habilita <code>TcpListener</code>. Nos testes, <code>util</code> do Tower habilita <code>ServiceExt::oneshot</code> para enviar uma requisição ao router em memória.</p>
               <p>A feature <code>turso</code> do Toasty habilita o driver local. <code>default-features = false</code> desliga as features padrão das duas crates. As features de <code>uuid</code> e <code>tokio</code> foram configuradas nas aulas de domínio e aplicação.</p>
             </Subchapter>
+            <Glossary terms={["cargo_features", "router", "tokio", "serde", "http_tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Comece pela infraestrutura HTTP global. Os adaptadores de erro, corpo JSON, paginação e parâmetros de URL serão usados pelas duas features.</p>
@@ -90,6 +91,7 @@ pub mod path;
 `}</Code>
               <p>Este módulo expõe o formato de erro e os extratores de corpo JSON, paginação e parâmetros de caminho para listas e tarefas.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Implemente primeiro <code>ApiError</code>, que define o formato das falhas. Em seguida, use esse formato nos adaptadores de corpo JSON, paginação e parâmetros de URL.</p>
@@ -519,7 +521,7 @@ mod tests {
               <p>O argumento <code>infra::http</code> seleciona os testes dos adaptadores compartilhados pelo nome do módulo.</p>
             </Subchapter>
             <p>O resultado esperado é de 6 testes aprovados.</p>
-            <Glossary terms={["dto", "json", "from_into"]} />
+            <Glossary terms={["dto", "json", "from_into", "extractors", "serde", "into_response", "path_query", "pagination", "question_mark", "http"]} />
           </Chapter>
           <Chapter {...chapters.state}>
             <p>Com a infraestrutura HTTP pronta, prepare o estado que os handlers vão receber. Nesta etapa ele carrega os serviços de listas.</p>
@@ -554,7 +556,7 @@ impl AppState {
 `}</Code>
               <p>AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.</p>
             </Subchapter>
-            <Glossary terms={["arc"]} />
+            <Glossary terms={["arc", "clone", "state", "modules"]} />
           </Chapter>
           <Chapter {...chapters.featureModules}>
             <p>Com o estado disponível, organize os arquivos HTTP da feature. Eles vão usar os adaptadores globais já implementados.</p>
@@ -585,6 +587,7 @@ pub mod update_list;
 `}</Code>
               <p>O arquivo <code>error</code> fica privado porque só faz conversões para os handlers. Os demais módulos disponibilizam as operações, a resposta e o router da feature.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Comece pelo DTO que define como a lista aparece no JSON. Depois use esse DTO nos handlers de busca por ID e listagem paginada.</p>
@@ -683,7 +686,7 @@ pub async fn list_lists(
 `}</Code>
               <p><code>ApiPagination</code> entrega o limite e o deslocamento já validados. O caso de uso consulta a página e <code>PageResponse::from_page</code> converte seus itens para <code>ListResponse</code> antes da serialização.</p>
             </Subchapter>
-            <Glossary terms={["state"]} />
+            <Glossary terms={["dto", "state", "extractors", "pagination", "serde", "from_into", "enum_match", "into_response"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com a leitura pronta, implemente criação, atualização e exclusão. Observe o status 201 na criação e o 204 sem corpo na exclusão.</p>
@@ -815,6 +818,7 @@ pub async fn delete_list(
 `}</Code>
               <p>O caso de uso devolve <code>Deleted</code> ou <code>NotFound</code>. O handler traduz esses resultados em 204 sem corpo ou 404 com erro em JSON.</p>
             </Subchapter>
+            <Glossary terms={["router", "extractors", "dto", "serde", "json", "http", "enum_match", "into_response", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.listRoutes}>
             <p>Com todos os handlers prontos, reúna as cinco operações no router da feature. Em seguida ele será conectado ao router principal.</p>
@@ -843,6 +847,7 @@ pub fn router() -> Router<AppState> {
 `}</Code>
               <p>O router associa <code>GET</code> e <code>POST</code> a <code>/lists</code> e associa <code>GET</code>, <code>PUT</code> e <code>DELETE</code> a <code>/lists/&#123;id&#125;</code>. O tipo <code>Router&lt;AppState&gt;</code> indica que o estado ainda será fornecido pelo router principal.</p>
             </Subchapter>
+            <Glossary terms={["router", "http", "path_query"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Com as rotas da feature completas, monte o router principal em <code>src/app/</code>. Ele vai reunir as rotas de listas, a rota de saúde e as respostas para rotas ou métodos indisponíveis.</p>
@@ -926,6 +931,7 @@ async fn main() -> Result<(), String> {
               </ol>
               <p>As operações de abertura do banco, reserva da porta e execução do servidor podem falhar. Cada <code>map_err</code> converte o erro em uma <code>String</code> com o contexto da etapa, e <code>?</code> devolve esse erro sem executar o próximo passo. <code>Ok(())</code> é o retorno se a execução terminar com sucesso.</p>
             </Subchapter>
+            <Glossary terms={["router", "state", "tcp_listener", "tokio", "async", "result", "question_mark", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com o router montado, envie requisições em memória e confira as respostas para entradas válidas e inválidas.</p>
@@ -1240,6 +1246,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
 `}</Code>
               <p>O teste exclui uma lista pelo ID e faz um novo <code>GET</code> para verificar se o router responde 404.</p>
             </Subchapter>
+            <Glossary terms={["cfg_test", "http_tests", "http", "json_format", "path_query", "memory_db", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1250,6 +1257,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 54 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -1294,6 +1302,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
     │   └── mod.rs
     └── main.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter10}>
             <p>Com os testes passando, faça uma requisição ao servidor local e compare o status e o corpo da resposta.</p>
@@ -1307,6 +1316,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
 `}</Code>
             <p>Use <code>==</code> para enviar parâmetros na URL. A consulta deve retornar 200 com <code>items</code> e <code>pagination</code>. Pare o servidor com Ctrl+C antes de mudar os arquivos da próxima aula.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "json_format", "path_query", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter11}>
             <LessonReview questions={reviews[lesson.id]} />

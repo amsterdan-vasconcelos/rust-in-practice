@@ -59,6 +59,7 @@ pub mod task_name;
 `}</Code>
               <p>Declare os módulos da entidade <code>Task</code> e dos tipos de ID, nome e descrição.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>TaskId e TaskName protegem as regras da tarefa. TaskDescription valida o comprimento. Uma descrição vazia é um texto válido e continua diferente de uma descrição ausente.</p>
@@ -275,7 +276,7 @@ mod tests {
 `}</Code>
               <p>A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.</p>
             </Subchapter>
-            <Glossary terms={["option"]} />
+            <Glossary terms={["newtype", "option", "uuid", "fallible_conversion", "thiserror", "domain_validation", "strings", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>A entidade junta ID, ListId, nome e uma descrição opcional. Os testes verificam o vínculo e a preservação da descrição.</p>
@@ -295,6 +296,7 @@ pub struct Task {
 `}</Code>
               <p>A entidade guarda seu próprio <code>TaskId</code>, o <code>ListId</code> da lista à qual pertence, o nome e a descrição opcional.</p>
             </Subchapter>
+            <Glossary terms={["newtype", "option", "ownership", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -305,6 +307,7 @@ pub struct Task {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 62 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -321,6 +324,7 @@ pub struct Task {
             │   └── task_name.rs
             └── mod.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <LessonReview questions={reviews[lesson.id]} />

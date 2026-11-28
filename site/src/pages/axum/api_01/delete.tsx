@@ -76,6 +76,7 @@ pub trait TaskRepository {
 `}</Code>
               <p><code>delete</code> recebe o ID emprestado. <code>Deleted</code> confirma a exclusão e <code>NotFound</code> informa que o registro estava ausente. Uma falha técnica continua representada por <code>Err</code>.</p>
             </Subchapter>
+            <Glossary terms={["trait", "enum_match", "async", "result", "as_ref"]} />
           </Chapter>
           <Chapter {...chapters.implementeOCasoDeUso}>
             <p>Com o contrato de <code>delete</code> definido, declare <code>delete_task</code> e implemente o caso de uso que encaminha o ID ao repositório.</p>
@@ -109,7 +110,7 @@ impl<R: TaskRepository> DeleteTask<R> {
 `}</Code>
               <p><code>DeleteTask::execute</code> recebe o ID e passa uma referência ao repositório. Ele devolve o resultado da operação para que o handler decida qual resposta HTTP enviar.</p>
             </Subchapter>
-            <Glossary terms={["as_ref", "result"]} />
+            <Glossary terms={["modules", "generics", "as_ref", "result", "async"]} />
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Antes de testar o caso de uso, ensine o repositório em memória a remover somente a tarefa com o ID solicitado.</p>
@@ -193,6 +194,7 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p><code>retain</code> mantém no vetor as tarefas cujo ID é diferente do solicitado. Comparar o tamanho antes e depois indica se alguma foi apagada.</p>
             </Subchapter>
+            <Glossary terms={["test_double", "mutex", "unwrap", "vec", "closures", "enum_match"]} />
           </Chapter>
           <Chapter {...chapters.testeOCasoDeUso}>
             <p>Com o repositório em memória atualizado, confira o que a aplicação devolve ao excluir uma tarefa, ao receber um ID ausente e quando a gravação falha.</p>
@@ -326,6 +328,7 @@ impl TaskRepository for TursoTaskRepository {
             <Code language="bash">{`cargo test features::task::app::usecases::delete_task::tests
 `}</Code>
             <p>O resumo deve mostrar <strong>3 testes aprovados</strong>.</p>
+            <Glossary terms={["tokio", "tests", "unwrap", "test_double", "enum_match", "trait"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com o caso de uso testado em memória, implemente a exclusão no Turso e use o número de linhas afetadas para saber se a tarefa existia.</p>
@@ -366,6 +369,7 @@ pub async fn delete_task(database: &Db, id: &str) -> Result<DeleteTaskOutcome, S
               <p>A função usa <code>pub</code> para que o repositório possa chamá-la. A declaração <code>mod delete_task;</code> mantém o módulo privado.</p>
               <p>O <code>bind(id)</code> preenche o parâmetro de <code>WHERE id = ?1</code>. O número de linhas afetadas indica se a tarefa existia. Zero linhas vira <code>NotFound</code>.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "sql_parameters", "enum_match", "map_err", "question_mark", "async", "clone"]} />
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
             <p>A função SQL já informa se uma linha foi removida. Ligue-a ao método <code>delete</code> do repositório para expor esse resultado ao caso de uso. Substitua a versão provisória do adaptador pelo arquivo completo abaixo.</p>
@@ -412,6 +416,7 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>Acrescente <code>delete</code> à implementação da trait do repositório. O método delega a exclusão para a função SQL.</p>
             </Subchapter>
+            <Glossary terms={["trait", "enum_match", "toasty", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters.testeAOperacaoNoTurso}>
             <p>Antes de expor a exclusão por HTTP, teste a operação pelo próprio repositório. Os testes chamam <code>delete()</code> com um banco Turso em memória.</p>
@@ -495,6 +500,7 @@ async fn returns_delete_failure() {
             <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::deletes
 `}</Code>
             <p>O resumo deve mostrar <strong>3 testes aprovados</strong>.</p>
+            <Glossary terms={["memory_db", "tokio", "tests", "unwrap", "enum_match"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
             <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com a exclusão verificada no Turso, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>DeleteTask</code> a <code>TaskServices</code> e preserva o teste da aula de criação.</p>
@@ -570,6 +576,7 @@ mod tests {
 `}</Code>
               <p><code>TaskServices</code> passa a montar também <code>DeleteTask</code>. Os quatro casos de uso recebem repositórios com acesso ao mesmo banco.</p>
             </Subchapter>
+            <Glossary terms={["generics", "clone", "ownership", "toasty"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerERegistreARota}>
             <p>Com o serviço disponível, passe para a camada HTTP. Declare o módulo e escreva o handler para <code>DELETE /tasks/&#123;id&#125;</code> e registre a rota, que responde sem corpo quando a remoção dá certo.</p>
@@ -640,6 +647,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>.delete(delete_task)</code> acrescenta o DELETE ao caminho que já atende PUT. O método da requisição define qual handler vai executar.</p>
             </Subchapter>
+            <Glossary terms={["router", "extractors", "state", "into_response", "enum_match", "http"]} />
           </Chapter>
           <Chapter {...chapters.testeARotaHttp}>
             <p>Envie requisições <code>DELETE</code> ao router e confira a resposta vazia, o retorno para uma tarefa ausente e a falha de persistência.</p>
@@ -734,12 +742,14 @@ async fn persistence_failure_returns_internal_server_error() {
 `}</Code>
               <p><strong>HTTP · 3 testes novos.</strong> Os cenários conferem status 204 com corpo vazio e exclusão seletiva, status 404 para ID ausente e status 500 quando o banco falha.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com os testes da exclusão incluídos, rode a suíte na raiz de <code>tasks-api</code> para verificar as quatro operações do CRUD.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resumo deve mostrar <strong>57 testes aprovados</strong>. Os quatro métodos do CRUD já estão cobertos pela suíte.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -818,6 +828,7 @@ async fn persistence_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.experimenteComXh}>
             <p>Com <code>DELETE /tasks/&#123;id&#125;</code> disponível, inicie a API atualizada na pasta <code>tasks-api</code>. Crie uma tarefa só para este exercício.</p>
@@ -831,6 +842,7 @@ async fn persistence_failure_returns_internal_server_error() {
 `}</Code>
             <p>Substitua <code>ID_DA_TAREFA</code> pelo UUID copiado. A resposta deve ser <strong>204 No Content</strong>, com o corpo vazio. Repita o mesmo comando para ver o <strong>404 Not Found</strong> de uma tarefa que já não existe.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "path_query"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

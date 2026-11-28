@@ -69,6 +69,7 @@ pub trait TaskRepository {
 `}</Code>
               <p><code>update</code> recebe a tarefa com os novos dados. O resultado <code>Updated</code> significa que o registro foi encontrado e atualizado. <code>NotFound</code> significa que o ID estava ausente. <code>Err</code> ainda representa falha.</p>
             </Subchapter>
+            <Glossary terms={["trait", "enum_match", "option", "result", "async"]} />
           </Chapter>
           <Chapter {...chapters.implementeOCasoDeUso}>
             <p>Com o contrato de <code>update</code> definido, declare <code>update_task</code> e implemente o caso de uso que valida os dados e chama o repositório.</p>
@@ -114,7 +115,7 @@ impl<R: TaskRepository> UpdateTask<R> {
 `}</Code>
               <p>O caso de uso passa o ID recebido a <code>Task::new</code> para validar os novos dados. Se o repositório atualizar a tarefa, devolve <code>Ok(Some(task))</code>. Se o ID estiver ausente, devolve <code>Ok(None)</code>. Um erro de validação ou persistência sai como <code>Err</code>.</p>
             </Subchapter>
-            <Glossary terms={["result", "option"]} />
+            <Glossary terms={["generics", "result", "option", "question_mark", "enum_match", "domain_validation"]} />
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Para testar a atualização na aplicação, acrescente ao repositório em memória uma operação que procure pelo ID e substitua apenas a tarefa encontrada.</p>
@@ -179,6 +180,7 @@ impl TaskRepository for InMemoryTaskRepository {
 `}</Code>
               <p>A busca pelo ID encontra a posição que devemos atualizar no vetor. O fake usa as mesmas variantes de resultado do contrato e permite simular erro.</p>
             </Subchapter>
+            <Glossary terms={["test_double", "mutex", "vec", "iterators", "closures", "clone", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.testeOCasoDeUso}>
             <p>Use o repositório em memória para conferir a atualização, a rejeição de dados inválidos, a ausência da tarefa e uma falha de gravação.</p>
@@ -374,6 +376,7 @@ impl TaskRepository for TursoTaskRepository {
             <Code language="bash">{`cargo test features::task::app::usecases::update_task::tests
 `}</Code>
             <p>O resumo deve mostrar <strong>5 testes aprovados</strong>.</p>
+            <Glossary terms={["test_double", "tokio", "tests", "unwrap", "enum_match", "result"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAOperacaoNoTurso}>
             <p>Com o caso de uso testado em memória, implemente a atualização no Turso e trate o caso em que nenhuma linha corresponde ao identificador.</p>
@@ -424,6 +427,7 @@ pub async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome
               <p>O <code>WHERE id = ?3</code> limita a atualização a uma tarefa. Se uma linha for afetada, devolvemos <code>Updated</code>. Se nenhuma linha for afetada, devolvemos <code>NotFound</code>, que o handler transforma em <code>404 Not Found</code>. Uma falha na execução segue pelo <code>map_err</code> como erro do repositório.</p>
               <p>As chamadas a <code>bind</code> e <code>bind_typed</code> passam o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> informa que a descrição é texto mesmo quando o valor enviado é <code>NULL</code>.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "sql_parameters", "option", "enum_match", "clone", "map_err", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
             <p>Com a operação SQL pronta, implemente <code>update</code> no repositório para devolver à aplicação o resultado da atualização. Substitua a versão provisória do adaptador pelo arquivo completo abaixo.</p>
@@ -465,6 +469,7 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>O adaptador implementa o novo método chamando <code>update_task</code>. Os métodos de criação e consulta continuam no mesmo repositório.</p>
             </Subchapter>
+            <Glossary terms={["trait", "enum_match", "toasty", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters.testeAOperacaoNoTurso}>
             <p>Antes de expor a atualização por HTTP, teste a operação pelo próprio repositório. Os testes chamam <code>update()</code> com um banco Turso em memória.</p>
@@ -575,6 +580,7 @@ async fn returns_update_failure() {
             <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::updates
 `}</Code>
             <p>O resumo deve mostrar <strong>4 testes aprovados</strong>.</p>
+            <Glossary terms={["memory_db", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "option"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
             <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com a atualização verificada no Turso, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>UpdateTask</code> a <code>TaskServices</code> e preserva o teste da aula de criação.</p>
@@ -644,6 +650,7 @@ mod tests {
 `}</Code>
               <p>Acrescente <code>update</code> aos serviços. Ele recebe um repositório que acessa o mesmo banco usado pelas outras operações.</p>
             </Subchapter>
+            <Glossary terms={["generics", "clone", "ownership", "toasty"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandler}>
             <p>Com o serviço disponível, passe para a camada HTTP. Declare o módulo e escreva o handler que lê o ID na URL, valida os novos dados e converte o resultado em resposta HTTP.</p>
@@ -709,7 +716,7 @@ pub async fn update_task(
               <p><code>Path&lt;String&gt;</code> retira o ID da URL. O JSON fornece o nome e a descrição. Se o cliente omitir a descrição ou enviar <code>null</code>, o novo valor será <code>None</code> e a descrição anterior será removida.</p>
               <p>Depois de validar a entrada e executar a atualização, <code>ok_or</code> transforma <code>None</code> em 404. Uma falha do repositório vira 500 e uma tarefa atualizada volta como JSON.</p>
             </Subchapter>
-            <Glossary terms={["option"]} />
+            <Glossary terms={["router", "extractors", "state", "dto", "serde", "option", "enum_match", "into_response"]} />
           </Chapter>
           <Chapter {...chapters.registreARota}>
             <p>Com o handler pronto, associe-o ao método <code>PUT</code> no caminho de uma tarefa específica.</p>
@@ -733,6 +740,7 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>put(update_task)</code> registra o método PUT no caminho de uma tarefa específica, <code>/tasks/&#123;id&#125;</code>.</p>
             </Subchapter>
+            <Glossary terms={["router", "http", "path_query"]} />
           </Chapter>
           <Chapter {...chapters.testeARotaHttp}>
             <p>Agora envie requisições <code>PUT</code> ao router para conferir a resposta, os dados persistidos e a rejeição de entradas inválidas.</p>
@@ -921,12 +929,14 @@ async fn persistence_failure_returns_internal_server_error() {
 `}</Code>
               <p><strong>HTTP · 5 testes novos.</strong> Os cenários verificam a resposta atualizada, descrição omitida ou nula, ID ausente, dados inválidos e erro de banco.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "json_format", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com os testes do <code>PUT</code> no lugar, rode a suíte na raiz de <code>tasks-api</code> para verificar todas as operações da API.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resumo deve mostrar <strong>48 testes aprovados</strong>. Os testes com mais de uma tarefa conferem que o PUT preserva os outros registros.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -1000,6 +1010,7 @@ async fn persistence_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.experimenteComXh}>
             <p>Com a rota de atualização pronta, rode a versão atualizada da API na pasta <code>tasks-api</code> e atualize a tarefa do exercício anterior.</p>
@@ -1013,6 +1024,7 @@ async fn persistence_failure_returns_internal_server_error() {
 `}</Code>
             <p>Confira se a listagem também mostra o novo nome para o mesmo ID.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "path_query", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />

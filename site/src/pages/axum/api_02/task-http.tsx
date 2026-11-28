@@ -64,7 +64,7 @@ impl AppState {
 `}</Code>
               <p>AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.</p>
             </Subchapter>
-            <Glossary terms={["arc"]} />
+            <Glossary terms={["arc", "clone", "state"]} />
           </Chapter>
           <Chapter {...chapters.chapter1}>
             <p>Com o estado pronto, prepare a borda HTTP da feature. Comece pelos módulos, pelo DTO de resposta e pela conversão dos erros de aplicação.</p>
@@ -172,7 +172,7 @@ impl From<ListTasksError> for ApiError {
 `}</Code>
               <p>As conversões mapeiam dados inválidos para 400, lista inexistente para 404 e banco ocupado para 503. As demais falhas do repositório viram 500.</p>
             </Subchapter>
-            <Glossary terms={["dto"]} />
+            <Glossary terms={["modules", "dto", "serde", "from_into", "enum_match", "into_response", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>No POST, o corpo inclui list_id. A consulta recebe o ID da lista na URL e a paginação na query string. A mesma lista pode existir e retornar uma página sem itens.</p>
@@ -258,7 +258,7 @@ pub async fn list_tasks(
 `}</Code>
               <p>O handler recebe o <code>ListId</code> da URL e a paginação da query string. O caso de uso retorna a página da lista pedida, que <code>PageResponse</code> transforma em JSON com itens e metadados.</p>
             </Subchapter>
-            <Glossary terms={["state"]} />
+            <Glossary terms={["state", "extractors", "pagination", "path_query", "dto", "serde", "result", "question_mark", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Com a criação e a consulta prontas, escreva a atualização e a exclusão. O PUT recebe o ID da tarefa e substitui seus dados mutáveis. Para manter a descrição, envie o valor de novo. O DELETE retorna 204 quando a tarefa é removida.</p>
@@ -344,6 +344,7 @@ pub async fn delete_task(
 `}</Code>
               <p>O handler recebe um <code>TaskId</code> validado e chama o caso de uso. <code>Deleted</code> vira 204 sem corpo e <code>NotFound</code> vira 404 com erro em JSON.</p>
             </Subchapter>
+            <Glossary terms={["state", "extractors", "dto", "option", "enum_match", "result", "question_mark", "http", "into_response"]} />
           </Chapter>
           <Chapter {...chapters.taskRoutes}>
             <p>Com os handlers prontos, reúna as operações no router de tarefas. O router principal vai receber este conjunto de rotas na próxima etapa.</p>
@@ -368,6 +369,7 @@ pub fn router() -> Router<AppState> {
 `}</Code>
               <p>O router registra <code>POST /tasks</code>, <code>PUT</code> e <code>DELETE</code> em <code>/tasks/&#123;id&#125;</code> e a listagem em <code>GET /lists/&#123;id&#125;/tasks</code>. A URL da listagem identifica a lista que deve ser consultada.</p>
             </Subchapter>
+            <Glossary terms={["router", "http", "path_query"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os dois routers de feature prontos, conecte-os no router principal. Ele passa o estado atualizado para todos os handlers.</p>
@@ -397,6 +399,7 @@ pub fn router(state: AppState) -> Router {
 `}</Code>
               <p>O router principal passa a combinar as rotas de listas e tarefas. <code>with_state</code> entrega a mesma instância de <code>AppState</code> às duas features.</p>
             </Subchapter>
+            <Glossary terms={["router", "state", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com as rotas conectadas, prepare a suíte de tarefas. Primeiro declare os módulos e atualize o apoio compartilhado, depois envie as requisições pelos testes.</p>
@@ -816,6 +819,7 @@ async fn rejects_invalid_id() {
 `}</Code>
               <p>Os testes conferem 204 para a remoção seletiva, 404 para uma tarefa ausente e 400 para um ID que não pode ser interpretado.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "json_format", "path_query", "memory_db", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Com as rotas de tarefas cobertas, verifique primeiro a cascata no teste de exclusão de listas. Depois prepare a suíte de paginação para conferir o isolamento entre listas e o formato das páginas.</p>
@@ -1118,6 +1122,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
 `}</Code>
               <p>Os testes passam consultas inválidas ao router e conferem a resposta JSON 400 devolvida pelo extrator, antes de o handler receber a paginação.</p>
             </Subchapter>
+            <Glossary terms={["foreign_key", "pagination", "http_tests", "http", "json_format", "path_query", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1128,6 +1133,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 128 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -1166,6 +1172,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
                 │   └── update_task.rs
                 └── mod.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
             <p>Com os testes passando, faça uma requisição ao servidor local e compare o status e o corpo da resposta.</p>
@@ -1182,6 +1189,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset==0
 `}</Code>
             <p>A consulta deve retornar 200 e trazer a tarefa em <code>items</code>. Ao terminar, pare o servidor com Ctrl+C.</p>
+            <Glossary terms={["cargo_commands", "xh", "http", "path_query", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.chapter10}>
             <LessonReview questions={reviews[lesson.id]} />

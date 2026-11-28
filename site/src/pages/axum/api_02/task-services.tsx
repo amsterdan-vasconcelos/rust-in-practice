@@ -118,7 +118,7 @@ mod tests {
 `}</Code>
               <p><code>TaskServices::new</code> repassa o mesmo banco aos casos de uso. O teste cria uma tarefa e a encontra pelo serviço de listagem, confirmando que ambos usam a mesma base.</p>
             </Subchapter>
-            <Glossary terms={["clone"]} />
+            <Glossary terms={["clone", "generics", "trait", "toasty", "memory_db", "sql_parameters", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -129,6 +129,7 @@ mod tests {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 103 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -140,6 +141,7 @@ mod tests {
                 ├── mod.rs
                 └── services.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <LessonReview questions={reviews[lesson.id]} />

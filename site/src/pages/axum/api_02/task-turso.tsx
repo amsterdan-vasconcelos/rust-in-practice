@@ -96,6 +96,7 @@ pub async fn connect(database: &Db) -> Result<Connection, Error> {
 `}</Code>
               <p>open_database registra os modelos e executa os scripts SQL. O helper connect habilita as chaves estrangeiras sempre que obtém uma conexão para executar uma operação.</p>
             </Subchapter>
+            <Glossary terms={["modules", "sql_schema", "sql_index", "foreign_key", "include_str", "toasty", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.databaseTests}>
             <p>Antes de implementar o repositório de tarefas, teste as migrações e a conexão global. A suíte verifica se é possível migrar um banco antigo, reabrir o arquivo preservando os dados e rejeitar tarefas órfãs.</p>
@@ -275,6 +276,7 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
               <p>O filtro roda os testes de conexão e migração sem incluir a suíte dos repositórios.</p>
             </Subchapter>
             <p>O resultado esperado é de 3 testes aprovados.</p>
+            <Glossary terms={["toasty", "sql_schema", "foreign_key", "tokio", "tests", "unwrap", "uuid"]} />
           </Chapter>
           <Chapter {...chapters.chapter1}>
             <p>Com a conexão e o esquema atualizados, prepare o repositório de tarefas. Os próximos arquivos pertencem à infraestrutura da feature.</p>
@@ -317,6 +319,7 @@ mod tests;
 `}</Code>
               <p>Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador <code>turso_task_repository</code> fica público e a suíte só é declarada durante os testes.</p>
             </Subchapter>
+            <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Comece por <code>TaskRow</code>, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.</p>
@@ -467,6 +470,7 @@ pub async fn find_tasks_by_list(
 `}</Code>
               <p>O LEFT JOIN parte da lista. Quando ela existe e a página não tem tarefas, a lista ainda aparece na consulta com as colunas da tarefa nulas.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "sql_parameters", "fallible_conversion", "map_err", "option", "sql_order", "pagination", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com a gravação e a consulta prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte as operações à implementação de <code>TaskRepository</code>.</p>
@@ -630,6 +634,7 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>O adaptador guarda um <code>Db</code> e implementa <code>TaskRepository</code> delegando as quatro operações aos módulos SQL.</p>
             </Subchapter>
+            <Glossary terms={["toasty", "error_source", "from_into", "sql_parameters", "sql_returning", "sql_transaction", "option", "enum_match", "trait", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com o repositório completo, prepare o banco em memória e teste a gravação, a consulta e o plano usado para paginar.</p>
@@ -1087,7 +1092,7 @@ async fn listing_uses_its_composite_index() {
 `}</Code>
               <p>EXPLAIN QUERY PLAN examina a mesma consulta que o repositório usa. O teste procura o índice esperado no plano.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test"]} />
+            <Glossary terms={["memory_db", "sql_index", "sql_order", "pagination", "foreign_key", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Use o mesmo banco de teste para conferir a atualização seletiva, o rollback e a exclusão de tarefas.</p>
@@ -1315,6 +1320,7 @@ async fn deleting_list_cascades_to_tasks() {
 `}</Code>
               <p>A suíte verifica que excluir uma tarefa mantém a lista e as demais tarefas. Também cobre um ID ausente e confirma que excluir a lista remove suas tarefas em cascata.</p>
             </Subchapter>
+            <Glossary terms={["sql_transaction", "sql_parameters", "memory_db", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1325,6 +1331,7 @@ async fn deleting_list_cascades_to_tasks() {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 102 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -1364,6 +1371,7 @@ async fn deleting_list_cascades_to_tasks() {
                 ├── mod.rs
                 └── tests.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
             <LessonReview questions={reviews[lesson.id]} />

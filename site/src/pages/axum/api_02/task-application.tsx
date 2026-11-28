@@ -121,7 +121,7 @@ pub trait TaskRepository {
 `}</Code>
               <p>Na listagem por lista, None indica que a lista não existe. Some com um vetor vazio indica que existe, mas não há itens para devolver naquela página.</p>
             </Subchapter>
-            <Glossary terms={["trait", "result"]} />
+            <Glossary terms={["modules", "trait", "enum_match", "thiserror", "result", "option", "async", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Com a interface pronta, implemente as operações que a aplicação oferece. Cada caso de uso delega o acesso aos dados ao repositório.</p>
@@ -314,6 +314,7 @@ impl<R: TaskRepository> DeleteTask<R> {
 `}</Code>
               <p>O caso de uso passa o ID ao repositório e deixa o chamador distinguir <code>Deleted</code>, <code>NotFound</code> e uma falha técnica.</p>
             </Subchapter>
+            <Glossary terms={["modules", "generics", "trait", "result", "option", "enum_match", "async", "question_mark", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Com os casos de uso implementados, prepare a estrutura dos testes e o repositório em memória antes dos cenários. Ele também permite simular lista ausente e falha técnica.</p>
@@ -468,8 +469,9 @@ pub fn task(list_id: ListId, name: &str) -> Task {
 }
 `}</Code>
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
+              <p>Quando o teste clona o repositório, o <code>Arc</code> compartilha o mesmo vetor com o caso de uso. O <code>Mutex</code> dá acesso exclusivo ao vetor enquanto ele está travado. Se <code>lock()</code> falhar, <code>unwrap()</code> interrompe o teste, porque ele já não pode confiar no repositório de apoio.</p>
             </Subchapter>
-            <Glossary terms={["mutex"]} />
+            <Glossary terms={["arc", "mutex", "unwrap", "clone", "vec", "iterators", "closures", "sort_keys", "pagination", "let_else"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Use o repositório em memória para conferir criação, ausência da lista, página vazia e propagação dos erros.</p>
@@ -625,6 +627,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 `}</Code>
               <p>Os testes verificam que uma lista vazia produz uma página vazia, que o deslocamento e <code>has_more</code> funcionam e que lista ausente e falha de persistência produzem erros diferentes.</p>
             </Subchapter>
+            <Glossary terms={["tokio", "tests", "test_double", "option", "result", "enum_match", "unwrap", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Confira se a atualização preserva o ID e o vínculo com a lista, e se a exclusão remove apenas a tarefa indicada.</p>
@@ -812,6 +815,7 @@ async fn propagates_repository_failure_without_deleting() {
 `}</Code>
               <p>Os testes verificam a remoção seletiva, o <code>NotFound</code> ao repetir a exclusão ou usar um ID ausente e a preservação das tarefas quando o repositório falha.</p>
             </Subchapter>
+            <Glossary terms={["tokio", "tests", "test_double", "enum_match", "option", "unwrap", "clone", "ownership"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -822,6 +826,7 @@ async fn propagates_repository_failure_without_deleting() {
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 77 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
@@ -849,6 +854,7 @@ async fn propagates_repository_failure_without_deleting() {
             │       └── update_task.rs
             └── mod.rs
 `}</Code>
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <LessonReview questions={reviews[lesson.id]} />

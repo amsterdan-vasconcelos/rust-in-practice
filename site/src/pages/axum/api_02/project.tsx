@@ -32,11 +32,7 @@ export default function ProjectLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <Chapter {...chapters.crieAPastaDaApi}>
-            <p>Você vai construir uma API de listas e tarefas do zero. Use o Rust estável atualizado. O Toasty exige Rust 1.95 ou superior. Escolha a pasta que vai receber o novo projeto e confira as versões do compilador e do Cargo.</p>
-            <Code language="bash">{`rustc --version
-`}</Code>
-            <Code language="bash">{`cargo --version
-`}</Code>
+            <p>Com o Rust e o <code>xh</code> preparados na aula anterior, você já pode criar a API de listas e tarefas do zero. Escolha a pasta que vai receber o projeto.</p>
             <p>Abra o terminal onde você quer guardar o projeto. Crie uma pasta nova chamada <code>lists-and-tasks</code> e entre nela.</p>
             <Code language="bash">{`mkdir lists-and-tasks
 cd lists-and-tasks

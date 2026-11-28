@@ -47,9 +47,11 @@ A opção --project-root permite conferir o baseline contra outra cópia da API;
 5. No checkpoint completo, copia o Cargo.lock documentado para fixar as dependências da base.
 6. No final, roda Clippy com -D warnings, confere os nomes dos 128 testes e compara todos os arquivos do baseline.
 
-A ferramenta não executa cargo add nem os comandos curl. Os comandos de instalação são orientações para o aluno; os arquivos completos definem o manifesto verificado. Os intervalos em Cargo.toml permitem novas resoluções; Cargo.lock congela a resolução concluída. Dependências de versões iniciais precisam estar disponíveis para --offline funcionar; se não estiverem, rode sem --offline.
+A ferramenta não executa cargo add nem os comandos xh. Os comandos de instalação são orientações para o aluno; os arquivos completos definem o manifesto verificado. Os intervalos em Cargo.toml permitem novas resoluções; Cargo.lock congela a resolução concluída. Dependências de versões iniciais precisam estar disponíveis para --offline funcionar; se não estiverem, rode sem --offline.
 
 ## Checkpoints efetivamente verificados
+
+A aula de ambiente vem antes da criação do pacote e fica fora da contagem de checkpoints Rust.
 
 | Aula | Testes aprovados |
 | --- | --- |
@@ -67,7 +69,7 @@ A ferramenta não executa cargo add nem os comandos curl. Os comandos de instala
 | 11-quality | 128 |
 
 O verificador reconstrói todos os checkpoints, roda o Clippy final e compara o
-inventário de testes e o conteúdo dos arquivos com o baseline. Os exemplos curl
+inventário de testes e o conteúdo dos arquivos com o baseline. Os exemplos com xh
 são um roteiro manual de uso por TCP.
 
 ## Manutenção da base

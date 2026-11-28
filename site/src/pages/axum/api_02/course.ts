@@ -3,14 +3,25 @@ export const coursePath = "/listas-e-tarefas"
 
 const groups = [
   {
-    title: "Listas",
+    title: "Preparação",
     lessons: [
+      {
+        id: "setup",
+        title: "Prepare o ambiente com mise, Rust e xh",
+        expectedTests: 0,
+        load: () => import("./setup"),
+      },
       {
         id: "00-project",
         title: "Crie o projeto de listas e tarefas",
         expectedTests: 0,
         load: () => import("./project"),
       },
+    ],
+  },
+  {
+    title: "Listas",
+    lessons: [
       {
         id: "01-list-domain",
         title: "Modele o domínio das listas",

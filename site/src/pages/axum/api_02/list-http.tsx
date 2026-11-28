@@ -1270,12 +1270,12 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <p>Na pasta lists-and-tasks, inicie o servidor. Abra outro terminal para enviar as requisições.</p>
             <Code language="bash">{`cargo run
 `}</Code>
-            <Code language="bash">{`curl -i -H 'Content-Type: application/json' -d '{"name":"Estudos"}' http://127.0.0.1:3000/lists
+            <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
 `}</Code>
-            <p>A criação deve retornar 201 e incluir o ID da lista. Guarde esse ID para usar no exercício de tarefas.</p>
-            <Code language="bash">{`curl -i 'http://127.0.0.1:3000/lists?limit=2&offset=0'
+            <p>O <code>xh</code> envia <code>name=Estudos</code> como campo de texto no JSON, e <code>--print=hb</code> mostra o status, os cabeçalhos e o corpo da resposta. A criação deve retornar 201 e incluir o ID da lista. Guarde esse ID para usar no exercício de tarefas.</p>
+            <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
 `}</Code>
-            <p>A consulta deve retornar 200 com items e pagination. Pare o servidor com Ctrl+C antes de mudar os arquivos da próxima aula.</p>
+            <p>Use <code>==</code> para enviar parâmetros na URL. A consulta deve retornar 200 com <code>items</code> e <code>pagination</code>. Pare o servidor com Ctrl+C antes de mudar os arquivos da próxima aula.</p>
           </Chapter>
           <Chapter {...chapters.chapter11}>
             <p>Quando o JSON chega malformado, até onde a requisição avança antes de virar uma resposta de erro?</p>

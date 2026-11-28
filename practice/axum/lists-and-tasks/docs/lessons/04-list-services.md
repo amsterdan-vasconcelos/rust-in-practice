@@ -1,4 +1,4 @@
-# 04 — Montagem dos serviços de listas
+# 06 — Montagem dos serviços de listas
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

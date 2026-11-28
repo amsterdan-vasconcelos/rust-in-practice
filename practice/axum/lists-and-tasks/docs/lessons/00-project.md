@@ -1,4 +1,4 @@
-# 00 — Criar uma API independente com Cargo
+# 02 — Criar uma API independente com Cargo
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -9,7 +9,7 @@
 
 ## Construção e decisões
 
-Escolha onde guardar o projeto e crie uma pasta de estudo chamada `lists-and-tasks`. Use uma pasta nova para acompanhar os arquivos de cada etapa. O Cargo usa o nome dessa pasta para o pacote.
+Com [Rust e xh instalados](setup.md), escolha onde guardar o projeto e crie uma pasta de estudo chamada `lists-and-tasks`. Use uma pasta nova para acompanhar os arquivos de cada etapa. O Cargo usa o nome dessa pasta para o pacote.
 
 ## Comandos
 

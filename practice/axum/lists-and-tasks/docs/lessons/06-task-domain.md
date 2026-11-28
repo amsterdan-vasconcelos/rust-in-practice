@@ -1,4 +1,4 @@
-# 06 — Domínio de tarefas e vínculo com listas
+# 08 — Domínio de tarefas e vínculo com listas
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

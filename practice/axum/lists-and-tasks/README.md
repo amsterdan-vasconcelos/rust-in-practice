@@ -4,7 +4,7 @@ API didática organizada por feature e por camadas domain → app → infra. O p
 
 ## Documentação para aprender e ensinar
 
-- [Índice e 12 aulas para construir do zero](docs/README.md)
+- [Índice e 13 aulas para construir do zero](docs/README.md)
 - [Estrutura atual e arquitetura](docs/architecture.md)
 - [Contrato HTTP e exemplos de todas as rotas](docs/http-api.md)
 - [Testes e inventário dos 128 testes](docs/testing.md)

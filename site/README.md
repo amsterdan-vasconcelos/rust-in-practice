@@ -1,6 +1,6 @@
 # Rust em Prática
 
-Site em SolidJS 2.0 com SSR para cursos de Rust. O catálogo está em `/`. A página `/axum/` apresenta as quatro APIs do curso. As trilhas disponíveis começam em `/api-de-tarefas/project` e `/listas-e-tarefas/project`. Os endereços `/api-de-tarefas/` e `/listas-e-tarefas/` redirecionam para a primeira aula de cada trilha.
+Site em SolidJS 2.0 com SSR para cursos de Rust. O catálogo está em `/`. A página `/axum/` apresenta as quatro APIs do curso. As trilhas disponíveis começam em `/api-de-tarefas/project` e `/listas-e-tarefas/setup`. Os endereços `/api-de-tarefas/` e `/listas-e-tarefas/` redirecionam para a primeira aula de cada trilha.
 
 Com Node.js 22.18 ou superior e pnpm, execute dentro de `site/`.
 

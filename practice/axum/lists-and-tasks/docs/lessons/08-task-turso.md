@@ -1,4 +1,4 @@
-# 08 — Persistência de tarefas, integridade e reabertura
+# 10 — Persistência de tarefas, integridade e reabertura
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

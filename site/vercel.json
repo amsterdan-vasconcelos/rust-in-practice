@@ -11,7 +11,7 @@
     },
     {
       "source": "/listas-e-tarefas",
-      "destination": "/listas-e-tarefas/project",
+      "destination": "/listas-e-tarefas/setup",
       "permanent": false
     }
   ]

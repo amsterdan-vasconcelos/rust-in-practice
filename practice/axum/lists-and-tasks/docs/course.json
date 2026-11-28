@@ -4,7 +4,7 @@
   "api": "api_02",
   "package": "lists-and-tasks",
   "entry_document": "README.md",
-  "lesson_count": 12,
+  "lesson_count": 13,
   "teaching_policy": {
     "build_from_zero": true,
     "dependencies_only_when_used": true,
@@ -18,12 +18,30 @@
   },
   "lessons": [
     {
+      "id": "setup",
+      "slug": "setup",
+      "order": 0,
+      "title": "Prepare o ambiente com mise, Rust e xh",
+      "document": "lessons/setup.md",
+      "prerequisites": [],
+      "expected_tests": 0,
+      "dependencies_added": [],
+      "learning_objectives": [
+        "Instalar o mise no Linux ou no Windows",
+        "Instalar Rust e xh com mise",
+        "Conferir as ferramentas no terminal"
+      ],
+      "files": []
+    },
+    {
       "id": "00-project",
       "slug": "00-project",
-      "order": 0,
+      "order": 1,
       "title": "Criar uma API independente com Cargo",
       "document": "lessons/00-project.md",
-      "prerequisites": [],
+      "prerequisites": [
+        "setup"
+      ],
       "expected_tests": 0,
       "dependencies_added": [],
       "learning_objectives": [
@@ -38,7 +56,7 @@
     {
       "id": "01-list-domain",
       "slug": "01-list-domain",
-      "order": 1,
+      "order": 2,
       "title": "Domínio de listas com ListId e ListName",
       "document": "lessons/01-list-domain.md",
       "prerequisites": [
@@ -68,7 +86,7 @@
     {
       "id": "02-list-application",
       "slug": "02-list-application",
-      "order": 2,
+      "order": 3,
       "title": "Contratos, casos de uso e paginação sem frameworks",
       "document": "lessons/02-list-application.md",
       "prerequisites": [
@@ -104,7 +122,7 @@
     {
       "id": "03-list-turso",
       "slug": "03-list-turso",
-      "order": 3,
+      "order": 4,
       "title": "Persistência de listas com Turso local",
       "document": "lessons/03-list-turso.md",
       "prerequisites": [
@@ -154,7 +172,7 @@
     {
       "id": "04-list-services",
       "slug": "04-list-services",
-      "order": 4,
+      "order": 5,
       "title": "Montagem dos serviços de listas",
       "document": "lessons/04-list-services.md",
       "prerequisites": [
@@ -174,7 +192,7 @@
     {
       "id": "05-list-http",
       "slug": "05-list-http",
-      "order": 5,
+      "order": 6,
       "title": "HTTP de listas e adaptadores compartilhados",
       "document": "lessons/05-list-http.md",
       "prerequisites": [
@@ -228,7 +246,7 @@
     {
       "id": "06-task-domain",
       "slug": "06-task-domain",
-      "order": 6,
+      "order": 7,
       "title": "Domínio de tarefas e vínculo com listas",
       "document": "lessons/06-task-domain.md",
       "prerequisites": [
@@ -254,7 +272,7 @@
     {
       "id": "07-task-application",
       "slug": "07-task-application",
-      "order": 7,
+      "order": 8,
       "title": "Casos de uso de tarefas com repositório em memória",
       "document": "lessons/07-task-application.md",
       "prerequisites": [
@@ -288,7 +306,7 @@
     {
       "id": "08-task-turso",
       "slug": "08-task-turso",
-      "order": 8,
+      "order": 9,
       "title": "Persistência de tarefas, integridade e reabertura",
       "document": "lessons/08-task-turso.md",
       "prerequisites": [
@@ -330,7 +348,7 @@
     {
       "id": "09-task-services",
       "slug": "09-task-services",
-      "order": 9,
+      "order": 10,
       "title": "Montagem dos serviços de tarefas",
       "document": "lessons/09-task-services.md",
       "prerequisites": [
@@ -350,7 +368,7 @@
     {
       "id": "10-task-http",
       "slug": "10-task-http",
-      "order": 10,
+      "order": 11,
       "title": "HTTP de tarefas, cascata e paginação ponta a ponta",
       "document": "lessons/10-task-http.md",
       "prerequisites": [
@@ -392,7 +410,7 @@
     {
       "id": "11-quality",
       "slug": "11-quality",
-      "order": 11,
+      "order": 12,
       "title": "Verificação final e preparação editorial",
       "document": "lessons/11-quality.md",
       "prerequisites": [

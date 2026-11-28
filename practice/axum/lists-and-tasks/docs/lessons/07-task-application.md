@@ -1,4 +1,4 @@
-# 07 — Casos de uso de tarefas com repositório em memória
+# 09 — Casos de uso de tarefas com repositório em memória
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

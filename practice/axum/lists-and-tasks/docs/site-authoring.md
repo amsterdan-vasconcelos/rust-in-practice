@@ -4,7 +4,7 @@
 
 ## Conteúdo pronto para consumo
 
-course.json descreve 12 aulas com schema_version 1: ID/slug estável, ordem, pré-requisitos, objetivos, dependências, arquivos alterados e número de testes. lessons/*.md contém explicações e blocos completos. baseline.json identifica a implementação final por hashes e inventário. Os demais guias são material de consulta, e README.md é a entrada da documentação.
+course.json descreve 13 aulas com schema_version 1: ID/slug estável, ordem, pré-requisitos, objetivos, dependências, arquivos alterados e número de testes. lessons/*.md contém explicações e blocos completos. baseline.json identifica a implementação final por hashes e inventário. Os demais guias são material de consulta, e README.md é a entrada da documentação.
 
 Esta etapa não implementa frontend, framework de publicação nem hospedagem. Markdown e JSON evitam prender o conteúdo a uma plataforma antes da definição do site.
 
@@ -20,7 +20,7 @@ O parser aceita rust, sql e toml nesses blocos. Não inclua Cargo.lock como um b
 
 ## Sequência editorial
 
-1. Apresente a criação da API 02 desde a primeira etapa com Cargo.
+1. Prepare o ambiente com mise, Rust e xh. Na aula seguinte, inicie o projeto com Cargo.
 2. Mostre o objetivo observável e os pré-requisitos da aula.
 3. Instale apenas dependências que serão usadas naquele checkpoint.
 4. Mostre domínio, depois aplicação com fake, depois adaptador concreto.

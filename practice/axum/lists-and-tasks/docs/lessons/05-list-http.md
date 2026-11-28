@@ -1,4 +1,4 @@
-# 05 — HTTP de listas e adaptadores compartilhados
+# 07 — HTTP de listas e adaptadores compartilhados
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,7 +10,7 @@
 
 ## Construção e decisões
 
-Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. Não publique os exemplos de tarefas antes da aula 10.
+Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. A aula 12 acrescenta as rotas de tarefas.
 
 Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
 
@@ -1312,6 +1312,17 @@ cargo test
 ```
 
 Resultado esperado: **54 testes aprovados**.
+
+## Experimente pelo terminal
+
+Na raiz de `lists-and-tasks`, execute `cargo run` e deixe o servidor aberto. Em outro terminal, crie uma lista e consulte a primeira página.
+
+```bash
+xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
+xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
+```
+
+O POST deve retornar 201 com o ID da lista. O GET deve retornar 200 com `items` e `pagination`. No xh, `name=Estudos` envia um campo JSON e `limit==2` envia um parâmetro da URL. Pare o servidor com Ctrl+C antes de avançar.
 
 ## Exercício de compreensão
 

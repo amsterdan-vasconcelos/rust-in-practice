@@ -1,4 +1,4 @@
-# 02 — Contratos, casos de uso e paginação sem frameworks
+# 04 — Contratos, casos de uso e paginação sem frameworks
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

@@ -1145,16 +1145,15 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <p>Na pasta lists-and-tasks, inicie o servidor e use outro terminal para os comandos abaixo. Se precisar de uma lista nova, crie primeiro uma lista de teste.</p>
             <Code language="bash">{`cargo run
 `}</Code>
-            <Code language="bash">{`curl -i -H 'Content-Type: application/json' -d '{"name":"Estudos"}' http://127.0.0.1:3000/lists
+            <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
 `}</Code>
-            <p>Copie o id retornado pela criação e cole no lugar de ID_DA_LISTA.</p>
-            <Code language="bash">{`LIST_ID='ID_DA_LISTA'
+            <p>Copie o <code>id</code> retornado e substitua <code>ID_DA_LISTA</code> nos dois comandos seguintes pelo mesmo UUID.</p>
+            <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/tasks list_id=ID_DA_LISTA "name=Estudar Rust"
 `}</Code>
-            <Code language="bash">{`curl -i -H 'Content-Type: application/json' -d "{\\"list_id\\":\\"$LIST_ID\\",\\"name\\":\\"Estudar Rust\\"}" http://127.0.0.1:3000/tasks
+            <p>O campo <code>list_id</code> vincula a tarefa à lista. As aspas em <code>"name=Estudar Rust"</code> mantêm o nome com espaços em um único argumento. A criação deve retornar 201.</p>
+            <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset==0
 `}</Code>
-            <Code language="bash">{`curl -i "http://127.0.0.1:3000/lists/$LIST_ID/tasks?limit=2&offset=0"
-`}</Code>
-            <p>O POST deve retornar 201. O GET deve retornar 200 e trazer a tarefa em items.</p>
+            <p>A consulta deve retornar 200 e trazer a tarefa em <code>items</code>. Ao terminar, pare o servidor com Ctrl+C.</p>
           </Chapter>
           <Chapter {...chapters.chapter10}>
             <p>Qual rota você usa para consultar as tarefas de uma lista? Como distingue uma página vazia de uma lista ausente?</p>

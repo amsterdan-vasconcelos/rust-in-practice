@@ -1,4 +1,4 @@
-# 11 — Verificação final e preparação editorial
+# 13 — Verificação final e preparação editorial
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 

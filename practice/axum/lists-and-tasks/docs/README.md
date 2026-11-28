@@ -16,18 +16,19 @@ Use uma pasta de estudo nova, separada da implementação de referência. Instal
 
 | Aula | Resultado | Testes | Dependências novas |
 | --- | --- | --- | --- |
-| 00 | [Criar uma API independente com Cargo](lessons/00-project.md) | 0 | nenhuma |
-| 01 | [Domínio de listas com ListId e ListName](lessons/01-list-domain.md) | 5 | thiserror, uuid |
-| 02 | [Contratos, casos de uso e paginação sem frameworks](lessons/02-list-application.md) | 25 | tokio (dev) |
-| 03 | [Persistência de listas com Turso local](lessons/03-list-turso.md) | 37 | turso |
-| 04 | [Montagem dos serviços de listas](lessons/04-list-services.md) | 38 | nenhuma |
-| 05 | [HTTP de listas e adaptadores compartilhados](lessons/05-list-http.md) | 54 | tokio (produção), axum, serde, tower (dev), serde_json (dev) |
-| 06 | [Domínio de tarefas e vínculo com listas](lessons/06-task-domain.md) | 62 | nenhuma |
-| 07 | [Casos de uso de tarefas com repositório em memória](lessons/07-task-application.md) | 77 | nenhuma |
-| 08 | [Persistência de tarefas, integridade e reabertura](lessons/08-task-turso.md) | 102 | nenhuma |
-| 09 | [Montagem dos serviços de tarefas](lessons/09-task-services.md) | 103 | nenhuma |
-| 10 | [HTTP de tarefas, cascata e paginação ponta a ponta](lessons/10-task-http.md) | 128 | nenhuma |
-| 11 | [Verificação final e preparação editorial](lessons/11-quality.md) | 128 | nenhuma |
+| 01 | [Prepare o ambiente com mise, Rust e xh](lessons/setup.md) | — | Rust e xh via mise |
+| 02 | [Criar uma API independente com Cargo](lessons/00-project.md) | 0 | nenhuma |
+| 03 | [Domínio de listas com ListId e ListName](lessons/01-list-domain.md) | 5 | thiserror, uuid |
+| 04 | [Contratos, casos de uso e paginação sem frameworks](lessons/02-list-application.md) | 25 | tokio (dev) |
+| 05 | [Persistência de listas com Turso local](lessons/03-list-turso.md) | 37 | turso |
+| 06 | [Montagem dos serviços de listas](lessons/04-list-services.md) | 38 | nenhuma |
+| 07 | [HTTP de listas e adaptadores compartilhados](lessons/05-list-http.md) | 54 | tokio (produção), axum, serde, tower (dev), serde_json (dev) |
+| 08 | [Domínio de tarefas e vínculo com listas](lessons/06-task-domain.md) | 62 | nenhuma |
+| 09 | [Casos de uso de tarefas com repositório em memória](lessons/07-task-application.md) | 77 | nenhuma |
+| 10 | [Persistência de tarefas, integridade e reabertura](lessons/08-task-turso.md) | 102 | nenhuma |
+| 11 | [Montagem dos serviços de tarefas](lessons/09-task-services.md) | 103 | nenhuma |
+| 12 | [HTTP de tarefas, cascata e paginação ponta a ponta](lessons/10-task-http.md) | 128 | nenhuma |
+| 13 | [Verificação final e preparação editorial](lessons/11-quality.md) | 128 | nenhuma |
 
 As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por caso de uso; o instrutor pode conduzir a leitura/teste de cada operação separadamente. Há duas passagens completas por domain → app → infra, primeiro listas e depois tarefas. A paginação de shared surge junto do contrato da aplicação; a interpretação de query string só surge no HTTP.
 
@@ -37,7 +38,7 @@ As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por ca
 | --- | --- |
 | [Arquitetura e estrutura completa](architecture.md) | Localizar cada arquivo e reconhecer a direção das dependências |
 | [Fluxos de requisição](request-flows.md) | Acompanhar criação, consulta, atualização, exclusão e erros |
-| [Contrato HTTP](http-api.md) | Métodos, DTOs, status, validações e exemplos curl |
+| [Contrato HTTP](http-api.md) | Métodos, DTOs, status, validações e exemplos com xh |
 | [Persistência](persistence.md) | Esquema, conexões, SQL condicional, transação, índices e reabertura |
 | [Testes e inventário](testing.md) | Entender responsabilidades e consultar todos os 128 nomes |
 | [Decisões e limites](decisions.md) | Preservar o escopo didático e evitar promessas não implementadas |
@@ -51,4 +52,4 @@ As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por ca
 - [baseline.json](baseline.json): hashes dos fontes e manifestos e nomes exatos dos testes da base.
 - [check_lessons.py](check_lessons.py): reconstrói cada checkpoint em diretório temporário, executa fmt/test, confere o estado final e roda Clippy.
 
-O site apresenta estas etapas na trilha `/listas-e-tarefas/project`. Os exemplos SQL e Rust usam o Turso local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.
+O site apresenta estas etapas na trilha `/listas-e-tarefas/setup`. Os exemplos SQL e Rust usam o Turso local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.

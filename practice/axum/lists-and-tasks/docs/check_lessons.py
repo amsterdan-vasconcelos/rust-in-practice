@@ -51,6 +51,13 @@ def main():
             names = [name for name, _ in blocks]
             if len(names) != len(set(names)) or set(names) != set(lesson['files']):
                 raise RuntimeError(f"Blocos incompletos ou repetidos: {lesson['id']}")
+            if lesson['id'] == 'setup':
+                if names or lesson['expected_tests']:
+                    raise RuntimeError('A aula de ambiente não deve ter arquivos de projeto nem testes.')
+                print('setup: aula de ambiente, sem checkpoint Rust', flush=True)
+                if args.until == lesson['id']:
+                    break
+                continue
             for name, contents in blocks:
                 relative = Path(name)
                 if relative.is_absolute() or '..' in relative.parts:

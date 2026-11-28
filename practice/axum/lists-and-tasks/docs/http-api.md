@@ -83,98 +83,69 @@ ApiJson preserva status/mensagem de JsonRejection e chama IntoCommand apenas dep
 
 Erros internos usam mensagens genéricas. ConstraintViolation não vira 409 nesta versão. 503 não implementa espera/retry nem exige Retry-After. Não há logging de causas descartadas.
 
-## Exercício completo com curl
+## Exercício completo com xh
 
-Em um terminal, dentro de lists-and-tasks:
+Use o [xh instalado na aula de ambiente](lessons/setup.md). Na raiz de `lists-and-tasks`, inicie o servidor e deixe esse terminal aberto.
 
 ```bash
 cargo run
 ```
 
-Em outro terminal:
+Em outro terminal, verifique se a API está respondendo e crie uma lista de teste. `--print=hb` mostra a linha de status, os cabeçalhos e o corpo da resposta. Use `campo=valor` para enviar texto no JSON e `campo==valor` para montar um parâmetro na URL.
 
 ```bash
-curl -i http://127.0.0.1:3000/health
-
-curl -i http://127.0.0.1:3000/lists \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"  Escola  "}'
+xh --print=hb GET http://127.0.0.1:3000/health
+xh --print=hb POST http://127.0.0.1:3000/lists "name=  Escola  "
 ```
 
-Copie o id real retornado e substitua o placeholder abaixo. Os exemplos não extraem IDs automaticamente e não exigem jq.
+Copie o ID retornado e substitua `ID_DA_LISTA` em cada comando abaixo.
 
 ```bash
-LIST_ID='COLE-O-UUID-DA-LISTA'
-
-curl -i 'http://127.0.0.1:3000/lists?limit=2&offset=0'
-curl -i "http://127.0.0.1:3000/lists/$LIST_ID"
-
-curl -i -X PUT "http://127.0.0.1:3000/lists/$LIST_ID" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Estudos"}'
-
-curl -i http://127.0.0.1:3000/tasks \
-  -H 'Content-Type: application/json' \
-  -d "{\"list_id\":\"$LIST_ID\",\"name\":\"Estudar Rust\",\"description\":\"Ler sobre ownership\"}"
+xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
+xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA
+xh --print=hb PUT http://127.0.0.1:3000/lists/ID_DA_LISTA name=Estudos
+xh --print=hb POST http://127.0.0.1:3000/tasks list_id=ID_DA_LISTA "name=Estudar Rust" "description=Ler sobre ownership"
 ```
 
-Copie também o id da tarefa retornada:
+Copie também o ID da tarefa e substitua `ID_DA_TAREFA`. O segundo PUT omite a descrição para remover o valor anterior.
 
 ```bash
-TASK_ID='COLE-O-UUID-DA-TAREFA'
-
-curl -i "http://127.0.0.1:3000/lists/$LIST_ID/tasks?limit=2&offset=0"
-
-curl -i -X PUT "http://127.0.0.1:3000/tasks/$TASK_ID" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Revisar Rust","description":"Texto novo"}'
-
-# A descrição anterior será removida por omissão.
-curl -i -X PUT "http://127.0.0.1:3000/tasks/$TASK_ID" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Revisar Rust"}'
-
-curl -i -X DELETE "http://127.0.0.1:3000/tasks/$TASK_ID"
-
-# Lista existente sem tarefas: 200 com página vazia.
-curl -i "http://127.0.0.1:3000/lists/$LIST_ID/tasks"
+xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset==0
+xh --print=hb PUT http://127.0.0.1:3000/tasks/ID_DA_TAREFA "name=Revisar Rust" "description=Texto novo"
+xh --print=hb PUT http://127.0.0.1:3000/tasks/ID_DA_TAREFA "name=Revisar Rust"
+xh --print=hb DELETE http://127.0.0.1:3000/tasks/ID_DA_TAREFA
+xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks
 ```
 
-Para observar a cascata, crie outra tarefa nessa lista e exclua a lista:
+Depois de excluir a tarefa, a listagem da lista existente retorna 200 com uma página vazia. Para observar a cascata com os dados de teste, crie outra tarefa e exclua a lista.
 
 ```bash
-curl -i http://127.0.0.1:3000/tasks \
-  -H 'Content-Type: application/json' \
-  -d "{\"list_id\":\"$LIST_ID\",\"name\":\"Exercício de cascata\"}"
-
-curl -i -X DELETE "http://127.0.0.1:3000/lists/$LIST_ID"
-
-# A lista já não existe: agora a resposta é 404.
-curl -i "http://127.0.0.1:3000/lists/$LIST_ID/tasks"
+xh --print=hb POST http://127.0.0.1:3000/tasks list_id=ID_DA_LISTA "name=Exercício de cascata"
+xh --print=hb DELETE http://127.0.0.1:3000/lists/ID_DA_LISTA
+xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks
 ```
 
-Use os dados criados para este exercício: a exclusão da lista remove suas tarefas. Testes do projeto usam bancos isolados e não operam sobre todo.db do usuário.
+A exclusão da lista remove suas tarefas. A última consulta retorna 404 porque a lista já não existe. Use apenas os dados criados para o exercício.
 
 ## Exemplos de rejeição
 
+Os casos abaixo exibem o status e o corpo de erro. Em respostas 4xx, o xh também sinaliza falha ao terminal.
+
 ```bash
 # 400 invalid_request: nome vazio após trim.
-curl -i http://127.0.0.1:3000/lists \
-  -H 'Content-Type: application/json' -d '{"name":"   "}'
+xh --print=hb POST http://127.0.0.1:3000/lists "name=   "
 
 # 422 invalid_json: campo desconhecido.
-curl -i http://127.0.0.1:3000/lists \
-  -H 'Content-Type: application/json' -d '{"name":"Teste","extra":true}'
+xh --print=hb POST http://127.0.0.1:3000/lists name=Teste extra:=true
 
 # 400 invalid_request: limite fora do intervalo.
-curl -i 'http://127.0.0.1:3000/lists?limit=0'
+xh --print=hb GET http://127.0.0.1:3000/lists limit==0
 
 # 400 invalid_request: UUID inválido.
-curl -i http://127.0.0.1:3000/lists/invalid
+xh --print=hb GET http://127.0.0.1:3000/lists/invalid
 
 # 415 invalid_json: tipo de conteúdo incompatível.
-curl -i http://127.0.0.1:3000/lists \
-  -H 'Content-Type: text/plain' -d '{"name":"Teste"}'
+xh --print=hb POST http://127.0.0.1:3000/lists Content-Type:text/plain name=Teste
 ```
 
-Esses curl são exercícios manuais. A reprodução das aulas verifica os testes Rust e o router com Tower; ela não inicia um servidor TCP nem executa automaticamente esse roteiro de terminal.
+A reprodução das aulas verifica os testes Rust e o router com Tower. Os exemplos com xh são exercícios manuais que usam o servidor TCP local.

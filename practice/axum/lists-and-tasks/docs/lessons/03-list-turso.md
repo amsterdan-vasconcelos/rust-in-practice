@@ -1,4 +1,4 @@
-# 03 — Persistência de listas com Turso local
+# 05 — Persistência de listas com Turso local
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,7 +10,7 @@
 
 ## Construção e decisões
 
-Só agora instalamos o banco. O adaptador implementa ListRepository com o driver Turso do Toasty. ListRow é um modelo da infraestrutura e valida os dados antes de reconstruir uma List. Os testes usam Turso em memória e observam SQL real, inclusive que outra lista não muda ao atualizar/excluir uma. Na etapa de listas, `open_database` executa apenas os dois arquivos SQL da tabela e do índice de listas. Cada arquivo tem uma instrução idempotente passada diretamente para `toasty::sql::statement`. A listagem e o teste `EXPLAIN` compartilham a mesma consulta. A tabela e o índice de tarefas entram na aula 08. Não declaramos testes de migração de tarefas antes de ensiná-las.
+Só agora instalamos o banco. O adaptador implementa ListRepository com o driver Turso do Toasty. ListRow é um modelo da infraestrutura e valida os dados antes de reconstruir uma List. Os testes usam Turso em memória e observam SQL real, inclusive que outra lista não muda ao atualizar/excluir uma. Na etapa de listas, `open_database` executa apenas os dois arquivos SQL da tabela e do índice de listas. Cada arquivo tem uma instrução idempotente passada diretamente para `toasty::sql::statement`. A listagem e o teste `EXPLAIN` compartilham a mesma consulta. A tabela e o índice de tarefas entram na aula 10. Não declaramos testes de migração de tarefas antes de ensiná-las.
 
 Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
 

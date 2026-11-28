@@ -55,7 +55,7 @@ A pasta se chama migrations, mas esta versão não mantém tabela de histórico,
 
 Use um arquivo de banco vazio para começar o projeto.
 
-Na trilha didática, a aula 03 usa só tabela/índice de listas. A aula 08 completa os scripts e testa tarefas. Isso evita introduzir tabelas sem o domínio correspondente. Na versão concluída, os quatro arquivos são sempre carregados.
+Na trilha didática, a aula 05 usa só tabela/índice de listas. A aula 10 completa os scripts e testa tarefas. Isso evita introduzir tabelas sem o domínio correspondente. Na versão concluída, os quatro arquivos são sempre carregados.
 
 ## Contratos e SQL por operação
 

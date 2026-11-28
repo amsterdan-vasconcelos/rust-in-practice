@@ -1,4 +1,4 @@
-# 10 — HTTP de tarefas, cascata e paginação ponta a ponta
+# 12 — HTTP de tarefas, cascata e paginação ponta a ponta
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -1162,6 +1162,23 @@ cargo test
 ```
 
 Resultado esperado: **128 testes aprovados**.
+
+## Experimente pelo terminal
+
+Rode `cargo run` na raiz de `lists-and-tasks` e mantenha o servidor aberto. Em outro terminal, crie uma lista de teste.
+
+```bash
+xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
+```
+
+Copie o ID retornado e troque `ID_DA_LISTA` nos dois comandos seguintes pelo UUID obtido.
+
+```bash
+xh --print=hb POST http://127.0.0.1:3000/tasks list_id=ID_DA_LISTA "name=Estudar Rust"
+xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset==0
+```
+
+O POST deve retornar 201 e o GET, 200 com a tarefa em `items`. Pare o servidor com Ctrl+C ao terminar.
 
 ## Exercício de compreensão
 

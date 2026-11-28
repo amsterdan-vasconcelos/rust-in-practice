@@ -254,7 +254,7 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/update_list.rs",
-      "sha256": "4ebd602bca41e5e622d4f367fa880cf613322cc6e7bed64088a7af505f58a001"
+      "sha256": "ee7cea4fa874c50be09e53fadb4e55563a172e667da8cdeddab9ef05ce63fb75"
     },
     {
       "path": "src/features/list/infra/services.rs",

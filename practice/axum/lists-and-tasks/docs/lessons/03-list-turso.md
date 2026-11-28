@@ -371,12 +371,9 @@ impl From<toasty::Error> for ListRepositoryError {
 
 <!-- file: src/features/list/infra/repositories/turso/update_list.rs -->
 ```rust
-use crate::{
-    features::list::{
-        app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
-        domain::{list_id::ListId, list_name::ListName},
-    },
-    infra::database::turso::connection::connect,
+use crate::features::list::{
+    app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
+    domain::{list_id::ListId, list_name::ListName},
 };
 
 use toasty::{Db, sql};
@@ -386,12 +383,11 @@ pub async fn update_list(
     id: ListId,
     name: &ListName,
 ) -> Result<UpdateListOutcome, ListRepositoryError> {
-    let mut connection = connect(database).await?;
     let id = id.to_string();
     let affected = sql::statement("UPDATE lists SET name = ?1 WHERE id = ?2")
         .bind(name.as_str())
         .bind(id.as_str())
-        .exec(&mut connection)
+        .exec(&mut database.clone())
         .await?;
 
     Ok(if affected > 0 {
@@ -434,6 +430,8 @@ pub async fn delete_list(
     })
 }
 ```
+
+`delete_list` usa `connect(database)` para ativar `PRAGMA foreign_keys = ON` na mesma conexão que executa o `DELETE`. Quando a tabela de tarefas entrar no curso, `tasks.list_id` vai referenciar `lists.id` com `ON DELETE CASCADE`. Ao excluir uma lista, o Turso também excluirá as tarefas vinculadas a ela. O helper garante que o ajuste de chaves estrangeiras esteja ativo na conexão que executa a exclusão.
 
 ### `src/features/list/infra/repositories/turso/turso_list_repository.rs`
 

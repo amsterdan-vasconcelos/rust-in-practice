@@ -319,12 +319,9 @@ impl From<toasty::Error> for ListRepositoryError {
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/update_list.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/repositories/turso/update_list.rs" checkpoint>{`use crate::{
-    features::list::{
-        app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
-        domain::{list_id::ListId, list_name::ListName},
-    },
-    infra::database::turso::connection::connect,
+              <Code language="rust" path="src/features/list/infra/repositories/turso/update_list.rs" checkpoint>{`use crate::features::list::{
+    app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},
+    domain::{list_id::ListId, list_name::ListName},
 };
 
 use toasty::{Db, sql};
@@ -334,12 +331,11 @@ pub async fn update_list(
     id: ListId,
     name: &ListName,
 ) -> Result<UpdateListOutcome, ListRepositoryError> {
-    let mut connection = connect(database).await?;
     let id = id.to_string();
     let affected = sql::statement("UPDATE lists SET name = ?1 WHERE id = ?2")
         .bind(name.as_str())
         .bind(id.as_str())
-        .exec(&mut connection)
+        .exec(&mut database.clone())
         .await?;
 
     Ok(if affected > 0 {
@@ -379,6 +375,7 @@ pub async fn delete_list(
     })
 }
 `}</Code>
+              <p><code>delete_list</code> usa <code>connect(database)</code> para ativar <code>PRAGMA foreign_keys = ON</code> na mesma conexão que executa o <code>DELETE</code>. Quando acrescentarmos a tabela de tarefas, a coluna <code>tasks.list_id</code> vai referenciar <code>lists.id</code> com <code>ON DELETE CASCADE</code>. Ao excluir uma lista, o Turso também excluirá as tarefas vinculadas a ela. Como o ajuste de chaves estrangeiras vale por conexão, o helper garante que a cascata seja aplicada no comando de exclusão.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/turso_list_repository.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/turso_list_repository.rs" checkpoint>{`use crate::features::list::infra::repositories::turso::{

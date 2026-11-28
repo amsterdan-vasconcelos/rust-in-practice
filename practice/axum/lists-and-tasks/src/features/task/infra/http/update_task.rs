@@ -1,12 +1,12 @@
 use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::task::{
         app::usecases::update_task::UpdateTaskCommand,
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+        infra::http::task_response::TaskResponse,
     },
     infra::http::{
         error::ApiError,

@@ -1,10 +1,11 @@
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, UpdateListOutcome},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn updates_list_name() {

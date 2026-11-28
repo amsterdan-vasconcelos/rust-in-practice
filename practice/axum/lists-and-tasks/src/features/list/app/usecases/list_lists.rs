@@ -25,11 +25,13 @@ impl<R: ListRepository> ListLists<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::list_lists::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            list_lists::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::{list_id::ListId, list_name::ListName},
     };
-    use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
     #[tokio::test]
     async fn returns_saved_lists() {

@@ -1,7 +1,3 @@
-use crate::features::task::infra::repositories::turso::{
-    delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
-    update_task::update_task,
-};
 use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -11,6 +7,10 @@ use crate::{
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+            infra::repositories::turso::{
+                delete_task::delete_task, find_tasks_by_list::find_tasks_by_list,
+                save_task::save_task, update_task::update_task,
             },
         },
     },

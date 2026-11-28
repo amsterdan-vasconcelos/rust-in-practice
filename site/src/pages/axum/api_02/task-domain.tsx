@@ -272,10 +272,9 @@ mod tests {
           <Chapter {...chapters.chapter3}>
             <p>A entidade junta ID, ListId, nome e uma descrição opcional. Os testes verificam o vínculo e a preservação da descrição.</p>
             <Subchapter title={<code>src/features/task/domain/task.rs</code>}>
-              <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`use crate::features::list::domain::list_id::ListId;
-
-use crate::features::task::domain::{
-    task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+              <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`use crate::features::{
+    list::domain::list_id::ListId,
+    task::domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
 };
 
 #[derive(Debug, Clone)]

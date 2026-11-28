@@ -453,9 +453,9 @@ impl<R: ListRepository> CreateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::create_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::app::usecases::{
+        create_list::*,
+        test_repository::{FailingListRepository, InMemoryListRepository},
     };
 
     #[tokio::test]
@@ -523,11 +523,13 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::get_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            get_list::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::list_name::ListName,
     };
-    use crate::features::list::domain::list_name::ListName;
 
     #[tokio::test]
     async fn returns_existing_list() {
@@ -604,11 +606,13 @@ impl<R: ListRepository> ListLists<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::list_lists::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            list_lists::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::{list_id::ListId, list_name::ListName},
     };
-    use crate::features::list::domain::{list_id::ListId, list_name::ListName};
 
     #[tokio::test]
     async fn returns_saved_lists() {
@@ -708,10 +712,10 @@ impl<R: ListRepository> UpdateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::app::usecases::{
+        test_repository::{FailingListRepository, InMemoryListRepository},
+        update_list::*,
     };
-    use crate::features::list::app::usecases::update_list::*;
 
     #[tokio::test]
     async fn updates_existing_list_name() {
@@ -793,11 +797,13 @@ impl<R: ListRepository> DeleteList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::delete_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            delete_list::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::{list::List, list_name::ListName},
     };
-    use crate::features::list::domain::{list::List, list_name::ListName};
 
     #[tokio::test]
     async fn deletes_existing_list() {

@@ -1,13 +1,16 @@
-use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::features::{
     list::domain::list_id::ListId,
     task::{
-        app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+        app::{
+            interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+            usecases::{
+                tests::support::{InMemoryTaskRepository, task},
+                update_task::{UpdateTask, UpdateTaskCommand},
+            },
+        },
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
     },
 };
-
-use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {

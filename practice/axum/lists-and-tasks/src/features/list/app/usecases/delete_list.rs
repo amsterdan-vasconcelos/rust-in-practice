@@ -19,11 +19,13 @@ impl<R: ListRepository> DeleteList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::delete_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            delete_list::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::{list::List, list_name::ListName},
     };
-    use crate::features::list::domain::{list::List, list_name::ListName};
 
     #[tokio::test]
     async fn deletes_existing_list() {

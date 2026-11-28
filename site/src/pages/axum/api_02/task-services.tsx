@@ -39,12 +39,13 @@ pub mod services;
             <Subchapter title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
 
-use crate::features::task::app::usecases::{
-    create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
-    update_task::UpdateTask,
+use crate::features::task::{
+    app::usecases::{
+        create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
+        update_task::UpdateTask,
+    },
+    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
 };
-
-use crate::features::task::infra::repositories::turso::turso_task_repository::TursoTaskRepository;
 
 pub struct TaskServices {
     pub create: CreateTask<TursoTaskRepository>,
@@ -68,11 +69,13 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::task::infra::services::*;
     use crate::{
         features::{
             list::{domain::list_name::ListName, infra::services::ListServices},
-            task::{app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName},
+            task::{
+                app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName,
+                infra::services::*,
+            },
         },
         infra::database::turso::connection::open_database,
     };

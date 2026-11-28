@@ -331,14 +331,15 @@ mod update_task;
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
-use crate::features::task::app::usecases::create_task::CreateTaskCommand;
-
 use crate::{
     features::{
         list::domain::list_id::ListId,
         task::{
-            app::interfaces::task_repository::{
-                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            app::{
+                interfaces::task_repository::{
+                    DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+                },
+                usecases::create_task::CreateTaskCommand,
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
@@ -457,12 +458,16 @@ pub fn task(list_id: ListId, name: &str) -> Task {
           <Chapter {...chapters.chapter4}>
             <p>Use o repositório em memória para conferir criação, ausência da lista, página vazia e propagação dos erros.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/create_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, command};
-use crate::features::{
-    list::domain::list_id::ListId, task::app::interfaces::task_repository::TaskRepositoryError,
+              <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use crate::features::{
+    list::domain::list_id::ListId,
+    task::app::{
+        interfaces::task_repository::TaskRepositoryError,
+        usecases::{
+            create_task::{CreateTask, CreateTaskError},
+            tests::support::{InMemoryTaskRepository, command},
+        },
+    },
 };
-
-use crate::features::task::app::usecases::create_task::{CreateTask, CreateTaskError};
 
 #[tokio::test]
 async fn creates_and_saves_task_with_description() {
@@ -531,16 +536,19 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/list_tasks.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/list_tasks.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
-use crate::{
+              <Code language="rust" path="src/features/task/app/usecases/tests/list_tasks.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
-        task::app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+        task::app::{
+            interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+            usecases::{
+                list_tasks::{ListTasks, ListTasksError},
+                tests::support::{InMemoryTaskRepository, task},
+            },
+        },
     },
     shared::pagination::Pagination,
 };
-
-use crate::features::task::app::usecases::list_tasks::{ListTasks, ListTasksError};
 
 #[tokio::test]
 async fn existing_list_without_tasks_returns_empty_page() {
@@ -603,16 +611,19 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
           <Chapter {...chapters.chapter5}>
             <p>Confira se a atualização preserva o ID e o vínculo com a lista, e se a exclusão remove apenas a tarefa indicada.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
-use crate::features::{
+              <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
     task::{
-        app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+        app::{
+            interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+            usecases::{
+                tests::support::{InMemoryTaskRepository, task},
+                update_task::{UpdateTask, UpdateTaskCommand},
+            },
+        },
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
     },
 };
-
-use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {
@@ -712,18 +723,19 @@ async fn propagates_repository_failure_without_changing_task() {
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
-use crate::features::{
+              <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
     task::{
-        app::interfaces::task_repository::{
-            DeleteTaskOutcome, TaskRepository, TaskRepositoryError,
+        app::{
+            interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, TaskRepositoryError},
+            usecases::{
+                delete_task::DeleteTask,
+                tests::support::{InMemoryTaskRepository, task},
+            },
         },
         domain::task_id::TaskId,
     },
 };
-
-use crate::features::task::app::usecases::delete_task::DeleteTask;
 
 #[tokio::test]
 async fn deletes_only_requested_task_and_repeating_returns_not_found() {

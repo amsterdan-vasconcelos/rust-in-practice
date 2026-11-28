@@ -1,13 +1,14 @@
 use std::sync::{Arc, Mutex};
 
-use crate::features::task::app::usecases::create_task::CreateTaskCommand;
-
 use crate::{
     features::{
         list::domain::list_id::ListId,
         task::{
-            app::interfaces::task_repository::{
-                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            app::{
+                interfaces::task_repository::{
+                    DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+                },
+                usecases::create_task::CreateTaskCommand,
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,

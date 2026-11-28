@@ -1,5 +1,6 @@
 use crate::{
     app_state::AppState,
+    features::list::infra::http::list_response::ListResponse,
     infra::http::{
         error::ApiError,
         pagination::{ApiPagination, PageResponse},
@@ -7,8 +8,6 @@ use crate::{
 };
 
 use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn list_lists(
     State(state): State<AppState>,

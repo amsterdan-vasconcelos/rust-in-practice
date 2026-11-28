@@ -252,8 +252,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::http::error::ApiError;
-    use crate::infra::http::json::{ApiJson, IntoCommand};
+    use crate::infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    };
     use axum::{
         body::Body,
         extract::{FromRequest, Request},
@@ -329,8 +331,10 @@ mod tests {
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
 
-use crate::infra::http::error::ApiError;
-use crate::shared::pagination::{Page, Pagination};
+use crate::{
+    infra::http::error::ApiError,
+    shared::pagination::{Page, Pagination},
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -599,13 +603,11 @@ impl From<ListRepositoryError> for ApiError {
             <Subchapter title={<code>src/features/list/infra/http/get_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/get_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
-    features::list::domain::list_id::ListId,
+    features::list::{domain::list_id::ListId, infra::http::list_response::ListResponse},
     infra::http::{error::ApiError, path::ApiPath},
 };
 
 use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn get_list(
     State(state): State<AppState>,
@@ -625,6 +627,7 @@ pub async fn get_list(
             <Subchapter title={<code>src/features/list/infra/http/list_lists.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/list_lists.rs" checkpoint>{`use crate::{
     app_state::AppState,
+    features::list::infra::http::list_response::ListResponse,
     infra::http::{
         error::ApiError,
         pagination::{ApiPagination, PageResponse},
@@ -632,8 +635,6 @@ pub async fn get_list(
 };
 
 use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn list_lists(
     State(state): State<AppState>,
@@ -650,10 +651,9 @@ pub async fn list_lists(
           <Chapter {...chapters.chapter5}>
             <p>Com a leitura pronta, implemente criação, atualização e exclusão. Observe o status 201 na criação e o 204 sem corpo na exclusão.</p>
             <Subchapter title={<code>src/features/list/infra/http/create_list.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/create_list.rs" checkpoint>{`use crate::features::list::infra::http::list_response::ListResponse;
-use crate::{
+              <Code language="rust" path="src/features/list/infra/http/create_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
-    features::list::domain::list_name::ListName,
+    features::list::{domain::list_name::ListName, infra::http::list_response::ListResponse},
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},
@@ -707,7 +707,10 @@ mod tests {
             <Subchapter title={<code>src/features/list/infra/http/update_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/update_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
-    features::list::domain::{list_id::ListId, list_name::ListName},
+    features::list::{
+        domain::{list_id::ListId, list_name::ListName},
+        infra::http::list_response::ListResponse,
+    },
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},
@@ -717,8 +720,6 @@ mod tests {
 
 use axum::{Json, extract::State};
 use serde::Deserialize;
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -778,9 +779,9 @@ pub async fn delete_list(
           <Chapter {...chapters.listRoutes}>
             <p>Com todos os handlers prontos, reúna as cinco operações no router da feature. Em seguida ele será conectado ao router principal.</p>
             <Subchapter title={<code>src/features/list/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use crate::app_state::AppState;
-use crate::features::list::infra::http::{
-    create_list, delete_list, get_list, list_lists, update_list,
+              <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use crate::{
+    app_state::AppState,
+    features::list::infra::http::{create_list, delete_list, get_list, list_lists, update_list},
 };
 use axum::{
     Router,

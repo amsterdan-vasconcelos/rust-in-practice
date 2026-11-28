@@ -29,8 +29,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::http::error::ApiError;
-    use crate::infra::http::json::{ApiJson, IntoCommand};
+    use crate::infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    };
     use axum::{
         body::Body,
         extract::{FromRequest, Request},

@@ -1,7 +1,6 @@
-use crate::features::list::infra::http::list_response::ListResponse;
 use crate::{
     app_state::AppState,
-    features::list::domain::list_name::ListName,
+    features::list::{domain::list_name::ListName, infra::http::list_response::ListResponse},
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},

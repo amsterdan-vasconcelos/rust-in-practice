@@ -174,7 +174,6 @@ No POST, o corpo inclui list_id. A consulta recebe o ID da lista na URL e a pagi
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::{
@@ -182,6 +181,7 @@ use crate::{
         task::{
             app::usecases::create_task::CreateTaskCommand,
             domain::{task_description::TaskDescription, task_name::TaskName},
+            infra::http::task_response::TaskResponse,
         },
     },
     infra::http::{
@@ -232,10 +232,9 @@ pub async fn create_task(
 ```rust
 use axum::{Json, extract::State};
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
-    features::list::domain::list_id::ListId,
+    features::{list::domain::list_id::ListId, task::infra::http::task_response::TaskResponse},
     infra::http::{
         error::ApiError,
         pagination::{ApiPagination, PageResponse},
@@ -265,12 +264,12 @@ Com a criação e a consulta prontas, escreva a atualização e a exclusão. O P
 use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::task::{
         app::usecases::update_task::UpdateTaskCommand,
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+        infra::http::task_response::TaskResponse,
     },
     infra::http::{
         error::ApiError,
@@ -352,8 +351,10 @@ Com os handlers prontos, reúna as operações no router de tarefas. O router pr
 
 <!-- file: src/features/task/infra/http/routes.rs -->
 ```rust
-use crate::app_state::AppState;
-use crate::features::task::infra::http::{create_task, delete_task, list_tasks, update_task};
+use crate::{
+    app_state::AppState,
+    features::task::infra::http::{create_task, delete_task, list_tasks, update_task},
+};
 use axum::{
     Router,
     routing::{get, post, put},
@@ -1036,8 +1037,10 @@ pub fn item_ids(page: &Value) -> Vec<String> {
 
 <!-- file: src/app/tests/pagination/pages.rs -->
 ```rust
-use crate::app::tests::pagination::support::{item_ids, seeded_collections};
-use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+use crate::app::tests::{
+    pagination::support::{item_ids, seeded_collections},
+    support::{create_list_id, json_body, request, test_app},
+};
 use axum::http::StatusCode;
 use serde_json::json;
 

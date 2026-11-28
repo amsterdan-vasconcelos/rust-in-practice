@@ -26,10 +26,10 @@ impl<R: ListRepository> UpdateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::app::usecases::{
+        test_repository::{FailingListRepository, InMemoryListRepository},
+        update_list::*,
     };
-    use crate::features::list::app::usecases::update_list::*;
 
     #[tokio::test]
     async fn updates_existing_list_name() {

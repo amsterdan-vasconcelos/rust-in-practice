@@ -557,11 +557,7 @@ pub async fn delete_task(
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::infra::repositories::turso::{
-    delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
-    update_task::update_task,
-};
-use crate::{
+              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
         task::{
@@ -570,6 +566,10 @@ use crate::{
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+            infra::repositories::turso::{
+                delete_task::delete_task, find_tasks_by_list::find_tasks_by_list,
+                save_task::save_task, update_task::update_task,
             },
         },
     },
@@ -691,9 +691,6 @@ pub async fn saved_task(description: Option<&str>) -> (Db, Task) {
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/saves.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/saves.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::{
     features::{
         list::{
@@ -706,7 +703,10 @@ use crate::{
                 SaveTaskOutcome, TaskRepository, TaskRepositoryError,
             },
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::{
+                tests::support::{saved_task, test_database},
+                turso_task_repository::TursoTaskRepository,
+            },
         },
     },
     infra::database::turso::connection::connect,
@@ -858,9 +858,6 @@ async fn check_saved_description(description: Option<&str>) {
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/queries.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/queries.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -872,7 +869,10 @@ use crate::features::{
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
 };
 
@@ -1039,8 +1039,9 @@ async fn rejects_stored_description_above_domain_limit() {
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/query_plans.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/query_plans.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::find_tasks_by_list::SQL;
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
+use crate::features::task::infra::repositories::turso::{
+    find_tasks_by_list::SQL, tests::support::test_database,
+};
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -1076,16 +1077,16 @@ async fn listing_uses_its_composite_index() {
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/updates.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/updates.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::{
     features::task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
     infra::database::turso::connection::connect,
 };
@@ -1199,9 +1200,6 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/deletes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -1210,7 +1208,10 @@ use crate::features::{
     task::{
         app::interfaces::task_repository::{DeleteTaskOutcome, SaveTaskOutcome, TaskRepository},
         domain::{task::Task, task_id::TaskId, task_name::TaskName},
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
 };
 

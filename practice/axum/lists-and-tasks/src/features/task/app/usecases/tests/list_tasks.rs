@@ -1,13 +1,16 @@
-use crate::features::task::app::usecases::tests::support::{InMemoryTaskRepository, task};
 use crate::{
     features::{
         list::domain::list_id::ListId,
-        task::app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+        task::app::{
+            interfaces::task_repository::{TaskRepository, TaskRepositoryError},
+            usecases::{
+                list_tasks::{ListTasks, ListTasksError},
+                tests::support::{InMemoryTaskRepository, task},
+            },
+        },
     },
     shared::pagination::Pagination,
 };
-
-use crate::features::task::app::usecases::list_tasks::{ListTasks, ListTasksError};
 
 #[tokio::test]
 async fn existing_list_without_tasks_returns_empty_page() {

@@ -26,9 +26,9 @@ impl<R: ListRepository> CreateList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::create_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::app::usecases::{
+        create_list::*,
+        test_repository::{FailingListRepository, InMemoryListRepository},
     };
 
     #[tokio::test]

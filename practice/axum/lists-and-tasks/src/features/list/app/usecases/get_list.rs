@@ -19,11 +19,13 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::get_list::*;
-    use crate::features::list::app::usecases::test_repository::{
-        FailingListRepository, InMemoryListRepository,
+    use crate::features::list::{
+        app::usecases::{
+            get_list::*,
+            test_repository::{FailingListRepository, InMemoryListRepository},
+        },
+        domain::list_name::ListName,
     };
-    use crate::features::list::domain::list_name::ListName;
 
     #[tokio::test]
     async fn returns_existing_list() {

@@ -1,6 +1,9 @@
 use crate::{
     app_state::AppState,
-    features::list::domain::{list_id::ListId, list_name::ListName},
+    features::list::{
+        domain::{list_id::ListId, list_name::ListName},
+        infra::http::list_response::ListResponse,
+    },
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},
@@ -10,8 +13,6 @@ use crate::{
 
 use axum::{Json, extract::State};
 use serde::Deserialize;
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

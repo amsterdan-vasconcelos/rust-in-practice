@@ -1,7 +1,8 @@
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::find_tasks_by_list::SQL;
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
+use crate::features::task::infra::repositories::turso::{
+    find_tasks_by_list::SQL, tests::support::test_database,
+};
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {

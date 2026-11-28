@@ -249,8 +249,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::http::error::ApiError;
-    use crate::infra::http::json::{ApiJson, IntoCommand};
+    use crate::infra::http::{
+        error::ApiError,
+        json::{ApiJson, IntoCommand},
+    };
     use axum::{
         body::Body,
         extract::{FromRequest, Request},
@@ -330,8 +332,10 @@ use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
 
-use crate::infra::http::error::ApiError;
-use crate::shared::pagination::{Page, Pagination};
+use crate::{
+    infra::http::error::ApiError,
+    shared::pagination::{Page, Pagination},
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -632,13 +636,11 @@ impl From<ListRepositoryError> for ApiError {
 ```rust
 use crate::{
     app_state::AppState,
-    features::list::domain::list_id::ListId,
+    features::list::{domain::list_id::ListId, infra::http::list_response::ListResponse},
     infra::http::{error::ApiError, path::ApiPath},
 };
 
 use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn get_list(
     State(state): State<AppState>,
@@ -661,6 +663,7 @@ pub async fn get_list(
 ```rust
 use crate::{
     app_state::AppState,
+    features::list::infra::http::list_response::ListResponse,
     infra::http::{
         error::ApiError,
         pagination::{ApiPagination, PageResponse},
@@ -668,8 +671,6 @@ use crate::{
 };
 
 use axum::{Json, extract::State};
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 pub async fn list_lists(
     State(state): State<AppState>,
@@ -689,10 +690,9 @@ Com a leitura pronta, implemente criação, atualização e exclusão. Observe o
 
 <!-- file: src/features/list/infra/http/create_list.rs -->
 ```rust
-use crate::features::list::infra::http::list_response::ListResponse;
 use crate::{
     app_state::AppState,
-    features::list::domain::list_name::ListName,
+    features::list::{domain::list_name::ListName, infra::http::list_response::ListResponse},
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},
@@ -749,7 +749,10 @@ mod tests {
 ```rust
 use crate::{
     app_state::AppState,
-    features::list::domain::{list_id::ListId, list_name::ListName},
+    features::list::{
+        domain::{list_id::ListId, list_name::ListName},
+        infra::http::list_response::ListResponse,
+    },
     infra::http::{
         error::ApiError,
         json::{ApiJson, IntoCommand},
@@ -759,8 +762,6 @@ use crate::{
 
 use axum::{Json, extract::State};
 use serde::Deserialize;
-
-use crate::features::list::infra::http::list_response::ListResponse;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -827,9 +828,9 @@ Com todos os handlers prontos, reúna as cinco operações no router da feature.
 
 <!-- file: src/features/list/infra/http/routes.rs -->
 ```rust
-use crate::app_state::AppState;
-use crate::features::list::infra::http::{
-    create_list, delete_list, get_list, list_lists, update_list,
+use crate::{
+    app_state::AppState,
+    features::list::infra::http::{create_list, delete_list, get_list, list_lists, update_list},
 };
 use axum::{
     Router,

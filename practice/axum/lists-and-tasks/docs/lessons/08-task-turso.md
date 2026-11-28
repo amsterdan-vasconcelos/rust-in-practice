@@ -600,10 +600,6 @@ pub async fn delete_task(
 
 <!-- file: src/features/task/infra/repositories/turso/turso_task_repository.rs -->
 ```rust
-use crate::features::task::infra::repositories::turso::{
-    delete_task::delete_task, find_tasks_by_list::find_tasks_by_list, save_task::save_task,
-    update_task::update_task,
-};
 use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -613,6 +609,10 @@ use crate::{
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+            },
+            infra::repositories::turso::{
+                delete_task::delete_task, find_tasks_by_list::find_tasks_by_list,
+                save_task::save_task, update_task::update_task,
             },
         },
     },
@@ -747,9 +747,6 @@ Este arquivo prepara dados e funções de apoio para que os cenários de teste p
 ```rust
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::{
     features::{
         list::{
@@ -762,7 +759,10 @@ use crate::{
                 SaveTaskOutcome, TaskRepository, TaskRepositoryError,
             },
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::turso::{
+                tests::support::{saved_task, test_database},
+                turso_task_repository::TursoTaskRepository,
+            },
         },
     },
     infra::database::turso::connection::connect,
@@ -917,9 +917,6 @@ async fn check_saved_description(description: Option<&str>) {
 ```rust
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -931,7 +928,10 @@ use crate::features::{
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
 };
 
@@ -1101,8 +1101,9 @@ async fn rejects_stored_description_above_domain_limit() {
 ```rust
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::find_tasks_by_list::SQL;
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
+use crate::features::task::infra::repositories::turso::{
+    find_tasks_by_list::SQL, tests::support::test_database,
+};
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -1142,16 +1143,16 @@ Use o mesmo banco de teste para conferir a atualização seletiva, o rollback e 
 ```rust
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::{
     features::task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
     infra::database::turso::connection::connect,
 };
@@ -1268,9 +1269,6 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
 ```rust
 use toasty::sql;
 
-use crate::features::task::infra::repositories::turso::tests::support::{
-    saved_task, test_database,
-};
 use crate::features::{
     list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -1279,7 +1277,10 @@ use crate::features::{
     task::{
         app::interfaces::task_repository::{DeleteTaskOutcome, SaveTaskOutcome, TaskRepository},
         domain::{task::Task, task_id::TaskId, task_name::TaskName},
-        infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+        infra::repositories::turso::{
+            tests::support::{saved_task, test_database},
+            turso_task_repository::TursoTaskRepository,
+        },
     },
 };
 

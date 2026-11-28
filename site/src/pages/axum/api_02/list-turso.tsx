@@ -378,16 +378,16 @@ pub async fn delete_list(
               <p><code>delete_list</code> usa <code>connect(database)</code> para ativar <code>PRAGMA foreign_keys = ON</code> na mesma conexão que executa o <code>DELETE</code>. Quando acrescentarmos a tabela de tarefas, a coluna <code>tasks.list_id</code> vai referenciar <code>lists.id</code> com <code>ON DELETE CASCADE</code>. Ao excluir uma lista, o Turso também excluirá as tarefas vinculadas a ela. Como o ajuste de chaves estrangeiras vale por conexão, o helper garante que a cascata seja aplicada no comando de exclusão.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/turso_list_repository.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/repositories/turso/turso_list_repository.rs" checkpoint>{`use crate::features::list::infra::repositories::turso::{
-    delete_list::delete_list, find_list::find_list, find_lists::find_lists, save_list::save_list,
-    update_list::update_list,
-};
-use crate::{
+              <Code language="rust" path="src/features/list/infra/repositories/turso/turso_list_repository.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{
             DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
         },
         domain::{list::List, list_id::ListId, list_name::ListName},
+        infra::repositories::turso::{
+            delete_list::delete_list, find_list::find_list, find_lists::find_lists,
+            save_list::save_list, update_list::update_list,
+        },
     },
     shared::pagination::Pagination,
 };
@@ -465,11 +465,12 @@ pub async fn test_database() -> Db {
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/saves.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/saves.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn saves_a_list_in_turso() {
@@ -536,11 +537,12 @@ async fn rejects_a_duplicate_list_id() {
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/queries.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/queries.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn finds_saved_lists() {
@@ -640,8 +642,9 @@ async fn returns_none_for_missing_id() {
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/query_plans.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/query_plans.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::find_lists::SQL;
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
+use crate::features::list::infra::repositories::turso::{
+    find_lists::SQL, tests::support::test_database,
+};
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -673,11 +676,12 @@ async fn listing_uses_its_composite_index() {
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/updates.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/updates.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, UpdateListOutcome},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn updates_list_name() {
@@ -747,11 +751,12 @@ async fn update_returns_not_found_for_missing_id() {
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/deletes.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn deletes_existing_list() {

@@ -1,11 +1,12 @@
 use toasty::Db;
 
-use crate::features::list::app::usecases::{
-    create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
-    update_list::UpdateList,
+use crate::features::list::{
+    app::usecases::{
+        create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
+        update_list::UpdateList,
+    },
+    infra::repositories::turso::turso_list_repository::TursoListRepository,
 };
-
-use crate::features::list::infra::repositories::turso::turso_list_repository::TursoListRepository;
 
 pub struct ListServices {
     pub create: CreateList<TursoListRepository>,
@@ -31,9 +32,8 @@ impl ListServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::infra::services::*;
     use crate::{
-        features::list::domain::list_name::ListName,
+        features::list::{domain::list_name::ListName, infra::services::*},
         infra::database::turso::connection::open_database,
     };
     use toasty::sql;

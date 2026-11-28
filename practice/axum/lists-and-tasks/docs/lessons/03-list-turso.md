@@ -437,16 +437,16 @@ pub async fn delete_list(
 
 <!-- file: src/features/list/infra/repositories/turso/turso_list_repository.rs -->
 ```rust
-use crate::features::list::infra::repositories::turso::{
-    delete_list::delete_list, find_list::find_list, find_lists::find_lists, save_list::save_list,
-    update_list::update_list,
-};
 use crate::{
     features::list::{
         app::interfaces::list_repository::{
             DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
         },
         domain::{list::List, list_id::ListId, list_name::ListName},
+        infra::repositories::turso::{
+            delete_list::delete_list, find_list::find_list, find_lists::find_lists,
+            save_list::save_list, update_list::update_list,
+        },
     },
     shared::pagination::Pagination,
 };
@@ -537,11 +537,12 @@ Este arquivo prepara dados e funções de apoio para que os cenários de teste p
 ```rust
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn saves_a_list_in_turso() {
@@ -611,11 +612,12 @@ async fn rejects_a_duplicate_list_id() {
 ```rust
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, ListRepositoryError},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn finds_saved_lists() {
@@ -718,8 +720,9 @@ async fn returns_none_for_missing_id() {
 ```rust
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::find_lists::SQL;
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
+use crate::features::list::infra::repositories::turso::{
+    find_lists::SQL, tests::support::test_database,
+};
 
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
@@ -755,11 +758,12 @@ EXPLAIN QUERY PLAN examina a mesma consulta que o repositório usa. O teste proc
 ```rust
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{ListRepository, UpdateListOutcome},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn updates_list_name() {
@@ -832,11 +836,12 @@ async fn update_returns_not_found_for_missing_id() {
 ```rust
 use toasty::sql;
 
-use crate::features::list::infra::repositories::turso::tests::support::test_database;
 use crate::features::list::{
     app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
     domain::{list::List, list_id::ListId, list_name::ListName},
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::turso::{
+        tests::support::test_database, turso_list_repository::TursoListRepository,
+    },
 };
 #[tokio::test]
 async fn deletes_existing_list() {

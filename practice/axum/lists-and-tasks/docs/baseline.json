@@ -54,7 +54,7 @@
     },
     {
       "path": "src/app/tests/pagination/pages.rs",
-      "sha256": "aca8b5ea97f3c6c08e9b3a11b9b74212887b6475a3979918335dd29a07d56ffa"
+      "sha256": "32e3e95da8b90baf9838696ed332b84e6a40ef185f7a72e8b2823764853c7a35"
     },
     {
       "path": "src/app/tests/pagination/support.rs",
@@ -106,19 +106,19 @@
     },
     {
       "path": "src/features/list/app/usecases/create_list.rs",
-      "sha256": "868d3c2fc03ffbbdacc47e20c725d78b2f2802163ede55b0d126b666f9c2367e"
+      "sha256": "edcb369b909373acc8b37e7d4f314d7ae8faedbbf7b1e2f735fa88958940a321"
     },
     {
       "path": "src/features/list/app/usecases/delete_list.rs",
-      "sha256": "e78a7203aefc332a3ac2939c6d47e7d085009651d73c34f3468101fe48883102"
+      "sha256": "194add1e015ec9c3b67a725c21e043538690188d42fd2cfa7404ead72b4bd88c"
     },
     {
       "path": "src/features/list/app/usecases/get_list.rs",
-      "sha256": "3cf891dfa30aaef04cc7e2bfc91e15ea07b18b850960ebeae21f577da2f97d83"
+      "sha256": "48453fce5bfbd268da4041d381d2df3c3f4992b84a40ea0926de50b78f64e20a"
     },
     {
       "path": "src/features/list/app/usecases/list_lists.rs",
-      "sha256": "a4faaa15edc205448e84d1671576577f17cd565bd55c6505c0f360c2fc3b2b62"
+      "sha256": "24392fb3daba6d977bd30e2d8cc3e58889325d4d87625ee42db64beaeea3c87f"
     },
     {
       "path": "src/features/list/app/usecases/mod.rs",
@@ -130,7 +130,7 @@
     },
     {
       "path": "src/features/list/app/usecases/update_list.rs",
-      "sha256": "acb8f3f019bff2c4e36aae9e7f58e112d3437173e6a705a3ea28526565b2d1f0"
+      "sha256": "3bf1681a388438ff70dfe8093ab36d58fc9553b25480163379d34b73349fff1b"
     },
     {
       "path": "src/features/list/domain/list.rs",
@@ -150,7 +150,7 @@
     },
     {
       "path": "src/features/list/infra/http/create_list.rs",
-      "sha256": "75b063cb1bbc137dd98bef04aa3fb26857115b1c5a75061efb3576d2b8e4b0e0"
+      "sha256": "c3743107a2a451d4cf014e6b7ddafa6c90a1bf8e271beaf148ffb837de9ce26c"
     },
     {
       "path": "src/features/list/infra/http/delete_list.rs",
@@ -162,11 +162,11 @@
     },
     {
       "path": "src/features/list/infra/http/get_list.rs",
-      "sha256": "fd35fdd9740e544b46e46b4ea4db4f8ad8f5472a01133d7b0b4c139dbe4c287e"
+      "sha256": "ce4fa8b97d44da8706c28cb6864b7f95a780c0af1d999592888a3a23c152785a"
     },
     {
       "path": "src/features/list/infra/http/list_lists.rs",
-      "sha256": "bba46b9c8f7addfdbd2f9a3d9b8d6f9c24495604cf53440111d4265e635dd450"
+      "sha256": "137396ea0f6b6662ad6f75247255fc9b1a87d2eb9db29bab2e435abff696e3db"
     },
     {
       "path": "src/features/list/infra/http/list_response.rs",
@@ -178,11 +178,11 @@
     },
     {
       "path": "src/features/list/infra/http/routes.rs",
-      "sha256": "49d27e3a68513ec300ad336b6a4e95fec3d57befcd07587f84835ff2ca4b0a31"
+      "sha256": "52598cb04a70d1a916354ae2dda872abc894a99e0e7a701bb841e6fe3b0c386e"
     },
     {
       "path": "src/features/list/infra/http/update_list.rs",
-      "sha256": "5b96d6396c2916176908870653fd3d8010163eea0ce92206bb8c62d6f265d2bd"
+      "sha256": "466c615bdf4630188552faea96e9386b4a93c4611675793a74b5227805da1fdc"
     },
     {
       "path": "src/features/list/infra/mod.rs",
@@ -222,7 +222,7 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/deletes.rs",
-      "sha256": "a8e597272a656a815bdfc12715a0491c75453a7ea6c7430b505df467aafbc0df"
+      "sha256": "18f75d455131a12cd15d091bc67b9a0cfae8c86c2a670663e52c3cc18d9be5a0"
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/mod.rs",
@@ -230,15 +230,15 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/queries.rs",
-      "sha256": "8a98dd60fc341ac8075adf23b8e330ff7c781e064fad7871c41eef9928024460"
+      "sha256": "e49da6fd6b2a7bd7b5d59ac426c7067680c2da50ed0d4673723634e9586129ca"
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/query_plans.rs",
-      "sha256": "b956566952b06a79706757a6d6f863a659142da3cec3268b3d7081cec048fc0b"
+      "sha256": "fa57f58e335e1598974eb7909a2fa7b4d97ee598e46b275b3fcad68341a152c6"
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/saves.rs",
-      "sha256": "6bbdbd6bcd89b3278a0ef06a85d214315e59738ec3cd608ff0522f774c6b6e04"
+      "sha256": "a5c0b4acb4ca0fd7d5a80bc980e9db092f43485b82a0223734e4a9a6bef5cba4"
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/support.rs",
@@ -246,11 +246,11 @@
     },
     {
       "path": "src/features/list/infra/repositories/turso/tests/updates.rs",
-      "sha256": "55f4f29990e87ad9ecf86db4490d0303c22da80688a81442c734b2b05bef8b6e"
+      "sha256": "daf32b928d54006f206b7d2e2dc8e62d9ec0f029ee464b523d13a8a6d31b856a"
     },
     {
       "path": "src/features/list/infra/repositories/turso/turso_list_repository.rs",
-      "sha256": "20b0442b0b5985ec078cda87fb2565a9ba702414331d4177dddbc4875e1c3eac"
+      "sha256": "4ff78436cdc1b352eccfba88b1c6ac758be03fdda8d582e37c73ea2e6c11b92d"
     },
     {
       "path": "src/features/list/infra/repositories/turso/update_list.rs",
@@ -258,7 +258,7 @@
     },
     {
       "path": "src/features/list/infra/services.rs",
-      "sha256": "1ee97dae1d9a6211304f1f2b6bf95554a80b25b906f3df1f2427118bb73a708a"
+      "sha256": "b02852430cc343cd561c08f414d56d62adf39b0b5c12b496f8644c1ab118b652"
     },
     {
       "path": "src/features/list/mod.rs",
@@ -298,15 +298,15 @@
     },
     {
       "path": "src/features/task/app/usecases/tests/create_task.rs",
-      "sha256": "c7f290a8eb2cd2a67cc0fb6bae4681643be96a65d34067a0e8ddbc90d3f7c73e"
+      "sha256": "891de5e6dbf2a0cdf7d55957c6ecedf0ce5b426dc9f2e92f4b68a806d9f24067"
     },
     {
       "path": "src/features/task/app/usecases/tests/delete_task.rs",
-      "sha256": "9ee5caf212f1fbd667ca4ae99a8442a2ce9876d8b37404668411db588cbd189e"
+      "sha256": "e8f694654898552f8de2077e11f45b2f9755eb83fcd474960edc3f3b8b58bc92"
     },
     {
       "path": "src/features/task/app/usecases/tests/list_tasks.rs",
-      "sha256": "3e46afacd5559a6b6db98d1aa94602d10a435ca82f49822b2deb3f86d60a4231"
+      "sha256": "a3658f7aefb103ede42b9a53bd9acb056bbbfd7c36b46c4f58370d3010c6a02a"
     },
     {
       "path": "src/features/task/app/usecases/tests/mod.rs",
@@ -314,11 +314,11 @@
     },
     {
       "path": "src/features/task/app/usecases/tests/support.rs",
-      "sha256": "b654d82b0ee3ddd9e6fadc00605f37cb1a31c1b58bbd9fa34d8124c9973b38e9"
+      "sha256": "4aee604a30ed1303f210254a5a83a40c7b303190a18a8838522a8e43bbfee187"
     },
     {
       "path": "src/features/task/app/usecases/tests/update_task.rs",
-      "sha256": "dae1cac7a48ba22f0f038ca8fb96886b6f3c7771e42f9c82ac0426d1016aca2e"
+      "sha256": "976496b396e14930d1835fadb28f724b0cfe76207935dad579d8083edfc906b2"
     },
     {
       "path": "src/features/task/app/usecases/update_task.rs",
@@ -330,7 +330,7 @@
     },
     {
       "path": "src/features/task/domain/task.rs",
-      "sha256": "15fbf2cbfbefa0a0df204169569c9a78098bef443f841c51b2c7b2736cef22ae"
+      "sha256": "c06bfb4978d830bb7a485820fea2306426d963ae3f56cfe5ad732cc0dfd2de63"
     },
     {
       "path": "src/features/task/domain/task_description.rs",
@@ -346,7 +346,7 @@
     },
     {
       "path": "src/features/task/infra/http/create_task.rs",
-      "sha256": "ddc65f6c0d26afcb83ebf5d00607b31200a2715e2a7e557133a1e7efcefdbfe7"
+      "sha256": "8f5c38c54c2807d40ab6c58b801480aa2355e820a4165643618b4cc374d016c1"
     },
     {
       "path": "src/features/task/infra/http/delete_task.rs",
@@ -358,7 +358,7 @@
     },
     {
       "path": "src/features/task/infra/http/list_tasks.rs",
-      "sha256": "96aea06e16828ae357df61c072c14087746c64b6a93a0b83b96e2a954fcfd7cc"
+      "sha256": "8acc3cc8e644852791de007696307e303383b2a10c6f080c27102a028c82721b"
     },
     {
       "path": "src/features/task/infra/http/mod.rs",
@@ -366,7 +366,7 @@
     },
     {
       "path": "src/features/task/infra/http/routes.rs",
-      "sha256": "562c20217b56a573b290e2853a7f577698472401fa1b544dbb0dfceb349616d0"
+      "sha256": "4a8a206c2cc07ab976eca00df0413ed25cd45e40b3cd57cc16dfeebfffce8d2c"
     },
     {
       "path": "src/features/task/infra/http/task_response.rs",
@@ -374,7 +374,7 @@
     },
     {
       "path": "src/features/task/infra/http/update_task.rs",
-      "sha256": "44004454675ccc04412ea4fa8b70eb9024407bba6f1e9666a18fc934fa6b788b"
+      "sha256": "6ce8e696872ec0bfe945ecd20d99c26e4b96c4c36dd348ebf7d735f744920f48"
     },
     {
       "path": "src/features/task/infra/mod.rs",
@@ -410,7 +410,7 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/deletes.rs",
-      "sha256": "1789d1aead099053cf5e959d6211e5874de6f787f21d2c52c25202928b06e317"
+      "sha256": "9c6547fcb399a59b02d27d732c1c8c154a94ddf8ab6378d50355c3a762edd438"
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/mod.rs",
@@ -418,15 +418,15 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/queries.rs",
-      "sha256": "4653da8f63dd9e389669bb405e5cb28932ce7fbbaafa91b9cb6fe8d6327b1c30"
+      "sha256": "8b1bace9c2375b580168e39f26905a6e7475fa76ca109cb698521fe1eba5ea14"
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/query_plans.rs",
-      "sha256": "9361d00979d02ecd033f6d2395b324efebe2b4eb0f9fdc2b36294a93fef66e05"
+      "sha256": "3b76141534355459019a7e1fe5e2855fd466198ca199b29e404ae4be887e422a"
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/saves.rs",
-      "sha256": "9e228f34b23ab4aeb2ef59cea0f7eb2a50737983a59dd188b3dd0d63684657c8"
+      "sha256": "3fdd31074bdad8c97b2653409ce6b82b3e5376c33814d6e3189d2f3431e54070"
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/support.rs",
@@ -434,11 +434,11 @@
     },
     {
       "path": "src/features/task/infra/repositories/turso/tests/updates.rs",
-      "sha256": "d99850e3a1cd7fe67cd9d9a42e1a68ed35cf3bff73f50e21918a527f2003eec6"
+      "sha256": "3c5e937712413b7ea2e09f471b75179ec057e1126bdd690b7ff39db1c3d1c678"
     },
     {
       "path": "src/features/task/infra/repositories/turso/turso_task_repository.rs",
-      "sha256": "82454ae06766d58e1bb3a3bcca392a74ed8cf253e92edc059218eed3c6b55f43"
+      "sha256": "d13e523407d6ac17af2906f361a5ec060f325f2e77fac12b20ac57b0e19f895a"
     },
     {
       "path": "src/features/task/infra/repositories/turso/update_task.rs",
@@ -446,7 +446,7 @@
     },
     {
       "path": "src/features/task/infra/services.rs",
-      "sha256": "cc4cece001e77b26a40f75f98197784d8339ef6b4877b792d64032b57fc81b95"
+      "sha256": "1b2c30f5485957d6562c2f446b525f4f68c4999652c0a5bc6ad133124435b61f"
     },
     {
       "path": "src/features/task/mod.rs",
@@ -494,7 +494,7 @@
     },
     {
       "path": "src/infra/http/json.rs",
-      "sha256": "774762495725be2736085d7c9b015f826a37cee6176ce640aaca2aa22b001faa"
+      "sha256": "bb78709a345b461ab40d815a548596abef993abf1c11e64223c058bad8ad6548"
     },
     {
       "path": "src/infra/http/mod.rs",
@@ -502,7 +502,7 @@
     },
     {
       "path": "src/infra/http/pagination.rs",
-      "sha256": "1bf55547429086f1c9b5994fddd1cb2480ec73ca268c073ed29fd0cbf4b3f2e1"
+      "sha256": "77534bb0646f6e91f1fa8eaecc59c131925849eda1b7691afde18bc5d1674004"
     },
     {
       "path": "src/infra/http/path.rs",

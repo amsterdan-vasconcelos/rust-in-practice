@@ -174,7 +174,6 @@ impl From<ListTasksError> for ApiError {
               <Code language="rust" path="src/features/task/infra/http/create_task.rs" checkpoint>{`use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::{
@@ -182,6 +181,7 @@ use crate::{
         task::{
             app::usecases::create_task::CreateTaskCommand,
             domain::{task_description::TaskDescription, task_name::TaskName},
+            infra::http::task_response::TaskResponse,
         },
     },
     infra::http::{
@@ -229,10 +229,9 @@ pub async fn create_task(
             <Subchapter title={<code>src/features/task/infra/http/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/list_tasks.rs" checkpoint>{`use axum::{Json, extract::State};
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
-    features::list::domain::list_id::ListId,
+    features::{list::domain::list_id::ListId, task::infra::http::task_response::TaskResponse},
     infra::http::{
         error::ApiError,
         pagination::{ApiPagination, PageResponse},
@@ -259,12 +258,12 @@ pub async fn list_tasks(
               <Code language="rust" path="src/features/task/infra/http/update_task.rs" checkpoint>{`use axum::{Json, extract::State};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::task::{
         app::usecases::update_task::UpdateTaskCommand,
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
+        infra::http::task_response::TaskResponse,
     },
     infra::http::{
         error::ApiError,
@@ -339,8 +338,10 @@ pub async fn delete_task(
           <Chapter {...chapters.taskRoutes}>
             <p>Com os handlers prontos, reúna as operações no router de tarefas. O router principal vai receber este conjunto de rotas na próxima etapa.</p>
             <Subchapter title={<code>src/features/task/infra/http/routes.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::app_state::AppState;
-use crate::features::task::infra::http::{create_task, delete_task, list_tasks, update_task};
+              <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use crate::{
+    app_state::AppState,
+    features::task::infra::http::{create_task, delete_task, list_tasks, update_task},
+};
 use axum::{
     Router,
     routing::{get, post, put},
@@ -977,8 +978,10 @@ pub fn item_ids(page: &Value) -> Vec<String> {
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/pagination/pages.rs</code>}>
-              <Code language="rust" path="src/app/tests/pagination/pages.rs" checkpoint>{`use crate::app::tests::pagination::support::{item_ids, seeded_collections};
-use crate::app::tests::support::{create_list_id, json_body, request, test_app};
+              <Code language="rust" path="src/app/tests/pagination/pages.rs" checkpoint>{`use crate::app::tests::{
+    pagination::support::{item_ids, seeded_collections},
+    support::{create_list_id, json_body, request, test_app},
+};
 use axum::http::StatusCode;
 use serde_json::json;
 

@@ -1,7 +1,6 @@
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
-use crate::features::task::infra::http::task_response::TaskResponse;
 use crate::{
     app_state::AppState,
     features::{
@@ -9,6 +8,7 @@ use crate::{
         task::{
             app::usecases::create_task::CreateTaskCommand,
             domain::{task_description::TaskDescription, task_name::TaskName},
+            infra::http::task_response::TaskResponse,
         },
     },
     infra::http::{

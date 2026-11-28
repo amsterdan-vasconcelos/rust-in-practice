@@ -1,6 +1,6 @@
-use crate::app_state::AppState;
-use crate::features::list::infra::http::{
-    create_list, delete_list, get_list, list_lists, update_list,
+use crate::{
+    app_state::AppState,
+    features::list::infra::http::{create_list, delete_list, get_list, list_lists, update_list},
 };
 use axum::{
     Router,

@@ -828,12 +828,39 @@ pub fn router() -> Router<AppState> {
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter6}>
-            <p>Com as rotas da feature completas, monte o router principal. Atualize <code>main.rs</code> para declarar <code>app</code>, abrir <code>todo.db</code> e iniciar o servidor com esse router.</p>
+            <p>Com as rotas da feature completas, monte o router principal em <code>src/app/</code>. Ele vai reunir as rotas de listas, a rota de saúde e as respostas para rotas ou métodos indisponíveis.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app
 `}</Code>
             </Subchapter>
+            <p>Declare <code>router</code> em <code>app/mod.rs</code>. A declaração dos testes entra na próxima etapa.</p>
+            <Subchapter title={<code>src/app/mod.rs</code>}>
+              <Code language="rust" path="src/app/mod.rs">{`pub mod router;
+`}</Code>
+            </Subchapter>
+            <Subchapter title={<code>src/app/router.rs</code>}>
+              <Code language="rust" path="src/app/router.rs" checkpoint>{`use axum::Router;
+
+use crate::{
+    app_state::AppState, features::list::infra::http::routes as list_routes,
+    infra::http::error::ApiError,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .merge(list_routes::router())
+        .route(
+            "/health",
+            axum::routing::get(|| async { "API funcionando" }),
+        )
+        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .with_state(state)
+}
+`}</Code>
+            </Subchapter>
+            <p>Com <code>app::router::router</code> pronto, substitua <code>main.rs</code> pela versão que declara <code>app</code>, abre <code>todo.db</code> e sobe o servidor com esse router.</p>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod app;
 mod app_state;
@@ -870,32 +897,14 @@ async fn main() -> Result<(), String> {
     Ok(())
 }
 `}</Code>
-            </Subchapter>
-            <p>Declare <code>router</code> em <code>app/mod.rs</code>. A declaração dos testes entra na próxima etapa.</p>
-            <Subchapter title={<code>src/app/mod.rs</code>}>
-              <Code language="rust" path="src/app/mod.rs">{`pub mod router;
-`}</Code>
-            </Subchapter>
-            <Subchapter title={<code>src/app/router.rs</code>}>
-              <Code language="rust" path="src/app/router.rs" checkpoint>{`use axum::Router;
-
-use crate::{
-    app_state::AppState, features::list::infra::http::routes as list_routes,
-    infra::http::error::ApiError,
-};
-
-pub fn router(state: AppState) -> Router {
-    Router::new()
-        .merge(list_routes::router())
-        .route(
-            "/health",
-            axum::routing::get(|| async { "API funcionando" }),
-        )
-        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
-        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
-        .with_state(state)
-}
-`}</Code>
+              <p><code>main.rs</code> liga as peças que já construímos. <code>mod app;</code> registra o módulo que contém o router principal, e <code>#[tokio::main]</code> cria o runtime que executa a função assíncrona.</p>
+              <ol>
+                <li><strong>Confira os argumentos.</strong> O primeiro item de <code>args_os()</code> costuma ser o caminho do executável. <code>nth(1)</code> procura o item seguinte. Se ele existir, <code>main</code> devolve <code>Err</code> antes de abrir o banco. Por isso, rode <code>cargo run</code> sem passar argumentos ao programa.</li>
+                <li><strong>Abra o banco.</strong> <code>open_database("todo.db")</code> abre o arquivo no diretório em que o programa foi executado e aplica os scripts que preparamos no Turso. O <code>Db</code> retornado vai para <code>AppState::new(database)</code>, que monta os serviços usados pelos handlers.</li>
+                <li><strong>Monte as rotas.</strong> <code>app::router::router(state)</code> recebe esse estado e devolve o router com as rotas de listas e de saúde. Cada handler poderá acessar os serviços por meio de <code>State</code>.</li>
+                <li><strong>Reserve o endereço e inicie o servidor.</strong> <code>TcpListener::bind</code> abre <code>127.0.0.1:3000</code> para receber conexões da própria máquina. Depois que a porta estiver disponível, <code>axum::serve(listener, router)</code> usa o listener para receber requisições e o router para encaminhá-las ao handler correspondente. O <code>await</code> mantém o <code>main</code> esperando enquanto o servidor estiver em execução.</li>
+              </ol>
+              <p>As operações de abertura do banco, reserva da porta e execução do servidor podem falhar. Cada <code>map_err</code> converte o erro em uma <code>String</code> com o contexto da etapa, e <code>?</code> devolve esse erro sem executar o próximo passo. <code>Ok(())</code> é o retorno se a execução terminar com sucesso.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter7}>

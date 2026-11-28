@@ -877,7 +877,7 @@ pub fn router() -> Router<AppState> {
 
 ## Conecte as rotas ao router principal
 
-Com as rotas da feature completas, monte o router principal. Atualize `main.rs` para declarar `app`, abrir `todo.db` e iniciar o servidor com esse router.
+Com as rotas da feature completas, monte o router principal em `src/app/`. Ele vai reunir as rotas de listas, a rota de saúde e as respostas para rotas ou métodos indisponíveis.
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
@@ -885,12 +885,41 @@ Na raiz de `lists-and-tasks`, execute o comando abaixo.
 mkdir -p src/app
 ```
 
-### `src/main.rs`
+Declare `router` em `app/mod.rs`. A declaração dos testes entra na próxima etapa.
 
-O `main` confere se foi passado algum argumento antes de abrir o banco.
-Execute com `cargo run`, sem argumentos após `--`. Quando o banco ou o servidor
-falham, `map_err` monta uma mensagem com o contexto e o erro original.
-Assim a função continua retornando `Result<(), String>`.
+### `src/app/mod.rs` nesta etapa
+
+```rust
+pub mod router;
+```
+
+### `src/app/router.rs`
+
+<!-- file: src/app/router.rs -->
+```rust
+use axum::Router;
+
+use crate::{
+    app_state::AppState, features::list::infra::http::routes as list_routes,
+    infra::http::error::ApiError,
+};
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .merge(list_routes::router())
+        .route(
+            "/health",
+            axum::routing::get(|| async { "API funcionando" }),
+        )
+        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
+        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
+        .with_state(state)
+}
+```
+
+Com `app::router::router` pronto, substitua `main.rs` pela versão que declara `app`, abre `todo.db` e sobe o servidor com esse router.
+
+### `src/main.rs`
 
 <!-- file: src/main.rs -->
 ```rust
@@ -930,37 +959,14 @@ async fn main() -> Result<(), String> {
 }
 ```
 
-Declare `router` em `app/mod.rs`. A declaração dos testes entra na próxima etapa.
+`main.rs` liga as peças que já construímos. `mod app;` registra o módulo do router principal. `#[tokio::main]` cria o runtime que executa a função assíncrona.
 
-### `src/app/mod.rs` nesta etapa
+1. **Confira os argumentos.** `args_os().nth(1)` procura o item depois do executável. Se existir, `main` devolve `Err` antes de abrir o banco. Rode `cargo run` sem argumentos para o programa.
+2. **Abra o banco.** `open_database("todo.db")` usa um arquivo no diretório de execução e aplica os scripts do Turso. `AppState::new(database)` recebe o `Db` e monta os serviços.
+3. **Monte as rotas.** `app::router::router(state)` liga o estado às rotas de listas e de saúde. Os handlers acessam os serviços por meio de `State`.
+4. **Inicie o servidor.** `TcpListener::bind` reserva `127.0.0.1:3000` para conexões locais. `axum::serve(listener, router)` recebe as requisições pelo listener e as encaminha usando o router. O `await` espera enquanto o servidor estiver em execução.
 
-```rust
-pub mod router;
-```
-
-### `src/app/router.rs`
-
-<!-- file: src/app/router.rs -->
-```rust
-use axum::Router;
-
-use crate::{
-    app_state::AppState, features::list::infra::http::routes as list_routes,
-    infra::http::error::ApiError,
-};
-
-pub fn router(state: AppState) -> Router {
-    Router::new()
-        .merge(list_routes::router())
-        .route(
-            "/health",
-            axum::routing::get(|| async { "API funcionando" }),
-        )
-        .fallback(|| async { ApiError::NotFound("rota não encontrada".to_string()) })
-        .method_not_allowed_fallback(|| async { ApiError::MethodNotAllowed })
-        .with_state(state)
-}
-```
+`map_err` transforma cada falha em uma `String` com contexto sobre a etapa. `?` devolve essa falha e interrompe a sequência. Se a execução terminar com sucesso, o retorno é `Ok(())`.
 
 ## Teste as listas pelo router
 

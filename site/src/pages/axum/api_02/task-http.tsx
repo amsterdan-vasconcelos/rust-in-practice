@@ -79,9 +79,10 @@ pub mod services;
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`pub mod create_task;
+              <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`mod error;
+
+pub mod create_task;
 pub mod delete_task;
-mod error;
 pub mod list_tasks;
 pub mod routes;
 pub mod task_response;

@@ -536,9 +536,10 @@ pub mod services;
 `}</Code>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`pub mod create_list;
+              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`mod error;
+
+pub mod create_list;
 pub mod delete_list;
-mod error;
 pub mod get_list;
 pub mod list_lists;
 pub mod list_response;

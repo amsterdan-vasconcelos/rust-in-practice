@@ -315,8 +315,9 @@ mod error;
 mod find_tasks_by_list;
 mod save_task;
 mod task_row;
-pub mod turso_task_repository;
 mod update_task;
+
+pub mod turso_task_repository;
 
 #[cfg(test)]
 mod tests;

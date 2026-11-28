@@ -16,7 +16,7 @@ const chapters = {
   chapter1: { id: "adicione-toasty-e-turso-local", title: "1. Adicione Toasty e Turso local" },
   chapter2: { id: "declare-a-infraestrutura-do-banco-e-do-repositorio", title: "2. Declare os módulos globais do banco" },
   chapter3: { id: "crie-o-esquema-abra-a-conexao-e-classifique-os-erros", title: "3. Crie o esquema, abra a conexão e classifique os erros" },
-  repositoryModules: { id: "declare-os-modulos-do-repositorio-de-listas", title: "4. Declare os módulos do repositório de listas" },
+  repositoryModules: { id: "declare-os-modulos-do-repositorio-de-listas", title: "4. Declare os módulos e prepare os erros do repositório" },
   chapter4: { id: "converta-as-linhas-e-implemente-a-criacao-e-as-consultas", title: "5. Converta as linhas e implemente a criação e as consultas" },
   chapter5: { id: "implemente-atualizacao-exclusao-e-conecte-o-contrato", title: "6. Implemente atualização, exclusão e conecte o contrato" },
   chapter6: { id: "teste-a-persistencia-com-turso-em-memoria", title: "7. Teste a persistência com Turso em memória" },
@@ -199,9 +199,29 @@ pub mod turso_list_repository;
 mod tests;
 `}</Code>
             </Subchapter>
+            <Subchapter title={<code>src/features/list/infra/repositories/turso/error.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/repositories/turso/error.rs" checkpoint>{`use crate::{
+    features::list::app::interfaces::list_repository::ListRepositoryError,
+    infra::database::turso::error::is_constraint,
+};
+
+impl From<toasty::Error> for ListRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
+    }
+}
+`}</Code>
+              <p>Nas operações do repositório, <code>.exec(...).await</code> pode devolver um <code>toasty::Error</code>. Como as funções retornam <code>ListRepositoryError</code>, o operador <code>?</code> usa essa implementação de <code>From</code> para converter a falha antes de propagá-la. Deixe esse módulo pronto antes de escrever <code>save_list</code>, <code>find_list</code> e <code>find_lists</code>.</p>
+            </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter4}>
-            <p>Implemente primeiro <code>ListRow</code>, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.</p>
+            <p>Com a conversão de erros pronta, implemente <code>ListRow</code>, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/list_row.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/list_row.rs" checkpoint>{`use crate::features::list::{
     app::interfaces::list_repository::ListRepositoryError,
@@ -298,26 +318,7 @@ pub async fn find_lists(
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter5}>
-            <p>Com a criação e as consultas prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte essas operações à implementação de <code>ListRepository</code>.</p>
-            <Subchapter title={<code>src/features/list/infra/repositories/turso/error.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/repositories/turso/error.rs" checkpoint>{`use crate::{
-    features::list::app::interfaces::list_repository::ListRepositoryError,
-    infra::database::turso::error::is_constraint,
-};
-
-impl From<toasty::Error> for ListRepositoryError {
-    fn from(error: toasty::Error) -> Self {
-        if error.is_serialization_failure() {
-            Self::Busy
-        } else if is_constraint(&error) {
-            Self::ConstraintViolation
-        } else {
-            Self::Persistence
-        }
-    }
-}
-`}</Code>
-            </Subchapter>
+            <p>Com a criação e as consultas prontas, implemente a atualização e a exclusão usando a mesma conversão de erros. Por último, conecte essas operações à implementação de <code>ListRepository</code>.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/update_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/update_list.rs" checkpoint>{`use crate::features::list::{
     app::interfaces::list_repository::{ListRepositoryError, UpdateListOutcome},

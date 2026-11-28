@@ -175,7 +175,7 @@ Se um `INSERT` tentar repetir um ID de lista, o Turso rejeita a operação porqu
 
 `any` retorna `true` no primeiro acerto ou `false` se a cadeia terminar sem encontrar a variante. Mais adiante, o repositório usa esse resultado para devolver `ListRepositoryError::ConstraintViolation` sem depender do texto da mensagem.
 
-## Declare os módulos do repositório de listas
+## Declare os módulos e prepare os erros do repositório
 
 Com a infraestrutura global do banco pronta, passe para a feature de listas. O diretório `repositories/turso` reúne os arquivos que implementam o contrato usando esse banco.
 
@@ -228,9 +228,33 @@ pub mod turso_list_repository;
 mod tests;
 ```
 
+### `src/features/list/infra/repositories/turso/error.rs`
+
+<!-- file: src/features/list/infra/repositories/turso/error.rs -->
+```rust
+use crate::{
+    features::list::app::interfaces::list_repository::ListRepositoryError,
+    infra::database::turso::error::is_constraint,
+};
+
+impl From<toasty::Error> for ListRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
+    }
+}
+```
+
+As operações do repositório retornam `ListRepositoryError`, e `.exec(...).await` pode falhar com `toasty::Error`. O operador `?` usa essa implementação de `From` para converter o erro antes de propagá-lo. Implemente a conversão antes de escrever `save_list`, `find_list` e `find_lists`.
+
 ## Converta as linhas e implemente a criação e as consultas
 
-Implemente primeiro `ListRow`, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.
+Com a conversão de erros pronta, implemente `ListRow`, que converte os dados entre o banco e o domínio. Em seguida, use esse modelo na criação e nas consultas.
 
 ### `src/features/list/infra/repositories/turso/list_row.rs`
 
@@ -343,29 +367,7 @@ A consulta solicita até limit + 1 linhas. Ordenar por nome e depois por ID dese
 
 ## Implemente atualização, exclusão e conecte o contrato
 
-Com a criação e as consultas prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte essas operações à implementação de `ListRepository`.
-
-### `src/features/list/infra/repositories/turso/error.rs`
-
-<!-- file: src/features/list/infra/repositories/turso/error.rs -->
-```rust
-use crate::{
-    features::list::app::interfaces::list_repository::ListRepositoryError,
-    infra::database::turso::error::is_constraint,
-};
-
-impl From<toasty::Error> for ListRepositoryError {
-    fn from(error: toasty::Error) -> Self {
-        if error.is_serialization_failure() {
-            Self::Busy
-        } else if is_constraint(&error) {
-            Self::ConstraintViolation
-        } else {
-            Self::Persistence
-        }
-    }
-}
-```
+Com a criação e as consultas prontas, implemente a atualização e a exclusão usando a mesma conversão de erros. Por último, conecte essas operações à implementação de `ListRepository`.
 
 ### `src/features/list/infra/repositories/turso/update_list.rs`
 

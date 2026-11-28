@@ -1,41 +1,34 @@
 import { useLocation } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
-import { For } from "solid-js"
-import { Breadcrumb, type BreadcrumbItem } from "../Breadcrumb"
 import type { ChapterHeading } from "./Lesson"
-import { LessonNavigation, type LessonNavigationGroup } from "./Navigation"
-import { PageOutline, PageOutlineItem } from "./PageOutline"
+import { LessonSidebar } from "./LessonSidebar"
+import type { LessonNavigationGroup } from "./Navigation"
 
 type LessonLayoutProps = {
-  breadcrumbs: readonly BreadcrumbItem[]
   navigation: readonly LessonNavigationGroup[]
   outline: readonly ChapterHeading[]
   children: JSX.Element
 }
 
 export function LessonLayout(props: LessonLayoutProps) {
+  let content!: HTMLElement
   const location = useLocation()
-  const isCurrent = (href: string) => location.pathname.replace(/\/$/, "") === href.replace(/\/$/, "")
+  const currentHref = () => location.pathname.replace(/\/$/, "")
 
   return (
-    <div class="page-width pt-4 pb-[2.4rem] sm:pt-[1.55rem] sm:pb-16">
-      <Breadcrumb items={props.breadcrumbs} />
-
-      <div class="grid grid-cols-1 items-start gap-x-[clamp(1.65rem,3.25vw,3.85rem)] gap-y-[1.35rem] md:grid-cols-[13.8rem_minmax(0,1fr)] lg:grid-cols-[14.75rem_minmax(0,1fr)_9rem]">
-        <aside class="min-w-0 md:sticky md:top-4 md:col-start-1 md:row-span-2 md:row-start-1 md:border-r md:border-line lg:row-span-1">
-          <LessonNavigation groups={props.navigation} isCurrent={isCurrent} />
-        </aside>
-
-        <PageOutline>
-          <For each={props.outline}>{(section) => (
-            <PageOutlineItem id={section.id}>{section.title}</PageOutlineItem>
-          )}</For>
-        </PageOutline>
-
-        <main id="conteudo" tabindex="-1" class="max-w-[54rem] min-w-0 md:col-start-2 md:row-start-2 lg:row-start-1">
-          {props.children}
-        </main>
+    <div class="page-width grid min-h-[calc(100dvh-var(--lesson-header-height))] grid-cols-1 gap-x-[clamp(1.5rem,3.5vw,4rem)] [--lesson-sidebar-width:15rem] md:grid-cols-[var(--lesson-sidebar-width)_minmax(0,1fr)] lg:[--lesson-sidebar-width:17rem]">
+      <div class="sticky top-(--lesson-header-height) z-10 min-w-0 self-start md:static">
+        <LessonSidebar groups={props.navigation} sections={props.outline} currentHref={currentHref()} content={() => content} />
       </div>
+
+      <main
+        ref={content}
+        id="conteudo"
+        tabindex="-1"
+        class="lesson-content mx-auto w-full max-w-[66rem] min-w-0 pt-5 pb-12 md:pt-8 md:pb-16"
+      >
+        {props.children}
+      </main>
     </div>
   )
 }

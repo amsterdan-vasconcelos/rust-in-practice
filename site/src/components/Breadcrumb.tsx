@@ -5,9 +5,9 @@ export type BreadcrumbItem = {
   href?: string
 }
 
-export function Breadcrumb(props: { items: readonly BreadcrumbItem[] }) {
+export function Breadcrumb(props: { items: readonly BreadcrumbItem[]; class?: string }) {
   return (
-    <nav class="mb-[.85rem] text-[.9rem] text-muted sm:mb-[1.45rem]" aria-label="Localização">
+    <nav class={["text-[.9rem] text-muted", props.class ?? "mb-[.85rem] sm:mb-[1.45rem]"]} aria-label="Localização">
       <ol class="flex list-none flex-wrap items-center gap-x-[.7rem] gap-y-[.55rem]">
         <For each={props.items}>{(item, index) => (
           <li class="flex items-center gap-[.7rem]">

@@ -7,12 +7,12 @@ Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar q
 - Escreva as aulas diretamente em TSX, com uma página por aula e uma pasta por curso em `src/pages/`. Use `index.tsx` para a página inicial do curso. Quando houver trilhas, agrupe as páginas em subpastas, como `src/pages/axum/api_01/`.
 - Mantenha URLs próprias e estáveis, com slugs em minúsculas separados por hífens, como `/api-de-tarefas/domain`. Registre as rotas no Solid Router com carregamento por `lazy`. Mantenha um `course.ts` por curso para compartilhar a ordem das aulas, os grupos, as URLs e a paginação. Preserve as URLs já publicadas.
 - Mantenha o SSR. Uma visita direta deve entregar o texto da aula com título e descrição específicos, definidos com `usePageMetadata`. Use links reais na navegação. O roteador assume as transições entre páginas depois da hidratação.
-- Use `SiteLayout` para o cabeçalho e o rodapé. No cabeçalho, a marca leva à home e o GitHub abre em outra aba. Mostre a localização logo abaixo e reutilize o título do card do curso, como em **Início › Axum › API de tarefas**.
+- Use `SiteLayout` para o cabeçalho e o rodapé. No cabeçalho, a marca leva à home e o GitHub abre em outra aba. Nas aulas, centralize a trilha de navegação no cabeçalho e use o título do card do curso, como em **Início › Axum › API de tarefas**.
 - Use `CatalogCards` nas páginas de catálogo. Mostre título, objetivo e ação clara para abrir um curso ou uma trilha. Apresente conteúdo previsto como “Em breve”, com link a partir do momento em que a rota estiver disponível.
 
 ## Layout e componentes da aula
 
-- Use `LessonLayout` com `breadcrumbs`, `navigation`, `outline` e `children`. Em telas largas, a lista de aulas fica à esquerda, o conteúdo no centro e “Nesta aula” à direita. Em telas menores, mantenha a lista e o índice acessíveis acima do conteúdo conforme o layout compartilhado.
+- Use `LessonLayout` com `navigation`, `outline` e `children`. A barra lateral compartilhada mostra os capítulos da aula atual e destaca o capítulo em leitura. A ação “Voltar às aulas” abre a lista do curso na mesma barra. Em telas menores, ofereça a mesma navegação em um painel lateral aberto por botão.
 - Componha a aula com `Lesson`, `LessonTitle`, `LessonDescription` e `LessonBody`. Use `LessonPagination` ao final, quando houver sequência de aulas.
 - Mantenha em `src/components/` as peças usadas em mais de uma página. Os componentes compostos recebem dados e `children`, e a página decide a ordem do conteúdo. Reutilize os componentes do UI SDK da Vercel (`@ui-sdk/solid`) quando houver uma peça apropriada. Escreva componentes próprios para o que o SDK ainda não oferece e para compor as peças em torno do conteúdo da aula.
 - Preserve a semântica e o teclado. Use um `h1` para o título principal, mantenha o destino `#conteudo` do link “Ir para o conteúdo” e marque a página atual na navegação. O índice usa links `#id` com rolagem suave quando a pessoa permite movimento. Preserve o foco visível e o acesso às aulas com JavaScript desativado. [Layout da aula](src/components/lesson/LessonLayout.tsx) · [Componentes de conteúdo](src/components/lesson/Lesson.tsx)
@@ -40,7 +40,6 @@ Use essa definição no corpo e no índice.
 
 ```tsx
 <LessonLayout
-  breadcrumbs={breadcrumbs}
   navigation={lessonGroups}
   outline={[objectivesSection, ...Object.values(chapters)]}
 >

@@ -3,9 +3,18 @@ import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from "@ui-s
 import { lazy, Loading } from "solid-js";
 import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
-import { coursePath as api01Path, lessons as api01Lessons } from "./pages/axum/api_01/course";
-import { coursePath as api02Path, lessons as api02Lessons } from "./pages/axum/api_02/course";
+import { breadcrumbs as api01Breadcrumbs, coursePath as api01Path, lessons as api01Lessons } from "./pages/axum/api_01/course";
+import { breadcrumbs as api02Breadcrumbs, coursePath as api02Path, lessons as api02Lessons } from "./pages/axum/api_02/course";
 import "./styles.css";
+
+const lessonCourses = [
+    { lessons: api01Lessons, breadcrumbs: api01Breadcrumbs },
+    { lessons: api02Lessons, breadcrumbs: api02Breadcrumbs },
+];
+
+const lessonBreadcrumbs = new Map(
+    lessonCourses.flatMap(({ lessons, breadcrumbs }) => lessons.map(({ href }) => [href, breadcrumbs] as const)),
+);
 
 const Router = createRouter({
     preloadLinks: intentPreload(),
@@ -20,10 +29,10 @@ const Router = createRouter({
             path: api02Path,
             component: lazy(() => import("./pages/axum/api_02/index")),
         },
-        ...[...api01Lessons, ...api02Lessons].map((lesson) => ({
+        ...lessonCourses.flatMap(({ lessons }) => lessons.map((lesson) => ({
             path: lesson.href,
             component: lazy(lesson.load),
-        })),
+        }))),
         {
             path: `${api01Path}/*unknown`,
             component: () => (
@@ -61,7 +70,7 @@ export default function App() {
     return (
         <Router>
             {(route) => (
-                <SiteLayout>
+                <SiteLayout getBreadcrumbs={(path) => lessonBreadcrumbs.get(path.replace(/\/$/, ""))}>
                     <Loading
                         fallback={
                             <main

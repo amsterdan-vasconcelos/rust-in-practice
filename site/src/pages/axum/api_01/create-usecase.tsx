@@ -5,7 +5,7 @@ import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
 import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
-import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { getLessonPage, lessonGroups } from "./course"
 import { reviews } from "./reviews"
 
 const objectives = [
@@ -31,7 +31,6 @@ export default function CreateUsecaseLesson() {
 
   return (
     <LessonLayout
-      breadcrumbs={breadcrumbs}
       navigation={lessonGroups}
       outline={[objectivesSection, ...Object.values(chapters)]}
     >

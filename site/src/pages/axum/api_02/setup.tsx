@@ -4,7 +4,7 @@ import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
 import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
-import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { getLessonPage, lessonGroups } from "./course"
 import { reviews } from "./reviews"
 
 const chapters = {
@@ -17,7 +17,7 @@ export default function SetupLesson() {
   usePageMetadata(lesson.title + " · API 02 · Rust em Prática", environmentObjectives.join(". ") + ".")
 
   return (
-    <LessonLayout breadcrumbs={breadcrumbs} navigation={lessonGroups} outline={[objectivesSection, ...Object.values(chapters)]}>
+    <LessonLayout navigation={lessonGroups} outline={[objectivesSection, ...Object.values(chapters)]}>
       <Lesson>
         <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
         <LessonDescription items={environmentObjectives} />

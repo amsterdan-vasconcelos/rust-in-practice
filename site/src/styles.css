@@ -38,6 +38,12 @@
 
 @layer base {
     html {
+        --lesson-header-height: 6.5rem;
+
+        @variant md {
+            --lesson-header-height: 4.5625rem;
+        }
+
         @apply bg-paper font-sans leading-[normal] text-ink [font-synthesis:none] [text-rendering:optimizeLegibility] motion-safe:scroll-smooth;
     }
 
@@ -58,6 +64,19 @@
 
     [tabindex="-1"]:focus {
         @apply outline-none;
+    }
+}
+
+.lesson-content {
+    --lesson-reading-offset: calc(var(--lesson-header-height) + 4rem);
+
+    @variant md {
+        --lesson-reading-offset: calc(var(--lesson-header-height) + 1rem);
+    }
+
+    &,
+    & [id] {
+        scroll-margin-top: var(--lesson-reading-offset);
     }
 }
 

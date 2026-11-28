@@ -25,6 +25,7 @@ const chapters = {
   testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de exclusão" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "13. Experimente a rota com xh" },
 }
 
 export default function DeleteLesson() {
@@ -814,6 +815,19 @@ async fn persistence_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+          </Chapter>
+          <Chapter {...chapters.experimenteComXh}>
+            <p>Com <code>DELETE /tasks/&#123;id&#125;</code> disponível, inicie a API atualizada na pasta <code>tasks-api</code>. Crie uma tarefa só para este exercício.</p>
+            <Code language="bash">{`cargo run
+`}</Code>
+            <p>Deixe esse terminal aberto. Em outro terminal, envie a requisição com <code>xh</code>.</p>
+            <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/tasks "name=Teste de exclusão"
+`}</Code>
+            <p>Copie o <code>id</code> da tarefa criada. Use somente esse ID nos comandos de exclusão do exercício.</p>
+            <Code language="bash">{`xh --print=hb DELETE http://127.0.0.1:3000/tasks/ID_DA_TAREFA
+`}</Code>
+            <p>Substitua <code>ID_DA_TAREFA</code> pelo UUID copiado. A resposta deve ser <strong>204 No Content</strong>, com o corpo vazio. Repita o mesmo comando para ver o <strong>404 Not Found</strong> de uma tarefa que já não existe.</p>
+            <p>Pare o servidor com Ctrl+C quando terminar.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

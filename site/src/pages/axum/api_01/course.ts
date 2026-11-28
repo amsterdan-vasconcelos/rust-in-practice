@@ -6,6 +6,12 @@ const groups = [
     title: "Fundamentos",
     lessons: [
       {
+        id: "setup",
+        title: "Prepare o ambiente com mise, Rust e xh",
+        expectedTests: 0,
+        load: () => import("./setup"),
+      },
+      {
         id: "00-project",
         title: "Criar o primeiro projeto Rust",
         expectedTests: 0,

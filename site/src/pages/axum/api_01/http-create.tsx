@@ -21,6 +21,7 @@ const chapters = {
   monteOServidor: { id: "5-monte-o-servidor", title: "5. Registre a rota e monte o servidor" },
   acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "6. Acrescente e rode os testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "8. Experimente a rota com xh" },
 }
 
 export default function HttpCreateLesson() {
@@ -597,7 +598,7 @@ async fn native_json_ignores_unknown_fields() {
               <p>Os seis testes conferem o JSON de saída e os dados salvos, a descrição opcional, as entradas inválidas, as rejeições nativas do Axum, os campos extras e a falha no banco.</p>
               <Code language="bash">{`cargo test
 `}</Code>
-              <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. Para experimentar a rota em um servidor local, você pode iniciar a API com <code>cargo run</code>. Essa execução cria <code>tasks.db</code> na pasta do projeto.</p>
+              <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. No exercício ao fim da aula, <code>cargo run</code> cria <code>tasks.db</code> na pasta do projeto.</p>
             </Subchapter>
             <Glossary terms={["cfg_test"]} />
           </Chapter>
@@ -663,6 +664,16 @@ async fn native_json_ignores_unknown_fields() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+          </Chapter>
+          <Chapter {...chapters.experimenteComXh}>
+            <p>Com a rota de criação testada, envie sua primeira requisição pelo terminal. Na pasta <code>tasks-api</code>, inicie a API com <code>cargo run</code>.</p>
+            <Code language="bash">{`cargo run
+`}</Code>
+            <p>Deixe esse terminal aberto. Em outro terminal, envie a requisição com <code>xh</code>.</p>
+            <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/tasks "name=  Estudar Rust  " "description=Ler sobre ownership"
+`}</Code>
+            <p>O <code>xh</code> envia os pares <code>campo=valor</code> como JSON. As aspas mantêm os espaços no mesmo argumento. <code>--print=hb</code> mostra o status, os cabeçalhos e o corpo. Confira o <strong>201 Created</strong>, o nome sem espaços nas pontas e o <code>id</code> gerado. Guarde o ID para os próximos exercícios.</p>
+            <p>Pare o servidor com Ctrl+C quando terminar.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

@@ -16,17 +16,18 @@ Leia em ordem. Cada capítulo informa objetivo, pré-requisito, instalação nec
 
 | Aula | Conteúdo | Testes ao terminar | Dependências introduzidas |
 | --- | --- | --- | --- |
-| 00 | [Criar o primeiro projeto Rust](../../../../site/src/pages/axum/api_01/project.tsx) | 0 | nenhuma |
-| 01 | [Entidade Task, strings e validações](../../../../site/src/pages/axum/api_01/domain.tsx) | 9 | nenhuma |
-| 02 | [O contrato de persistência](../../../../site/src/pages/axum/api_01/repository-contract.tsx) | 9 | nenhuma |
-| 03 | [Criar tarefas antes de escolher o banco](../../../../site/src/pages/axum/api_01/create-usecase.tsx) | 13 | uuid, tokio (dev) |
-| 04 | [Persistir tarefas com Turso local](../../../../site/src/pages/axum/api_01/turso.tsx) | 17 | toasty (driver turso) |
-| 05 | [Montar os serviços da feature](../../../../site/src/pages/axum/api_01/services.tsx) | 18 | nenhuma |
-| 06 | [Expor POST /tasks com Axum puro](../../../../site/src/pages/axum/api_01/http-create.tsx) | 24 | axum, serde, tokio (produção), tower (dev), serde_json (dev) |
-| 07 | [Consultar tarefas com GET /tasks](../../../../site/src/pages/axum/api_01/list.tsx) | 34 | nenhuma |
-| 08 | [Atualizar tarefas com PUT /tasks/{id}](../../../../site/src/pages/axum/api_01/update.tsx) | 48 | nenhuma |
-| 09 | [Excluir tarefas com DELETE /tasks/{id}](../../../../site/src/pages/axum/api_01/delete.tsx) | 57 | nenhuma |
-| 10 | [Organização, Clippy e fechamento da versão](../../../../site/src/pages/axum/api_01/quality.tsx) | 57 | nenhuma |
+| 01 | [Prepare o ambiente com mise, Rust e xh](setup.md) | — | Rust e xh via mise |
+| 02 | [Criar o primeiro projeto Rust](../../../../site/src/pages/axum/api_01/project.tsx) | 0 | nenhuma |
+| 03 | [Entidade Task, strings e validações](../../../../site/src/pages/axum/api_01/domain.tsx) | 9 | nenhuma |
+| 04 | [O contrato de persistência](../../../../site/src/pages/axum/api_01/repository-contract.tsx) | 9 | nenhuma |
+| 05 | [Criar tarefas antes de escolher o banco](../../../../site/src/pages/axum/api_01/create-usecase.tsx) | 13 | uuid, tokio (dev) |
+| 06 | [Persistir tarefas com Turso local](../../../../site/src/pages/axum/api_01/turso.tsx) | 17 | toasty (driver turso) |
+| 07 | [Montar os serviços da feature](../../../../site/src/pages/axum/api_01/services.tsx) | 18 | nenhuma |
+| 08 | [Expor POST /tasks com Axum puro](../../../../site/src/pages/axum/api_01/http-create.tsx) | 24 | axum, serde, tokio (produção), tower (dev), serde_json (dev) |
+| 09 | [Consultar tarefas com GET /tasks](../../../../site/src/pages/axum/api_01/list.tsx) | 34 | nenhuma |
+| 10 | [Atualizar tarefas com PUT /tasks/{id}](../../../../site/src/pages/axum/api_01/update.tsx) | 48 | nenhuma |
+| 11 | [Excluir tarefas com DELETE /tasks/{id}](../../../../site/src/pages/axum/api_01/delete.tsx) | 57 | nenhuma |
+| 12 | [Organização, Clippy e fechamento da versão](../../../../site/src/pages/axum/api_01/quality.tsx) | 57 | nenhuma |
 
 Os números são cumulativos. Repositórios fake e testes crescem com os contratos. As aulas já contêm as simplificações finais do Clippy; isso evita ensinar primeiro uma forma que será alterada apenas por estilo.
 

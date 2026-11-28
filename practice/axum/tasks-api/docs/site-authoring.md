@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Autoria no site](../../../../site/README.md#editar-uma-aula) · [Verificação](verification.md)
 
-A trilha começa em um projeto novo e instala dependências conforme elas entram no código. A API 01 em Rust serve de referência executável. As [páginas TSX](../../../../site/src/pages/axum/api_01/) guardam o texto, os exemplos intermediários e os arquivos completos de cada checkpoint.
+A trilha começa pela instalação de mise, Rust e xh. Em seguida, o aluno cria um projeto novo e declara dependências conforme elas entram no código. A API 01 em Rust serve de referência executável. As [páginas TSX](../../../../site/src/pages/axum/api_01/) guardam o texto, os exemplos intermediários e os arquivos completos de cada checkpoint.
 
 ## Sequência ao escrever
 

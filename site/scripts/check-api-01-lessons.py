@@ -44,6 +44,13 @@ def main():
         if args.offline:
             cargo_flags.append('--offline')
         for index, lesson in enumerate(lessons):
+            if lesson['id'] == 'setup':
+                if lesson['files'] or lesson['expectedTests']:
+                    raise RuntimeError('A aula de ambiente não deve ter arquivos de projeto nem testes.')
+                print('setup: aula de ambiente, sem checkpoint Rust', flush=True)
+                if args.until == lesson['id']:
+                    break
+                continue
             for name, contents in lesson['files']:
                 relative = Path(name)
                 if relative.is_absolute() or '..' in relative.parts:

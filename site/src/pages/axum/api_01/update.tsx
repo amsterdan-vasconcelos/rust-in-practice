@@ -26,6 +26,7 @@ const chapters = {
   testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de atualização" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "14. Experimente a rota com xh" },
 }
 
 export default function UpdateLesson() {
@@ -996,6 +997,19 @@ async fn persistence_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+          </Chapter>
+          <Chapter {...chapters.experimenteComXh}>
+            <p>Com a rota de atualização pronta, rode a versão atualizada da API na pasta <code>tasks-api</code> e atualize a tarefa do exercício anterior.</p>
+            <Code language="bash">{`cargo run
+`}</Code>
+            <p>Deixe o servidor rodando e abra outro terminal. Substitua <code>ID_DA_TAREFA</code> pelo UUID retornado na criação. Se precisar recuperar o ID, execute primeiro o comando <code>GET</code> mostrado abaixo.</p>
+            <Code language="bash">{`xh --print=hb PUT http://127.0.0.1:3000/tasks/ID_DA_TAREFA "name=Revisar Rust" "description=Fazer exercícios"
+`}</Code>
+            <p>O <strong>200 OK</strong> deve mostrar o mesmo ID e os novos campos.</p>
+            <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/tasks
+`}</Code>
+            <p>Confira se a listagem também mostra o novo nome para o mesmo ID.</p>
+            <p>Pare o servidor com Ctrl+C quando terminar.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

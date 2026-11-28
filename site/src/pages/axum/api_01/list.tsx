@@ -26,6 +26,7 @@ const chapters = {
   testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de listagem" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "14. Experimente a rota com xh" },
 }
 
 export default function ListLesson() {
@@ -718,6 +719,16 @@ async fn listing_failure_returns_internal_server_error() {
 └── target/
 `}</Code>
             <p>Se você já iniciou o servidor, a pasta <code>tasks-api</code> também pode conter <code>tasks.db</code> e arquivos auxiliares do banco.</p>
+          </Chapter>
+          <Chapter {...chapters.experimenteComXh}>
+            <p>Com <code>GET /tasks</code> disponível, inicie a API atualizada na pasta <code>tasks-api</code> e consulte as tarefas gravadas.</p>
+            <Code language="bash">{`cargo run
+`}</Code>
+            <p>Deixe esse terminal aberto. Em outro terminal, envie a requisição com <code>xh</code>.</p>
+            <Code language="bash">{`xh --print=hb GET http://127.0.0.1:3000/tasks
+`}</Code>
+            <p>Espere <strong>200 OK</strong> com um array em JSON. Procure a tarefa criada na aula anterior. A ordem é por nome, com o ID como desempate. Um banco sem tarefas retorna <code>[]</code>.</p>
+            <p>Pare o servidor com Ctrl+C quando terminar.</p>
           </Chapter>
         </LessonBody>
       </Lesson>

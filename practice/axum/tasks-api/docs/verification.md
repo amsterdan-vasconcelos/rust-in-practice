@@ -46,27 +46,27 @@ O modo de avisos como erro da revisão usa CARGO_BUILD_WARNINGS=deny, disponíve
 
 ## Resultados desta entrega
 
-O roteiro verifica os totais acumulados abaixo e a igualdade dos arquivos finais com a API de referência.
+A aula 1 prepara o ambiente antes da criação do pacote. O roteiro verifica os checkpoints Rust a partir da aula 2 e confere a igualdade dos arquivos finais com a API de referência.
 
 | Aula | Testes |
 | --- | --- |
-| 00 | 0 |
-| 01 | 9 |
-| 02 | 9 |
-| 03 | 13 |
-| 04 | 17 |
-| 05 | 18 |
-| 06 | 24 |
-| 07 | 34 |
-| 08 | 48 |
-| 09 | 57 |
-| 10 | 57, mais Clippy |
+| 02 | 0 |
+| 03 | 9 |
+| 04 | 9 |
+| 05 | 13 |
+| 06 | 17 |
+| 07 | 18 |
+| 08 | 24 |
+| 09 | 34 |
+| 10 | 48 |
+| 11 | 57 |
+| 12 | 57, mais Clippy |
 
 Quando houver mudança nos fontes da API, revise os blocos de código afetados, as contagens esperadas e a base registrada.
 
 ## Limites
 
-A reprodução verifica o código, os manifestos e os testes de cada checkpoint. Os exemplos com curl, os diagramas e a interface do site são verificados à parte.
+A reprodução verifica o código, os manifestos e os testes de cada checkpoint. Os exemplos com xh, os diagramas e a interface do site são verificados à parte.
 
 Não publique um marcador de sucesso manualmente sem executar a checagem correspondente. Ao alterar o código final, mantenha os hashes e a documentação em sincronia por uma atualização deliberada, preservando a base histórica usada para comparação.
 

@@ -1,6 +1,6 @@
 # Contrato HTTP da API 01
 
-[Índice](README.md) · [Exemplos curl](../README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
+[Índice](README.md) · [Exemplos com xh](../README.md#exemplos-de-uso) · [Fluxos internos](request-flows.md)
 
 ## Endereço e representação
 

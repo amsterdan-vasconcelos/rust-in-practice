@@ -6,7 +6,7 @@
   "redirects": [
     {
       "source": "/api-de-tarefas",
-      "destination": "/api-de-tarefas/project",
+      "destination": "/api-de-tarefas/setup",
       "permanent": false
     },
     {

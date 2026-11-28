@@ -4,17 +4,19 @@ Projeto didático de uma API de tarefas. A aplicação possui uma única feature
 
 ## Material completo de ensino e evolução
 
-O [site](../../../site/README.md) tem 11 aulas para construir a API do zero. A [documentação técnica](docs/README.md) reúne arquitetura, HTTP, persistência e testes.
+O [site](../../../site/README.md) tem 12 aulas para construir a API do zero. A [documentação técnica](docs/README.md) reúne arquitetura, HTTP, persistência e testes.
 
-- [Construir do zero](../../../site/src/pages/axum/api_01/project.tsx)
+- [Preparar o ambiente e construir do zero](docs/setup.md)
 - [Contrato HTTP](docs/http-api.md)
 - [Decisões e simplificações](docs/decisions.md)
 - [Verificar as aulas](docs/verification.md)
 
 ## Requisitos
 
-- Rust e Cargo instalados.
-- `curl` para executar os exemplos de requisições.
+- Rust 1.95 ou superior, com Cargo.
+- `xh` para executar os exemplos de requisições.
+
+Veja [como instalar Rust e xh com mise no Linux e no Windows](docs/setup.md).
 
 O Turso roda localmente, dentro da aplicação. Não é necessário criar conta, configurar token ou instalar um servidor de banco separado.
 
@@ -78,20 +80,12 @@ Se aparecer `could not find Cargo.toml`, confira se o terminal está dentro de `
 
 ## Exemplos de uso
 
-Com o servidor rodando, defina a URL em outro terminal:
-
-```bash
-BASE_URL='http://127.0.0.1:3000'
-```
-
-O `-i` do curl exibe os cabeçalhos e o status HTTP junto do corpo da resposta.
+Com o servidor rodando, envie as requisições pelo xh em outro terminal. A opção `--print=hb` exibe o status HTTP, os cabeçalhos e o corpo. Use `campo=valor` para enviar texto no JSON.
 
 ### Criar uma tarefa
 
 ```bash
-curl -i -X POST "$BASE_URL/tasks" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"  Estudar Rust  ","description":"Ler sobre ownership"}'
+xh --print=hb POST http://127.0.0.1:3000/tasks "name=  Estudar Rust  " "description=Ler sobre ownership"
 ```
 
 Resposta esperada: `201 Created`. O ID é gerado pela aplicação; o valor abaixo é apenas um exemplo:
@@ -107,23 +101,17 @@ Resposta esperada: `201 Created`. O ID é gerado pela aplicação; o valor abaix
 A descrição pode ser omitida:
 
 ```bash
-curl -i -X POST "$BASE_URL/tasks" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Fazer exercícios"}'
+xh --print=hb POST http://127.0.0.1:3000/tasks "name=Fazer exercícios"
 ```
 
 Nesse caso, a resposta terá `"description": null`.
 
-Copie o ID de uma tarefa criada e substitua o texto abaixo pelo valor real:
-
-```bash
-TASK_ID='COLE-AQUI-O-ID-RETORNADO'
-```
+Copie o ID de uma tarefa criada e substitua `ID_DA_TAREFA` nos comandos de atualização e exclusão.
 
 ### Listar tarefas
 
 ```bash
-curl -i "$BASE_URL/tasks"
+xh --print=hb GET http://127.0.0.1:3000/tasks
 ```
 
 Resposta esperada: `200 OK`, com um array ordenado por nome e, em caso de empate, por ID. A resposta contém os mesmos campos da criação. Sem tarefas, o corpo é:
@@ -137,19 +125,15 @@ Esta versão lista todas as tarefas, sem paginação.
 ### Atualizar uma tarefa
 
 ```bash
-curl -i -X PUT "$BASE_URL/tasks/$TASK_ID" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Revisar Rust","description":"Fazer exercícios de ownership"}'
+xh --print=hb PUT http://127.0.0.1:3000/tasks/ID_DA_TAREFA "name=Revisar Rust" "description=Fazer exercícios de ownership"
 ```
 
 Resposta esperada: `200 OK`, com o mesmo ID e os dados atualizados.
 
-O nome é obrigatório no PUT. Omitir `description` ou enviar `null` remove a descrição anterior:
+O nome é obrigatório no PUT. Omitir `description` ou enviar `null` remove a descrição anterior. Use `description:=null` para enviar o valor JSON `null`.
 
 ```bash
-curl -i -X PUT "$BASE_URL/tasks/$TASK_ID" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"Revisar Rust","description":null}'
+xh --print=hb PUT http://127.0.0.1:3000/tasks/ID_DA_TAREFA "name=Revisar Rust" description:=null
 ```
 
 Se o ID não existir, a resposta será `404 Not Found`.
@@ -157,7 +141,7 @@ Se o ID não existir, a resposta será `404 Not Found`.
 ### Excluir uma tarefa
 
 ```bash
-curl -i -X DELETE "$BASE_URL/tasks/$TASK_ID"
+xh --print=hb DELETE http://127.0.0.1:3000/tasks/ID_DA_TAREFA
 ```
 
 Resposta esperada: `204 No Content`, com corpo vazio. Excluir novamente o mesmo ID retorna `404 Not Found`.
@@ -187,9 +171,7 @@ O sucesso de criação, listagem e atualização é JSON. Nesta versão, os erro
 Exemplo de nome inválido:
 
 ```bash
-curl -i -X POST "$BASE_URL/tasks" \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"   "}'
+xh --print=hb POST http://127.0.0.1:3000/tasks "name=   "
 ```
 
 Resposta: `400 Bad Request`, com o texto:

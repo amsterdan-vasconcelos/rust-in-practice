@@ -61,7 +61,8 @@ export default function ProjectLesson() {
                 <LessonBody>
                     <Chapter {...chapters.crieAPastaDaApi01}>
                         <p id="1-crie-a-pasta-do-curso" class="scroll-mt-4">
-                            Abra o terminal no local onde você quer guardar o
+                            Com Rust e <code>xh</code> instalados na aula anterior,
+                            abra o terminal no local onde você quer guardar o
                             projeto. Crie uma pasta nova chamada <code>tasks-api</code>
                             {" "}e entre nela. Nas próximas aulas, vamos trabalhar
                             dentro dessa pasta.

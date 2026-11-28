@@ -51,4 +51,4 @@ As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por ca
 - [baseline.json](baseline.json): hashes dos fontes e manifestos e nomes exatos dos testes da base.
 - [check_lessons.py](check_lessons.py): reconstrói cada checkpoint em diretório temporário, executa fmt/test, confere o estado final e roda Clippy.
 
-O site apresenta estas etapas na trilha `/api-02/project`. Os exemplos SQL e Rust usam o Turso local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.
+O site apresenta estas etapas na trilha `/listas-e-tarefas/project`. Os exemplos SQL e Rust usam o Turso local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.

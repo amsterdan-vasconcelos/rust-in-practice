@@ -2,19 +2,21 @@ import { Breadcrumb } from "../../components/Breadcrumb"
 import { CatalogCards } from "../../components/CatalogCards"
 import { ScrollRegion } from "../../components/ScrollRegion"
 import { usePageMetadata } from "../../usePageMetadata"
+import { courseTitle as api01Title, lessons as api01Lessons } from "./api_01/course"
+import { courseTitle as api02Title, lessons as api02Lessons } from "./api_02/course"
 
 const apis = [
   {
     label: "API 01",
-    title: "API de tarefas",
+    title: api01Title,
     description: "Crie, liste, atualize e exclua tarefas com Axum e Turso local. Escreva os testes enquanto constrói cada camada.",
-    link: { href: "/api-01/project", action: "Começar a API 01" },
+    link: { href: api01Lessons[0].href, action: "Começar a API 01" },
   },
   {
     label: "API 02",
-    title: "Listas e tarefas",
+    title: api02Title,
     description: "Organize tarefas em listas, modele valores com newtypes e pagine as consultas.",
-    link: { href: "/api-02/project", action: "Começar a API 02" },
+    link: { href: api02Lessons[0].href, action: "Começar a API 02" },
   },
   {
     label: "API 03",

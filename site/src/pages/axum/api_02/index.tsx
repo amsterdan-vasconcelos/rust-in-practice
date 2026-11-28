@@ -1,8 +1,9 @@
 import { useNavigate } from "@solidjs/router"
 import { httpHeader, httpStatus } from "@solidjs/web"
 import { onSettled } from "solid-js"
+import { lessons } from "./course"
 
-const destination = "/api-02/project"
+const destination = lessons[0].href
 
 export default function Api02Index() {
   const navigate = useNavigate()

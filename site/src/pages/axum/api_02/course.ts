@@ -1,3 +1,6 @@
+export const courseTitle = "Listas e tarefas"
+export const coursePath = "/listas-e-tarefas"
+
 const groups = [
   {
     title: "Listas",
@@ -96,7 +99,7 @@ export const lessonGroups = groups.map((group) => ({
   title: group.title,
   lessons: group.lessons.map((lesson) => {
     const slug = lesson.id.replace(/^\d+-/, "")
-    return { ...lesson, slug, number: ++lessonNumber, href: "/api-02/" + slug }
+    return { ...lesson, slug, number: ++lessonNumber, href: `${coursePath}/${slug}` }
   }),
 }))
 
@@ -105,7 +108,7 @@ export const lessons = lessonGroups.flatMap((group) => group.lessons)
 export const breadcrumbs = [
   { label: "Início", href: "/" },
   { label: "Axum", href: "/axum/" },
-  { label: "API 02" },
+  { label: courseTitle },
 ]
 
 export function getLessonPage(id: LessonId) {

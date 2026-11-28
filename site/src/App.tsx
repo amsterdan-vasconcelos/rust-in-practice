@@ -3,8 +3,8 @@ import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from "@ui-s
 import { lazy, Loading } from "solid-js";
 import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
-import { lessons as api01Lessons } from "./pages/axum/api_01/course";
-import { lessons as api02Lessons } from "./pages/axum/api_02/course";
+import { coursePath as api01Path, lessons as api01Lessons } from "./pages/axum/api_01/course";
+import { coursePath as api02Path, lessons as api02Lessons } from "./pages/axum/api_02/course";
 import "./styles.css";
 
 const Router = createRouter({
@@ -13,11 +13,11 @@ const Router = createRouter({
         { path: "/", component: lazy(() => import("./pages/index")) },
         { path: "/axum", component: lazy(() => import("./pages/axum/index")) },
         {
-            path: "/api-01",
+            path: api01Path,
             component: lazy(() => import("./pages/axum/api_01/index")),
         },
         {
-            path: "/api-02",
+            path: api02Path,
             component: lazy(() => import("./pages/axum/api_02/index")),
         },
         ...[...api01Lessons, ...api02Lessons].map((lesson) => ({
@@ -25,21 +25,21 @@ const Router = createRouter({
             component: lazy(lesson.load),
         })),
         {
-            path: "/api-01/*unknown",
+            path: `${api01Path}/*unknown`,
             component: () => (
                 <NotFound
                     title="Aula não encontrada"
-                    href="/api-01/project"
+                    href={api01Lessons[0].href}
                     action="Ir para a primeira aula"
                 />
             ),
         },
         {
-            path: "/api-02/*unknown",
+            path: `${api02Path}/*unknown`,
             component: () => (
                 <NotFound
                     title="Aula não encontrada"
-                    href="/api-02/project"
+                    href={api02Lessons[0].href}
                     action="Ir para a primeira aula"
                 />
             ),

@@ -5,9 +5,9 @@ Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar q
 ## Páginas e navegação
 
 - Escreva as aulas diretamente em TSX, com uma página por aula e uma pasta por curso em `src/pages/`. Use `index.tsx` para a página inicial do curso. Quando houver trilhas, agrupe as páginas em subpastas, como `src/pages/axum/api_01/`.
-- Mantenha URLs próprias e estáveis, com slugs em minúsculas separados por hífens, como `/api-01/domain`. Registre as rotas no Solid Router com carregamento por `lazy`. Mantenha um `course.ts` por curso para compartilhar a ordem das aulas, os grupos, as URLs e a paginação. Preserve as URLs já publicadas.
+- Mantenha URLs próprias e estáveis, com slugs em minúsculas separados por hífens, como `/api-de-tarefas/domain`. Registre as rotas no Solid Router com carregamento por `lazy`. Mantenha um `course.ts` por curso para compartilhar a ordem das aulas, os grupos, as URLs e a paginação. Preserve as URLs já publicadas.
 - Mantenha o SSR. Uma visita direta deve entregar o texto da aula com título e descrição específicos, definidos com `usePageMetadata`. Use links reais na navegação. O roteador assume as transições entre páginas depois da hidratação.
-- Use `SiteLayout` para o cabeçalho e o rodapé. No cabeçalho, a marca leva à home e o GitHub abre em outra aba. Mostre a localização logo abaixo, por exemplo **Início › Axum › API 01**.
+- Use `SiteLayout` para o cabeçalho e o rodapé. No cabeçalho, a marca leva à home e o GitHub abre em outra aba. Mostre a localização logo abaixo e reutilize o título do card do curso, como em **Início › Axum › API de tarefas**.
 - Use `CatalogCards` nas páginas de catálogo. Mostre título, objetivo e ação clara para abrir um curso ou uma trilha. Apresente conteúdo previsto como “Em breve”, com link a partir do momento em que a rota estiver disponível.
 
 ## Layout e componentes da aula

@@ -39,14 +39,17 @@ export default function TaskDomainLesson() {
             <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
             <Code language="bash">{`mkdir -p src/features/task/domain
 `}</Code>
+            <p><code>mkdir -p</code> prepara <code>src/features/task/domain</code> e cria as pastas pais que estiverem faltando.</p>
             <Subchapter title={<code>src/features/mod.rs</code>}>
               <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod list;
 pub mod task;
 `}</Code>
+              <p>A raiz de <code>features</code> passa a declarar <code>task</code> ao lado de <code>list</code>, deixando as duas features acessíveis no projeto.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod domain;
 `}</Code>
+              <p>A feature de tarefas começa pelo módulo <code>domain</code>. A aplicação e a infraestrutura entram nas aulas seguintes.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/mod.rs</code>}>
               <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
@@ -54,6 +57,7 @@ pub mod task_description;
 pub mod task_id;
 pub mod task_name;
 `}</Code>
+              <p>Declare os módulos da entidade <code>Task</code> e dos tipos de ID, nome e descrição.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter2}>
@@ -110,6 +114,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>TaskId::new</code> gera um UUID. <code>FromStr</code> permite ler um ID de texto com <code>parse()</code>, e <code>Display</code> permite escrevê-lo novamente com <code>to_string()</code>. Os testes conferem a conversão nos dois sentidos e a rejeição de um UUID inválido.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/task_name.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task_name.rs" checkpoint>{`use thiserror::Error;
@@ -194,6 +199,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>TryFrom&lt;String&gt;</code> tira os espaços das pontas, preserva os espaços internos e valida o comprimento em caracteres. Os testes incluem nomes vazios e os limites com texto Unicode.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
@@ -287,6 +293,7 @@ pub struct Task {
     pub description: Option<TaskDescription>,
 }
 `}</Code>
+              <p>A entidade guarda seu próprio <code>TaskId</code>, o <code>ListId</code> da lista à qual pertence, o nome e a descrição opcional.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter4}>
@@ -294,6 +301,7 @@ pub struct Task {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 62 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

@@ -45,6 +45,7 @@ export default function ListApplicationLesson() {
               <p>Na raiz de <code>lists-and-tasks</code>, rode o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/shared
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/shared</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>shared</code> em <code>main.rs</code> e <code>pagination</code> no módulo compartilhado. O <code>pub</code> permite que outros módulos do projeto acessem <code>pagination</code>.</p>
             <Subchapter title={<code>src/main.rs</code>}>
@@ -53,10 +54,12 @@ mod shared;
 
 fn main() {}
 `}</Code>
+              <p>O novo <code>mod shared;</code> registra o código comum na raiz. <code>features</code> continua disponível para declarar os módulos de listas e tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/shared/mod.rs</code>}>
               <Code language="rust" path="src/shared/mod.rs" checkpoint>{`pub mod pagination;
 `}</Code>
+              <p>Exponha <code>pagination</code> para que os contratos e os casos de uso de ambas as features possam importar <code>Pagination</code> e <code>Page</code>.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.pagination}>
@@ -197,20 +200,24 @@ mod tests {
               <p>Na raiz do projeto, crie <code>interfaces</code>. A opção <code>-p</code> também cria a pasta <code>app</code>.</p>
               <Code language="bash">{`mkdir -p src/features/list/app/interfaces
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/list/app/interfaces</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare os módulos do pai até o arquivo do contrato. Por enquanto, <code>app/mod.rs</code> declara apenas <code>interfaces</code>.</p>
             <Subchapter title={<code>src/features/list/mod.rs</code>}>
               <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
+              <p>O novo módulo <code>app</code> reúne a camada de aplicação ao lado do domínio já construído.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
               <Code language="rust" path="src/features/list/app/mod.rs">{`pub mod interfaces;
 `}</Code>
+              <p>Nesta versão, <code>interfaces</code> é a única parte da aplicação registrada. É onde o contrato do repositório será declarado.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
               <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
 `}</Code>
+              <p>A declaração torna a trait <code>ListRepository</code> acessível aos casos de uso e aos adaptadores.</p>
             </Subchapter>
             <p>Implemente o contrato com as cinco operações. <code>Result</code> separa a falha de persistência da resposta da operação. Na busca por ID, <code>Option</code> indica se a lista foi encontrada.</p>
             <Subchapter title={<code>src/features/list/app/interfaces/list_repository.rs</code>}>
@@ -286,12 +293,14 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
               <p>Na raiz do projeto, crie a pasta dos casos de uso.</p>
               <Code language="bash">{`mkdir -p src/features/list/app/usecases
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/list/app/usecases</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Agora substitua <code>app/mod.rs</code> pela versão que declara <code>interfaces</code> e <code>usecases</code>. No <code>mod.rs</code> de <code>usecases</code>, declare as operações e registre o repositório de apoio com <code>#[cfg(test)]</code>, para que ele seja compilado só nos testes.</p>
             <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
               <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
+              <p>Esta versão mantém <code>interfaces</code> e expõe <code>usecases</code> para que a infraestrutura possa montar os serviços mais adiante.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
@@ -303,6 +312,7 @@ pub mod update_list;
 #[cfg(test)]
 mod test_repository;
 `}</Code>
+              <p>Os cinco casos de uso são públicos. <code>test_repository</code> fornece as implementações de apoio e só é compilado com <code>#[cfg(test)]</code>.</p>
             </Subchapter>
             <Glossary terms={["async", "cfg_test"]} />
           </Chapter>
@@ -681,6 +691,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>ListLists</code> passa a paginação ao repositório e entrega os registros a <code>Page::from_fetched</code>. O teste com deslocamento verifica se o primeiro item foi pulado e se o registro extra marca <code>has_more</code>.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.updateAndDelete}>
@@ -776,6 +787,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>UpdateList</code> devolve a lista com o mesmo ID e o novo nome após <code>Updated</code>. Se o repositório devolver <code>NotFound</code>, o caso de uso entrega <code>None</code>. Os testes cobrem essas duas saídas e a falha de persistência.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
               <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::features::list::{
@@ -856,6 +868,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>DeleteList</code> repassa o ID e devolve o resultado do repositório. Os testes conferem a remoção, o retorno <code>NotFound</code> para um ID ausente e a propagação de um erro técnico.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.verify}>
@@ -863,6 +876,7 @@ mod tests {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 25 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

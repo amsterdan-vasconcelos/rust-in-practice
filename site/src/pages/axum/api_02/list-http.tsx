@@ -73,12 +73,14 @@ tower = { version = "0.5", features = ["util"] }
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/infra/http
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/infra/http</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Registre <code>http</code> em <code>src/infra/mod.rs</code> e declare seus quatro módulos.</p>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 pub mod http;
 `}</Code>
+              <p>A infraestrutura compartilhada mantém <code>database</code> e acrescenta <code>http</code> para que os handlers possam importar os adaptadores.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod error;
@@ -86,6 +88,7 @@ pub mod json;
 pub mod pagination;
 pub mod path;
 `}</Code>
+              <p>Este módulo expõe o formato de erro e os extratores de corpo JSON, paginação e parâmetros de caminho para listas e tarefas.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
@@ -513,6 +516,7 @@ mod tests {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`cargo test infra::http
 `}</Code>
+              <p>O argumento <code>infra::http</code> seleciona os testes dos adaptadores compartilhados pelo nome do módulo.</p>
             </Subchapter>
             <p>O resultado esperado é de 6 testes aprovados.</p>
             <Glossary terms={["dto", "json", "from_into"]} />
@@ -528,6 +532,7 @@ mod shared;
 
 fn main() {}
 `}</Code>
+              <p>Registre <code>app_state</code> na raiz para tornar <code>AppState</code> acessível aos handlers. O corpo de <code>main</code> ainda fica vazio nesta etapa.</p>
             </Subchapter>
             <Subchapter title={<code>src/app_state.rs</code>}>
               <Code language="rust" path="src/app_state.rs" checkpoint>{`use crate::features::list::infra::services::ListServices;
@@ -557,6 +562,7 @@ impl AppState {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/list/infra/http
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/list/infra/http</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Registre <code>http</code> na infraestrutura da feature e declare os módulos dos handlers, das respostas e das rotas.</p>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
@@ -564,6 +570,7 @@ impl AppState {
 pub mod repositories;
 pub mod services;
 `}</Code>
+              <p>A feature expõe sua borda <code>http</code> ao lado do repositório e dos serviços já montados.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`mod error;
@@ -576,6 +583,7 @@ pub mod list_response;
 pub mod routes;
 pub mod update_list;
 `}</Code>
+              <p>O arquivo <code>error</code> fica privado porque só faz conversões para os handlers. Os demais módulos disponibilizam as operações, a resposta e o router da feature.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter4}>
@@ -625,6 +633,7 @@ impl From<ListRepositoryError> for ApiError {
     }
 }
 `}</Code>
+              <p>As implementações de <code>From</code> traduzem erros do domínio e do repositório para <code>ApiError</code>. Um nome inválido chega ao HTTP como 400, uma falha de disponibilidade como 503 e as demais falhas de persistência como 500.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/get_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/get_list.rs" checkpoint>{`use crate::{
@@ -649,6 +658,7 @@ pub async fn get_list(
     Ok(Json(list.into()))
 }
 `}</Code>
+              <p><code>ApiPath</code> entrega um <code>ListId</code> válido ao handler. <code>get.execute(id)</code> busca a lista e <code>ok_or_else</code> transforma a ausência em 404. Se a lista existe, <code>into()</code> produz o DTO que <code>Json</code> envia ao cliente.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/list_lists.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/list_lists.rs" checkpoint>{`use crate::{
@@ -671,6 +681,7 @@ pub async fn list_lists(
     Ok(Json(PageResponse::from_page(page)))
 }
 `}</Code>
+              <p><code>ApiPagination</code> entrega o limite e o deslocamento já validados. O caso de uso consulta a página e <code>PageResponse::from_page</code> converte seus itens para <code>ListResponse</code> antes da serialização.</p>
             </Subchapter>
             <Glossary terms={["state"]} />
           </Chapter>
@@ -729,6 +740,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>ApiJson</code> desserializa <code>CreateListRequest</code> e chama <code>into_command</code> para construir um <code>ListName</code>. Com o nome validado, o handler chama o serviço e responde 201 com a lista criada. O teste verifica a validação durante a extração.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/update_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/update_list.rs" checkpoint>{`use crate::{
@@ -776,6 +788,7 @@ pub async fn update_list(
     Ok(Json(list.into()))
 }
 `}</Code>
+              <p>O handler extrai o ID da URL e o novo nome validado do corpo. Se o caso de uso devolver <code>None</code>, a API responde 404. Quando a lista é atualizada, a resposta JSON traz os dados atualizados.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/delete_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/delete_list.rs" checkpoint>{`use crate::{
@@ -800,6 +813,7 @@ pub async fn delete_list(
     }
 }
 `}</Code>
+              <p>O caso de uso devolve <code>Deleted</code> ou <code>NotFound</code>. O handler traduz esses resultados em 204 sem corpo ou 404 com erro em JSON.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.listRoutes}>
@@ -827,6 +841,7 @@ pub fn router() -> Router<AppState> {
         )
 }
 `}</Code>
+              <p>O router associa <code>GET</code> e <code>POST</code> a <code>/lists</code> e associa <code>GET</code>, <code>PUT</code> e <code>DELETE</code> a <code>/lists/&#123;id&#125;</code>. O tipo <code>Router&lt;AppState&gt;</code> indica que o estado ainda será fornecido pelo router principal.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter6}>
@@ -835,11 +850,13 @@ pub fn router() -> Router<AppState> {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/app</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>router</code> em <code>app/mod.rs</code>. A declaração dos testes entra na próxima etapa.</p>
             <Subchapter title={<code>src/app/mod.rs</code>}>
               <Code language="rust" path="src/app/mod.rs">{`pub mod router;
 `}</Code>
+              <p>Declare o módulo público <code>router</code> para que <code>main.rs</code> possa chamá-lo depois de montado.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/router.rs</code>}>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use axum::Router;
@@ -861,6 +878,7 @@ pub fn router(state: AppState) -> Router {
         .with_state(state)
 }
 `}</Code>
+              <p><code>merge</code> junta as rotas de listas ao router principal. Os fallbacks padronizam as respostas 404 e 405, e <code>with_state</code> entrega o estado aos handlers.</p>
             </Subchapter>
             <p>Com <code>app::router::router</code> pronto, substitua <code>main.rs</code> pela versão que declara <code>app</code>, abre <code>todo.db</code> e sobe o servidor com esse router.</p>
             <Subchapter title={<code>src/main.rs</code>}>
@@ -915,6 +933,7 @@ async fn main() -> Result<(), String> {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app/tests/lists
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/app/tests/lists</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Atualize <code>app/mod.rs</code> para incluir os testes. Declare os módulos de teste antes de implementar o apoio e os cenários.</p>
             <Subchapter title={<code>src/app/mod.rs</code>}>
@@ -923,12 +942,14 @@ async fn main() -> Result<(), String> {
 #[cfg(test)]
 mod tests;
 `}</Code>
+              <p><code>router</code> segue disponível na aplicação. O novo <code>mod tests</code> sob <code>#[cfg(test)]</code> inclui a suíte apenas ao compilar os testes.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod errors;
 mod lists;
 mod support;
 `}</Code>
+              <p>O módulo separa os testes de erros gerais dos testes de listas. <code>support</code> concentra os helpers usados pelos dois.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/mod.rs" checkpoint>{`mod creation;
@@ -936,6 +957,7 @@ mod deletes;
 mod listing;
 mod updates;
 `}</Code>
+              <p>As declarações incluem os cenários de criação, exclusão, consulta e atualização na suíte de listas.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/support.rs</code>}>
               <Code language="rust" path="src/app/tests/support.rs" checkpoint>{`use crate::{
@@ -1048,6 +1070,7 @@ async fn unsupported_method_returns_json_error_and_allowed_methods() {
     );
 }
 `}</Code>
+              <p>Os dois testes enviam requisições ao router em memória. <code>GET /missing</code> verifica o 404 e o JSON <code>not_found</code>. <code>PATCH /lists</code> verifica o 405, o JSON <code>method_not_allowed</code> e se o cabeçalho <code>Allow</code> inclui <code>GET</code> e <code>POST</code>. Assim, o teste distingue uma URL que não existe de uma rota que existe e aceita outros métodos.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/creation.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/creation.rs" checkpoint>{`use toasty::sql;
@@ -1125,6 +1148,7 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
     assert_eq!(json_body(response).await, default_page(json!([])));
 }
 `}</Code>
+              <p>O teste de sucesso confere o UUID, o nome sem espaços nas pontas e a gravação no banco. Os testes de entrada inválida conferem os erros JSON e verificam que nenhuma lista foi criada.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/listing.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/listing.rs" checkpoint>{`use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
@@ -1163,6 +1187,7 @@ async fn rejects_invalid_list_id() {
     assert!(error["message"].is_string());
 }
 `}</Code>
+              <p>Os cenários conferem a página vazia, a busca de uma lista pelo ID criado e a rejeição HTTP de um ID inválido.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/updates.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/updates.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
@@ -1184,6 +1209,7 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
     assert_eq!(json_body(response).await, default_page(json!([updated])));
 }
 `}</Code>
+              <p>O teste envia um <code>PUT</code> e consulta a coleção depois para confirmar que o novo nome também aparece na listagem.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, json_body, request, test_app};
@@ -1212,6 +1238,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
     );
 }
 `}</Code>
+              <p>O teste exclui uma lista pelo ID e faz um novo <code>GET</code> para verificar se o router responde 404.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter8}>
@@ -1219,6 +1246,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 54 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
@@ -1272,6 +1300,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <p>Na pasta lists-and-tasks, inicie o servidor. Abra outro terminal para enviar as requisições.</p>
             <Code language="bash">{`cargo run
 `}</Code>
+            <p>Deixe este processo rodando para que o servidor possa receber os comandos do próximo terminal.</p>
             <Code language="bash">{`xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
 `}</Code>
             <p>O <code>xh</code> envia <code>name=Estudos</code> como campo de texto no JSON, e <code>--print=hb</code> mostra o status, os cabeçalhos e o corpo da resposta. A criação deve retornar 201 e incluir o ID da lista. Guarde esse ID para usar no exercício de tarefas.</p>

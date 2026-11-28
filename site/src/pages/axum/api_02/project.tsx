@@ -54,6 +54,7 @@ cd lists-and-tasks
     println!("Hello, world!");
 }
 `}</Code>
+              <p>O Cargo gera uma função <code>main</code> como ponto de entrada. <code>println!</code> escreve a primeira mensagem no terminal quando o programa roda.</p>
             </Subchapter>
             <Subchapter title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
@@ -63,6 +64,7 @@ edition = "2024"
 
 [dependencies]
 `}</Code>
+              <p>O manifesto dá nome e versão ao pacote e seleciona a edição 2024. A seção <code>[dependencies]</code> está pronta para receber as crates da próxima aula.</p>
             </Subchapter>
             <Glossary terms={["crate"]} />
           </Chapter>

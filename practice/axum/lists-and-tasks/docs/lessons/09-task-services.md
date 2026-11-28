@@ -29,6 +29,8 @@ pub mod repositories;
 pub mod services;
 ```
 
+O módulo `services` passa a ser público para que o estado HTTP possa construir `TaskServices` com o repositório já disponível.
+
 ### `src/features/task/infra/services.rs`
 
 <!-- file: src/features/task/infra/services.rs -->
@@ -109,6 +111,8 @@ mod tests {
     }
 }
 ```
+
+`TaskServices::new` repassa o mesmo banco aos casos de uso. O teste cria uma tarefa e a encontra pelo serviço de listagem, confirmando que ambos usam a mesma base.
 
 ## Verificação antes de avançar
 

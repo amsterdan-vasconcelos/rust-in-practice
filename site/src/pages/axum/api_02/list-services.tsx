@@ -37,6 +37,7 @@ export default function ListServicesLesson() {
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
 pub mod services;
 `}</Code>
+              <p>A infraestrutura passa a expor <code>services</code> ao lado de <code>repositories</code> para que o estado HTTP possa instanciar <code>ListServices</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/services.rs</code>}>
               <Code language="rust" path="src/features/list/infra/services.rs" checkpoint>{`use toasty::Db;
@@ -99,6 +100,7 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>ListServices::new</code> cria um repositório Turso e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.</p>
             </Subchapter>
             <Glossary terms={["clone", "generics"]} />
           </Chapter>
@@ -107,6 +109,7 @@ mod tests {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 38 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

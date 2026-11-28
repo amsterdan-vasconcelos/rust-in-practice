@@ -37,6 +37,8 @@ edition = "2024"
 [dependencies]
 ```
 
+O manifesto dá nome e versão ao pacote e seleciona a edição 2024. A seção `[dependencies]` está pronta para receber as crates da próxima aula.
+
 ### `src/main.rs`
 
 <!-- file: src/main.rs -->
@@ -45,6 +47,8 @@ fn main() {
     println!("Hello, world!");
 }
 ```
+
+O Cargo gera uma função `main` como ponto de entrada. `println!` escreve a primeira mensagem no terminal quando o programa roda.
 
 ## Verificação antes de avançar
 

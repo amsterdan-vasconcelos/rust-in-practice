@@ -65,6 +65,8 @@ pub mod repositories;
 pub mod services;
 ```
 
+A feature passa a expor `http` junto dos módulos de repositórios e serviços.
+
 ### `src/features/task/infra/http/mod.rs`
 
 <!-- file: src/features/task/infra/http/mod.rs -->
@@ -78,6 +80,8 @@ pub mod routes;
 pub mod task_response;
 pub mod update_task;
 ```
+
+O módulo privado `error` concentra conversões para HTTP. Os módulos públicos declaram handlers, o DTO de resposta e o router da feature.
 
 ### `src/features/task/infra/http/task_response.rs`
 
@@ -163,6 +167,8 @@ impl From<ListTasksError> for ApiError {
 }
 ```
 
+As conversões mapeiam dados inválidos para 400, lista inexistente para 404 e banco ocupado para 503. As demais falhas do repositório viram 500.
+
 ## Crie e consulte tarefas por lista
 
 No POST, o corpo inclui list_id. A consulta recebe o ID da lista na URL e a paginação na query string. A mesma lista pode existir e retornar uma página sem itens.
@@ -226,6 +232,8 @@ pub async fn create_task(
 }
 ```
 
+`ApiJson` transforma o DTO do corpo em `CreateTaskCommand` com ID, nome e descrição validados. O handler chama o serviço e responde 201 com a tarefa criada.
+
 ### `src/features/task/infra/http/list_tasks.rs`
 
 <!-- file: src/features/task/infra/http/list_tasks.rs -->
@@ -252,6 +260,8 @@ pub async fn list_tasks(
     Ok(Json(PageResponse::from_page(page)))
 }
 ```
+
+O handler recebe o `ListId` da URL e a paginação da query string. O caso de uso retorna a página da lista pedida, que `PageResponse` transforma em JSON com itens e metadados.
 
 ## Atualize e exclua tarefas
 
@@ -316,6 +326,8 @@ pub async fn update_task(
 }
 ```
 
+O ID vem da URL e os novos valores vêm do JSON. Uma descrição ausente ou `null` vira `None` no comando e remove o valor anterior. O handler devolve a tarefa atualizada ou responde 404 se ela não existir.
+
 ### `src/features/task/infra/http/delete_task.rs`
 
 <!-- file: src/features/task/infra/http/delete_task.rs -->
@@ -343,6 +355,8 @@ pub async fn delete_task(
 }
 ```
 
+O handler recebe um `TaskId` validado e chama o caso de uso. `Deleted` vira 204 sem corpo e `NotFound` vira 404 com erro em JSON.
+
 ## Monte as rotas da feature de tarefas
 
 Com os handlers prontos, reúna as operações no router de tarefas. O router principal vai receber este conjunto de rotas na próxima etapa.
@@ -369,6 +383,8 @@ pub fn router() -> Router<AppState> {
         .route("/lists/{id}/tasks", get(list_tasks::list_tasks))
 }
 ```
+
+O router registra `POST /tasks`, `PUT` e `DELETE` em `/tasks/{id}` e a listagem em `GET /lists/{id}/tasks`. A URL da listagem identifica a lista que deve ser consultada.
 
 ## Conecte as rotas de tarefas ao router principal
 
@@ -402,6 +418,8 @@ pub fn router(state: AppState) -> Router {
 }
 ```
 
+O router principal passa a combinar as rotas de listas e tarefas. `with_state` entrega a mesma instância de `AppState` às duas features.
+
 ## Teste as rotas de tarefas
 
 Com as rotas conectadas, prepare a suíte de tarefas. Primeiro declare os módulos e atualize o apoio compartilhado, depois envie as requisições pelos testes.
@@ -423,6 +441,8 @@ mod support;
 mod tasks;
 ```
 
+Registre `tasks` para incluir os novos testes HTTP ao lado da suíte de listas.
+
 ### `src/app/tests/tasks/mod.rs`
 
 <!-- file: src/app/tests/tasks/mod.rs -->
@@ -432,6 +452,8 @@ mod deletes;
 mod listing;
 mod updates;
 ```
+
+O módulo declara os cenários HTTP das quatro operações de tarefas.
 
 ### `src/app/tests/support.rs`
 
@@ -609,6 +631,8 @@ async fn rejects_empty_name() {
 }
 ```
 
+O helper verifica o corpo da resposta de criação. Os cenários cobrem descrições opcionais e rejeições por lista ausente ou excluída, ID inválido e nome vazio.
+
 ### `src/app/tests/tasks/listing.rs`
 
 <!-- file: src/app/tests/tasks/listing.rs -->
@@ -663,6 +687,8 @@ async fn rejects_invalid_list_id() {
     assert_eq!(json_body(response).await["code"], "invalid_request");
 }
 ```
+
+Os testes garantem que a resposta só inclui tarefas da lista pedida. Eles também distinguem página vazia, lista inexistente e ID inválido.
 
 ### `src/app/tests/tasks/updates.rs`
 
@@ -779,6 +805,8 @@ async fn rejects_misspelled_description_without_changing_task() {
 }
 ```
 
+Os casos conferem a alteração dos campos, a remoção da descrição com `null` ou omissão e as respostas para IDs e corpos inválidos. Após uma atualização rejeitada, a tarefa continua com os valores originais.
+
 ### `src/app/tests/tasks/deletes.rs`
 
 <!-- file: src/app/tests/tasks/deletes.rs -->
@@ -837,6 +865,8 @@ async fn rejects_invalid_id() {
     assert_eq!(json_body(response).await["code"], "invalid_request");
 }
 ```
+
+Os testes conferem 204 para a remoção seletiva, 404 para uma tarefa ausente e 400 para um ID que não pode ser interpretado.
 
 ## Teste paginação e cascata pelas rotas
 
@@ -915,6 +945,8 @@ async fn deleting_list_removes_tasks_and_preserves_other_lists() {
 }
 ```
 
+O novo cenário exclui uma lista pelo HTTP e confirma que a tarefa vinculada também sumiu. Em seguida, consulta outra lista e suas tarefas para verificar que elas foram preservadas.
+
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
@@ -934,6 +966,8 @@ mod support;
 mod tasks;
 ```
 
+O novo módulo `pagination` reúne cenários compartilhados de paginação. As suítes de listas, tarefas e erros continuam registradas.
+
 ### `src/app/tests/pagination/mod.rs`
 
 <!-- file: src/app/tests/pagination/mod.rs -->
@@ -942,6 +976,8 @@ mod pages;
 mod support;
 mod validation;
 ```
+
+`support` prepara os registros. `pages` exercita as páginas válidas e `validation` cobre as consultas rejeitadas.
 
 ### `src/app/tests/pagination/support.rs`
 
@@ -1033,6 +1069,8 @@ pub fn item_ids(page: &Value) -> Vec<String> {
 }
 ```
 
+O helper grava IDs conhecidos em ordem inversa e repete nomes para testar o desempate. Também grava uma tarefa em outra lista para conferir que a listagem fica restrita ao ID solicitado.
+
 ### `src/app/tests/pagination/pages.rs`
 
 <!-- file: src/app/tests/pagination/pages.rs -->
@@ -1117,6 +1155,8 @@ async fn empty_pages_are_distinguished_from_missing_lists() {
 }
 ```
 
+Os cenários verificam a ordem por nome e ID, os limites padrão e máximo, o `has_more` e a diferença entre página vazia e lista inexistente.
+
 ### `src/app/tests/pagination/validation.rs`
 
 <!-- file: src/app/tests/pagination/validation.rs -->
@@ -1153,6 +1193,8 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
     }
 }
 ```
+
+Os testes passam consultas inválidas ao router e conferem a resposta JSON 400 devolvida pelo extrator, antes de o handler receber a paginação.
 
 ## Verificação antes de avançar
 

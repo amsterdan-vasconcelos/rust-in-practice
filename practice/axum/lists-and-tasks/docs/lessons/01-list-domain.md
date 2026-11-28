@@ -53,6 +53,8 @@ mod features;
 fn main() {}
 ```
 
+A declaração `mod features;` liga a raiz do programa à pasta `features`. A função `main` fica vazia enquanto construímos o domínio.
+
 ### `src/features/mod.rs`
 
 <!-- file: src/features/mod.rs -->
@@ -60,12 +62,16 @@ fn main() {}
 pub mod list;
 ```
 
+Declare `list` como módulo público para dar acesso à feature a partir do restante do projeto.
+
 ### `src/features/list/mod.rs`
 
 <!-- file: src/features/list/mod.rs -->
 ```rust
 pub mod domain;
 ```
+
+Exponha o módulo `domain` da feature para que os casos de uso possam importar seus tipos nas próximas aulas.
 
 ### `src/features/list/domain/mod.rs`
 
@@ -75,6 +81,8 @@ pub mod list;
 pub mod list_id;
 pub mod list_name;
 ```
+
+Declare os três arquivos que formam o domínio de listas. `list` contém a entidade e os outros dois módulos contêm os tipos dos seus campos.
 
 Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
 
@@ -239,6 +247,8 @@ pub struct List {
     pub name: ListName,
 }
 ```
+
+A entidade junta um `ListId` e um `ListName`. Quando uma `List` é construída, cada campo já tem o tipo que representa seu valor no domínio.
 
 ## Verificação antes de avançar
 

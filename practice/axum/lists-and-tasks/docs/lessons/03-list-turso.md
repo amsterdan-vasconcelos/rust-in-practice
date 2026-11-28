@@ -63,12 +63,16 @@ mod shared;
 fn main() {}
 ```
 
+O novo `mod infra;` liga o código que abre o banco aos módulos da raiz. O ponto de entrada continua vazio até a aula de HTTP.
+
 ### `src/infra/mod.rs`
 
 <!-- file: src/infra/mod.rs -->
 ```rust
 pub mod database;
 ```
+
+O módulo `database` abriga a infraestrutura de banco compartilhada pelas features.
 
 ### `src/infra/database/mod.rs`
 
@@ -77,6 +81,8 @@ pub mod database;
 pub mod turso;
 ```
 
+A declaração `turso` identifica a implementação de banco escolhida para este projeto.
+
 ### `src/infra/database/turso/mod.rs`
 
 <!-- file: src/infra/database/turso/mod.rs -->
@@ -84,6 +90,8 @@ pub mod turso;
 pub mod connection;
 pub mod error;
 ```
+
+`connection` expõe a abertura do banco. `error` expõe a função que classifica erros do driver para os repositórios.
 
 ## Crie o esquema, abra a conexão e classifique os erros
 
@@ -196,6 +204,8 @@ pub mod domain;
 pub mod infra;
 ```
 
+Além de `app` e `domain`, a feature passa a expor sua infraestrutura, onde o repositório concreto será implementado.
+
 ### `src/features/list/infra/mod.rs`
 
 <!-- file: src/features/list/infra/mod.rs -->
@@ -203,12 +213,16 @@ pub mod infra;
 pub mod repositories;
 ```
 
+A infraestrutura da lista começa com `repositories`. Os serviços e o HTTP serão registrados quando chegarmos a essas etapas.
+
 ### `src/features/list/infra/repositories/mod.rs`
 
 <!-- file: src/features/list/infra/repositories/mod.rs -->
 ```rust
 pub mod turso;
 ```
+
+O módulo `turso` reúne a implementação de persistência escolhida para listas.
 
 ### `src/features/list/infra/repositories/turso/mod.rs`
 
@@ -227,6 +241,8 @@ pub mod turso_list_repository;
 #[cfg(test)]
 mod tests;
 ```
+
+Os arquivos de SQL, conversão de linhas e erros ficam privados. O módulo público `turso_list_repository` expõe o adaptador, e `tests` só é declarado nas compilações de teste.
 
 ### `src/features/list/infra/repositories/turso/error.rs`
 
@@ -332,6 +348,8 @@ pub async fn find_list(database: &Db, id: ListId) -> Result<Option<List>, ListRe
 }
 ```
 
+`filter` limita a busca ao ID informado, e `first` devolve uma linha opcional. `map` tenta converter a linha quando ela existe. `transpose()` troca `Option<Result<...>>` por `Result<Option<...>, ...>`, mantendo a lista ausente em `Ok(None)` e uma falha de conversão em `Err`.
+
 ### `src/features/list/infra/repositories/turso/find_lists.rs`
 
 <!-- file: src/features/list/infra/repositories/turso/find_lists.rs -->
@@ -399,6 +417,8 @@ pub async fn update_list(
     })
 }
 ```
+
+Os parâmetros ligam o novo nome a `?1` e o ID a `?2`. Uma linha afetada significa `Updated`. Se o `WHERE` não encontrar o ID, o resultado é `NotFound`.
 
 ### `src/features/list/infra/repositories/turso/delete_list.rs`
 
@@ -493,6 +513,8 @@ impl ListRepository for TursoListRepository {
 }
 ```
 
+O adaptador guarda um `Db` e implementa `ListRepository`. Cada método repassa o banco e os argumentos à operação correspondente, de modo que os casos de uso dependam do contrato.
+
 ## Teste a persistência com Turso em memória
 
 Com o adaptador completo, verifique a gravação, as consultas, as alterações e o uso do índice com um banco em memória.
@@ -516,6 +538,8 @@ mod saves;
 mod support;
 mod updates;
 ```
+
+O módulo registra o apoio e os testes de gravação, consulta, plano de execução, atualização e exclusão.
 
 ### `src/features/list/infra/repositories/turso/tests/support.rs`
 
@@ -607,6 +631,8 @@ async fn rejects_a_duplicate_list_id() {
     ));
 }
 ```
+
+O primeiro teste consulta diretamente a linha salva para conferir os valores no banco. O segundo repete um ID e verifica se o erro do banco vira `ConstraintViolation`.
 
 ### `src/features/list/infra/repositories/turso/tests/queries.rs`
 
@@ -715,6 +741,8 @@ async fn returns_none_for_missing_id() {
     );
 }
 ```
+
+Os testes conferem buscas por ID, listagem vazia e lista ausente. Também inserem dados inválidos diretamente no banco para verificar se o repositório rejeita uma linha que não consegue reconstruir como `List`.
 
 ### `src/features/list/infra/repositories/turso/tests/query_plans.rs`
 
@@ -839,6 +867,8 @@ async fn update_returns_not_found_for_missing_id() {
 }
 ```
 
+O teste consulta a linha após a atualização para confirmar o novo nome. Com um ID ausente, espera `NotFound`.
+
 ### `src/features/list/infra/repositories/turso/tests/deletes.rs`
 
 <!-- file: src/features/list/infra/repositories/turso/tests/deletes.rs -->
@@ -909,6 +939,8 @@ async fn delete_returns_not_found_for_missing_id() {
     );
 }
 ```
+
+Os testes verificam se a lista escolhida some e se o repositório devolve `NotFound` ao tentar excluir um ID que não existe.
 
 ## Verificação antes de avançar
 

@@ -29,6 +29,8 @@ pub mod repositories;
 pub mod services;
 ```
 
+A infraestrutura passa a expor `services` ao lado de `repositories` para que o estado HTTP possa instanciar `ListServices`.
+
 ### `src/features/list/infra/services.rs`
 
 <!-- file: src/features/list/infra/services.rs -->
@@ -93,6 +95,8 @@ mod tests {
     }
 }
 ```
+
+`ListServices::new` cria um repositório Turso e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.
 
 ## Verificação antes de avançar
 

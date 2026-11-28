@@ -47,6 +47,7 @@ pub mod error;
 #[cfg(test)]
 mod tests;
 `}</Code>
+              <p><code>connection</code> e <code>error</code> continuam públicos. O novo módulo <code>tests</code> verifica a infraestrutura compartilhada do banco.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/turso/migrations/0003_create_tasks.sql</code>}>
               <Code language="sql" path="src/infra/database/turso/migrations/0003_create_tasks.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
@@ -265,11 +266,13 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
     assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
 }
 `}</Code>
+              <p>Os testes com arquivo temporário verificam a migração de uma base antiga e a reabertura sem perda de dados. Outro teste usa duas conexões e tenta inserir uma tarefa com <code>list_id</code> inexistente em ambas para conferir que a chave estrangeira vale em cada conexão.</p>
             </Subchapter>
             <Subchapter title="Rode os testes do banco">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`cargo test infra::database::turso::tests
 `}</Code>
+              <p>O filtro roda os testes de conexão e migração sem incluir a suíte dos repositórios.</p>
             </Subchapter>
             <p>O resultado esperado é de 3 testes aprovados.</p>
           </Chapter>
@@ -279,6 +282,7 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/task/infra/repositories/turso</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>infra</code> na feature e siga até os módulos do repositório.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
@@ -286,14 +290,17 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
 pub mod domain;
 pub mod infra;
 `}</Code>
+              <p>A feature passa a expor <code>infra</code> ao lado de <code>app</code> e <code>domain</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
 `}</Code>
+              <p>Exponha <code>repositories</code> para registrar a persistência de tarefas antes dos serviços e da camada HTTP.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/mod.rs" checkpoint>{`pub mod turso;
 `}</Code>
+              <p>A declaração <code>turso</code> dá acesso à implementação de persistência adotada para tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_task;
@@ -308,6 +315,7 @@ pub mod turso_task_repository;
 #[cfg(test)]
 mod tests;
 `}</Code>
+              <p>Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador <code>turso_task_repository</code> fica público e a suíte só é declarada durante os testes.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
@@ -480,6 +488,7 @@ impl From<toasty::Error> for TaskRepositoryError {
     }
 }
 `}</Code>
+              <p><code>From&lt;toasty::Error&gt;</code> traduz falhas do driver em <code>TaskRepositoryError</code>. Assim, <code>?</code> pode propagar o erro usando o tipo previsto no contrato de tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/update_task.rs" checkpoint>{`use crate::{
@@ -557,6 +566,7 @@ pub async fn delete_task(
     })
 }
 `}</Code>
+              <p>O <code>DELETE</code> usa o ID como parâmetro. A contagem de linhas afetadas distingue a remoção de uma tarefa da tentativa de excluir um ID ausente.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::{
@@ -618,6 +628,7 @@ impl TaskRepository for TursoTaskRepository {
     }
 }
 `}</Code>
+              <p>O adaptador guarda um <code>Db</code> e implementa <code>TaskRepository</code> delegando as quatro operações aos módulos SQL.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter5}>
@@ -626,6 +637,7 @@ impl TaskRepository for TursoTaskRepository {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/infra/repositories/turso/tests
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/task/infra/repositories/turso/tests</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare os módulos dos testes e prepare as funções de apoio antes dos cenários.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
@@ -636,6 +648,7 @@ mod saves;
 mod support;
 mod updates;
 `}</Code>
+              <p>As declarações reúnem os testes de gravação, busca, plano de consulta, atualização e exclusão, além do apoio usado pelos cenários.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/support.rs" checkpoint>{`use toasty::Db;
@@ -856,6 +869,7 @@ async fn check_saved_description(description: Option<&str>) {
     }
 }
 `}</Code>
+              <p>Os testes conferem o valor gravado da descrição, a rejeição de IDs duplicados e o comportamento quando a lista pai está ausente. Uma inserção SQL direta verifica que a chave estrangeira também protege a base.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/queries.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/queries.rs" checkpoint>{`use toasty::sql;
@@ -1037,6 +1051,7 @@ async fn rejects_stored_description_above_domain_limit() {
     assert!(matches!(&error, TaskRepositoryError::Persistence));
 }
 `}</Code>
+              <p>Os cenários conferem a ordenação, o isolamento entre listas e a conversão da descrição. Eles também distinguem uma lista vazia de uma lista ausente e verificam a rejeição de dados armazenados que violem o domínio.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/query_plans.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/query_plans.rs" checkpoint>{`use toasty::sql;
@@ -1198,6 +1213,7 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
     );
 }
 `}</Code>
+              <p>Os testes verificam a alteração e a remoção da descrição, além do retorno para IDs ausentes. O cenário de rollback força uma conversão inválida após o <code>UPDATE</code> e confere que o dado antigo continua no banco.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/tests/deletes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use toasty::sql;
@@ -1297,6 +1313,7 @@ async fn deleting_list_cascades_to_tasks() {
     assert!(rows.is_empty());
 }
 `}</Code>
+              <p>A suíte verifica que excluir uma tarefa mantém a lista e as demais tarefas. Também cobre um ID ausente e confirma que excluir a lista remove suas tarefas em cascata.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter7}>
@@ -1304,6 +1321,7 @@ async fn deleting_list_cascades_to_tasks() {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 102 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

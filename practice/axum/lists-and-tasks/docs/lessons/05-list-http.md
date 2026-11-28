@@ -65,6 +65,8 @@ pub mod database;
 pub mod http;
 ```
 
+A infraestrutura compartilhada mantém `database` e acrescenta `http` para que os handlers possam importar os adaptadores.
+
 ### `src/infra/http/mod.rs`
 
 <!-- file: src/infra/http/mod.rs -->
@@ -74,6 +76,8 @@ pub mod json;
 pub mod pagination;
 pub mod path;
 ```
+
+Este módulo expõe o formato de erro e os extratores de corpo JSON, paginação e parâmetros de caminho para listas e tarefas.
 
 ## Padronize erros e adapte as entradas HTTP
 
@@ -537,6 +541,8 @@ mod shared;
 fn main() {}
 ```
 
+Registre `app_state` na raiz para tornar `AppState` acessível aos handlers. O corpo de `main` ainda fica vazio nesta etapa.
+
 ### `src/app_state.rs`
 
 <!-- file: src/app_state.rs -->
@@ -582,6 +588,8 @@ pub mod repositories;
 pub mod services;
 ```
 
+A feature expõe sua borda `http` ao lado do repositório e dos serviços já montados.
+
 ### `src/features/list/infra/http/mod.rs`
 
 <!-- file: src/features/list/infra/http/mod.rs -->
@@ -596,6 +604,8 @@ pub mod list_response;
 pub mod routes;
 pub mod update_list;
 ```
+
+O arquivo `error` fica privado porque só faz conversões para os handlers. Os demais módulos disponibilizam as operações, a resposta e o router da feature.
 
 ## Defina as respostas e implemente as rotas de leitura
 
@@ -654,6 +664,8 @@ impl From<ListRepositoryError> for ApiError {
 }
 ```
 
+As implementações de `From` traduzem erros do domínio e do repositório para `ApiError`. Um nome inválido chega ao HTTP como 400, uma falha de disponibilidade como 503 e as demais falhas de persistência como 500.
+
 ### `src/features/list/infra/http/get_list.rs`
 
 <!-- file: src/features/list/infra/http/get_list.rs -->
@@ -681,6 +693,8 @@ pub async fn get_list(
 }
 ```
 
+`ApiPath` entrega um `ListId` válido ao handler. `get.execute(id)` busca a lista e `ok_or_else` transforma a ausência em 404. Se a lista existe, `into()` produz o DTO que `Json` envia ao cliente.
+
 ### `src/features/list/infra/http/list_lists.rs`
 
 <!-- file: src/features/list/infra/http/list_lists.rs -->
@@ -705,6 +719,8 @@ pub async fn list_lists(
     Ok(Json(PageResponse::from_page(page)))
 }
 ```
+
+`ApiPagination` entrega o limite e o deslocamento já validados. O caso de uso consulta a página e `PageResponse::from_page` converte seus itens para `ListResponse` antes da serialização.
 
 ## Implemente as operações de escrita
 
@@ -767,6 +783,8 @@ mod tests {
 }
 ```
 
+`ApiJson` desserializa `CreateListRequest` e chama `into_command` para construir um `ListName`. Com o nome validado, o handler chama o serviço e responde 201 com a lista criada. O teste verifica a validação durante a extração.
+
 ### `src/features/list/infra/http/update_list.rs`
 
 <!-- file: src/features/list/infra/http/update_list.rs -->
@@ -817,6 +835,8 @@ pub async fn update_list(
 }
 ```
 
+O handler extrai o ID da URL e o novo nome validado do corpo. Se o caso de uso devolver `None`, a API responde 404. Quando a lista é atualizada, a resposta JSON traz os dados atualizados.
+
 ### `src/features/list/infra/http/delete_list.rs`
 
 <!-- file: src/features/list/infra/http/delete_list.rs -->
@@ -843,6 +863,8 @@ pub async fn delete_list(
     }
 }
 ```
+
+O caso de uso devolve `Deleted` ou `NotFound`. O handler traduz esses resultados em 204 sem corpo ou 404 com erro em JSON.
 
 ## Monte as rotas da feature de listas
 
@@ -875,6 +897,8 @@ pub fn router() -> Router<AppState> {
 }
 ```
 
+O router associa `GET` e `POST` a `/lists` e associa `GET`, `PUT` e `DELETE` a `/lists/{id}`. O tipo `Router<AppState>` indica que o estado ainda será fornecido pelo router principal.
+
 ## Conecte as rotas ao router principal
 
 Com as rotas da feature completas, monte o router principal em `src/app/`. Ele vai reunir as rotas de listas, a rota de saúde e as respostas para rotas ou métodos indisponíveis.
@@ -892,6 +916,8 @@ Declare `router` em `app/mod.rs`. A declaração dos testes entra na próxima et
 ```rust
 pub mod router;
 ```
+
+Declare o módulo público `router` para que `main.rs` possa chamá-lo depois de montado.
 
 ### `src/app/router.rs`
 
@@ -916,6 +942,8 @@ pub fn router(state: AppState) -> Router {
         .with_state(state)
 }
 ```
+
+`merge` junta as rotas de listas ao router principal. Os fallbacks padronizam as respostas 404 e 405, e `with_state` entrega o estado aos handlers.
 
 Com `app::router::router` pronto, substitua `main.rs` pela versão que declara `app`, abre `todo.db` e sobe o servidor com esse router.
 
@@ -990,6 +1018,8 @@ pub mod router;
 mod tests;
 ```
 
+`router` segue disponível na aplicação. O novo `mod tests` sob `#[cfg(test)]` inclui a suíte apenas ao compilar os testes.
+
 ### `src/app/tests/mod.rs`
 
 <!-- file: src/app/tests/mod.rs -->
@@ -998,6 +1028,8 @@ mod errors;
 mod lists;
 mod support;
 ```
+
+O módulo separa os testes de erros gerais dos testes de listas. `support` concentra os helpers usados pelos dois.
 
 ### `src/app/tests/lists/mod.rs`
 
@@ -1008,6 +1040,8 @@ mod deletes;
 mod listing;
 mod updates;
 ```
+
+As declarações incluem os cenários de criação, exclusão, consulta e atualização na suíte de listas.
 
 ### `src/app/tests/support.rs`
 
@@ -1128,6 +1162,8 @@ async fn unsupported_method_returns_json_error_and_allowed_methods() {
 }
 ```
 
+Os dois testes enviam requisições ao router em memória. `GET /missing` verifica o 404 e o JSON `not_found`. `PATCH /lists` verifica o 405, o JSON `method_not_allowed` e se o cabeçalho `Allow` inclui `GET` e `POST`. Assim, o teste distingue uma URL que não existe de uma rota que existe e aceita outros métodos.
+
 ### `src/app/tests/lists/creation.rs`
 
 <!-- file: src/app/tests/lists/creation.rs -->
@@ -1208,6 +1244,8 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
 }
 ```
 
+O teste de sucesso confere o UUID, o nome sem espaços nas pontas e a gravação no banco. Os testes de entrada inválida conferem os erros JSON e verificam que nenhuma lista foi criada.
+
 ### `src/app/tests/lists/listing.rs`
 
 <!-- file: src/app/tests/lists/listing.rs -->
@@ -1249,6 +1287,8 @@ async fn rejects_invalid_list_id() {
 }
 ```
 
+Os cenários conferem a página vazia, a busca de uma lista pelo ID criado e a rejeição HTTP de um ID inválido.
+
 ### `src/app/tests/lists/updates.rs`
 
 <!-- file: src/app/tests/lists/updates.rs -->
@@ -1272,6 +1312,8 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
     assert_eq!(json_body(response).await, default_page(json!([updated])));
 }
 ```
+
+O teste envia um `PUT` e consulta a coleção depois para confirmar que o novo nome também aparece na listagem.
 
 ### `src/app/tests/lists/deletes.rs`
 
@@ -1303,6 +1345,8 @@ async fn deletes_list_and_returns_not_found_afterwards() {
     );
 }
 ```
+
+O teste exclui uma lista pelo ID e faz um novo `GET` para verificar se o router responde 404.
 
 ## Verificação antes de avançar
 

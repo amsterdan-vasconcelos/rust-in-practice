@@ -59,25 +59,30 @@ uuid = { version = "1", features = ["v4"] }
             <p>Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.</p>
             <Code language="bash">{`mkdir -p src/features/list/domain
 `}</Code>
+            <p><code>mkdir -p</code> prepara <code>src/features/list/domain</code> e cria as pastas pais que estiverem faltando.</p>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
 
 fn main() {}
 `}</Code>
+              <p>A declaração <code>mod features;</code> liga a raiz do programa à pasta <code>features</code>. A função <code>main</code> fica vazia enquanto construímos o domínio.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/mod.rs</code>}>
               <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod list;
 `}</Code>
+              <p>Declare <code>list</code> como módulo público para dar acesso à feature a partir do restante do projeto.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/mod.rs</code>}>
               <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod domain;
 `}</Code>
+              <p>Exponha o módulo <code>domain</code> da feature para que os casos de uso possam importar seus tipos nas próximas aulas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/domain/mod.rs</code>}>
               <Code language="rust" path="src/features/list/domain/mod.rs" checkpoint>{`pub mod list;
 pub mod list_id;
 pub mod list_name;
 `}</Code>
+              <p>Declare os três arquivos que formam o domínio de listas. <code>list</code> contém a entidade e os outros dois módulos contêm os tipos dos seus campos.</p>
             </Subchapter>
             <Glossary terms={["crate"]} />
           </Chapter>
@@ -243,6 +248,7 @@ pub struct List {
     pub name: ListName,
 }
 `}</Code>
+              <p>A entidade junta um <code>ListId</code> e um <code>ListName</code>. Quando uma <code>List</code> é construída, cada campo já tem o tipo que representa seu valor no domínio.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter5}>
@@ -250,6 +256,7 @@ pub struct List {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 5 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

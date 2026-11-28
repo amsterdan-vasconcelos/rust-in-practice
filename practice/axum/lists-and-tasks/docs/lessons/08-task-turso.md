@@ -29,6 +29,8 @@ pub mod error;
 mod tests;
 ```
 
+`connection` e `error` continuam públicos. O novo módulo `tests` verifica a infraestrutura compartilhada do banco.
+
 ### `src/infra/database/turso/migrations/0003_create_tasks.sql`
 
 <!-- file: src/infra/database/turso/migrations/0003_create_tasks.sql -->
@@ -263,6 +265,8 @@ async fn each_connection_rejects_tasks_without_an_existing_list() {
 }
 ```
 
+Os testes com arquivo temporário verificam a migração de uma base antiga e a reabertura sem perda de dados. Outro teste usa duas conexões e tenta inserir uma tarefa com `list_id` inexistente em ambas para conferir que a chave estrangeira vale em cada conexão.
+
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
@@ -292,6 +296,8 @@ pub mod domain;
 pub mod infra;
 ```
 
+A feature passa a expor `infra` ao lado de `app` e `domain`.
+
 ### `src/features/task/infra/mod.rs`
 
 <!-- file: src/features/task/infra/mod.rs -->
@@ -299,12 +305,16 @@ pub mod infra;
 pub mod repositories;
 ```
 
+Exponha `repositories` para registrar a persistência de tarefas antes dos serviços e da camada HTTP.
+
 ### `src/features/task/infra/repositories/mod.rs`
 
 <!-- file: src/features/task/infra/repositories/mod.rs -->
 ```rust
 pub mod turso;
 ```
+
+A declaração `turso` dá acesso à implementação de persistência adotada para tarefas.
 
 ### `src/features/task/infra/repositories/turso/mod.rs`
 
@@ -322,6 +332,8 @@ pub mod turso_task_repository;
 #[cfg(test)]
 mod tests;
 ```
+
+Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador `turso_task_repository` fica público e a suíte só é declarada durante os testes.
 
 ## Reconstrua a entidade e implemente gravação e consulta
 
@@ -512,6 +524,8 @@ impl From<toasty::Error> for TaskRepositoryError {
 }
 ```
 
+`From<toasty::Error>` traduz falhas do driver em `TaskRepositoryError`. Assim, `?` pode propagar o erro usando o tipo previsto no contrato de tarefas.
+
 ### `src/features/task/infra/repositories/turso/update_task.rs`
 
 <!-- file: src/features/task/infra/repositories/turso/update_task.rs -->
@@ -596,6 +610,8 @@ pub async fn delete_task(
 }
 ```
 
+O `DELETE` usa o ID como parâmetro. A contagem de linhas afetadas distingue a remoção de uma tarefa da tentativa de excluir um ID ausente.
+
 ### `src/features/task/infra/repositories/turso/turso_task_repository.rs`
 
 <!-- file: src/features/task/infra/repositories/turso/turso_task_repository.rs -->
@@ -660,6 +676,8 @@ impl TaskRepository for TursoTaskRepository {
 }
 ```
 
+O adaptador guarda um `Db` e implementa `TaskRepository` delegando as quatro operações aos módulos SQL.
+
 ## Teste gravação e consulta no Turso
 
 Com o repositório completo, prepare o banco em memória e teste a gravação, a consulta e o plano usado para paginar.
@@ -683,6 +701,8 @@ mod saves;
 mod support;
 mod updates;
 ```
+
+As declarações reúnem os testes de gravação, busca, plano de consulta, atualização e exclusão, além do apoio usado pelos cenários.
 
 ### `src/features/task/infra/repositories/turso/tests/support.rs`
 
@@ -911,6 +931,8 @@ async fn check_saved_description(description: Option<&str>) {
 }
 ```
 
+Os testes conferem o valor gravado da descrição, a rejeição de IDs duplicados e o comportamento quando a lista pai está ausente. Uma inserção SQL direta verifica que a chave estrangeira também protege a base.
+
 ### `src/features/task/infra/repositories/turso/tests/queries.rs`
 
 <!-- file: src/features/task/infra/repositories/turso/tests/queries.rs -->
@@ -1095,6 +1117,8 @@ async fn rejects_stored_description_above_domain_limit() {
 }
 ```
 
+Os cenários conferem a ordenação, o isolamento entre listas e a conversão da descrição. Eles também distinguem uma lista vazia de uma lista ausente e verificam a rejeição de dados armazenados que violem o domínio.
+
 ### `src/features/task/infra/repositories/turso/tests/query_plans.rs`
 
 <!-- file: src/features/task/infra/repositories/turso/tests/query_plans.rs -->
@@ -1263,6 +1287,8 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
 }
 ```
 
+Os testes verificam a alteração e a remoção da descrição, além do retorno para IDs ausentes. O cenário de rollback força uma conversão inválida após o `UPDATE` e confere que o dado antigo continua no banco.
+
 ### `src/features/task/infra/repositories/turso/tests/deletes.rs`
 
 <!-- file: src/features/task/infra/repositories/turso/tests/deletes.rs -->
@@ -1364,6 +1390,8 @@ async fn deleting_list_cascades_to_tasks() {
     assert!(rows.is_empty());
 }
 ```
+
+A suíte verifica que excluir uma tarefa mantém a lista e as demais tarefas. Também cobre um ID ausente e confirma que excluir a lista remove suas tarefas em cascata.
 
 ## Verificação antes de avançar
 

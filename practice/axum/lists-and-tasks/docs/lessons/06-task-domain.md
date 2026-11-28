@@ -36,12 +36,16 @@ pub mod list;
 pub mod task;
 ```
 
+A raiz de `features` passa a declarar `task` ao lado de `list`, deixando as duas features acessíveis no projeto.
+
 ### `src/features/task/mod.rs`
 
 <!-- file: src/features/task/mod.rs -->
 ```rust
 pub mod domain;
 ```
+
+A feature de tarefas começa pelo módulo `domain`. A aplicação e a infraestrutura entram nas aulas seguintes.
 
 ### `src/features/task/domain/mod.rs`
 
@@ -52,6 +56,8 @@ pub mod task_description;
 pub mod task_id;
 pub mod task_name;
 ```
+
+Declare os módulos da entidade `Task` e dos tipos de ID, nome e descrição.
 
 Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
 
@@ -110,6 +116,8 @@ mod tests {
     }
 }
 ```
+
+`TaskId::new` gera um UUID. `FromStr` permite ler um ID de texto com `parse()`, e `Display` permite escrevê-lo novamente com `to_string()`. Os testes conferem a conversão nos dois sentidos e a rejeição de um UUID inválido.
 
 ### `src/features/task/domain/task_name.rs`
 
@@ -197,6 +205,8 @@ mod tests {
     }
 }
 ```
+
+`TryFrom<String>` tira os espaços das pontas, preserva os espaços internos e valida o comprimento em caracteres. Os testes incluem nomes vazios e os limites com texto Unicode.
 
 ### `src/features/task/domain/task_description.rs`
 
@@ -291,6 +301,8 @@ pub struct Task {
     pub description: Option<TaskDescription>,
 }
 ```
+
+A entidade guarda seu próprio `TaskId`, o `ListId` da lista à qual pertence, o nome e a descrição opcional.
 
 ## Verificação antes de avançar
 

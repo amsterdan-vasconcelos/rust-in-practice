@@ -65,6 +65,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/infra/database/turso/migrations
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/infra/database/turso/migrations</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>infra</code> no <code>main.rs</code> e siga até os módulos <code>connection</code> e <code>error</code>.</p>
             <Subchapter title={<code>src/main.rs</code>}>
@@ -74,19 +75,23 @@ mod shared;
 
 fn main() {}
 `}</Code>
+              <p>O novo <code>mod infra;</code> liga o código que abre o banco aos módulos da raiz. O ponto de entrada continua vazio até a aula de HTTP.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 `}</Code>
+              <p>O módulo <code>database</code> abriga a infraestrutura de banco compartilhada pelas features.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/mod.rs</code>}>
               <Code language="rust" path="src/infra/database/mod.rs" checkpoint>{`pub mod turso;
 `}</Code>
+              <p>A declaração <code>turso</code> identifica a implementação de banco escolhida para este projeto.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/turso/mod.rs</code>}>
               <Code language="rust" path="src/infra/database/turso/mod.rs" checkpoint>{`pub mod connection;
 pub mod error;
 `}</Code>
+              <p><code>connection</code> expõe a abertura do banco. <code>error</code> expõe a função que classifica erros do driver para os repositórios.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
@@ -170,6 +175,7 @@ pub fn is_constraint(error: &Error) -> bool {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/list/infra/repositories/turso
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/list/infra/repositories/turso</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>infra</code> na feature e siga até os módulos do repositório.</p>
             <Subchapter title={<code>src/features/list/mod.rs</code>}>
@@ -177,14 +183,17 @@ pub fn is_constraint(error: &Error) -> bool {
 pub mod domain;
 pub mod infra;
 `}</Code>
+              <p>Além de <code>app</code> e <code>domain</code>, a feature passa a expor sua infraestrutura, onde o repositório concreto será implementado.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
 `}</Code>
+              <p>A infraestrutura da lista começa com <code>repositories</code>. Os serviços e o HTTP serão registrados quando chegarmos a essas etapas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/mod.rs" checkpoint>{`pub mod turso;
 `}</Code>
+              <p>O módulo <code>turso</code> reúne a implementação de persistência escolhida para listas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/mod.rs" checkpoint>{`mod delete_list;
@@ -200,6 +209,7 @@ pub mod turso_list_repository;
 #[cfg(test)]
 mod tests;
 `}</Code>
+              <p>Os arquivos de SQL, conversão de linhas e erros ficam privados. O módulo público <code>turso_list_repository</code> expõe o adaptador, e <code>tests</code> só é declarado nas compilações de teste.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/error.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/error.rs" checkpoint>{`use crate::{
@@ -288,6 +298,7 @@ pub async fn find_list(database: &Db, id: ListId) -> Result<Option<List>, ListRe
     row.map(ListRow::into_list).transpose()
 }
 `}</Code>
+              <p><code>filter</code> limita a busca ao ID informado, e <code>first</code> devolve uma linha opcional. <code>map</code> tenta converter a linha quando ela existe. <code>transpose()</code> troca <code>Option&lt;Result&lt;...&gt;&gt;</code> por <code>Result&lt;Option&lt;...&gt;, ...&gt;</code>, mantendo a lista ausente em <code>Ok(None)</code> e uma falha de conversão em <code>Err</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/find_lists.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/find_lists.rs" checkpoint>{`use toasty::{Db, schema::Load, sql};
@@ -348,6 +359,7 @@ pub async fn update_list(
     })
 }
 `}</Code>
+              <p>Os parâmetros ligam o novo nome a <code>?1</code> e o ID a <code>?2</code>. Uma linha afetada significa <code>Updated</code>. Se o <code>WHERE</code> não encontrar o ID, o resultado é <code>NotFound</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/delete_list.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/delete_list.rs" checkpoint>{`use crate::{
@@ -434,6 +446,7 @@ impl ListRepository for TursoListRepository {
     }
 }
 `}</Code>
+              <p>O adaptador guarda um <code>Db</code> e implementa <code>ListRepository</code>. Cada método repassa o banco e os argumentos à operação correspondente, de modo que os casos de uso dependam do contrato.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter6}>
@@ -442,6 +455,7 @@ impl ListRepository for TursoListRepository {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/list/infra/repositories/turso/tests
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/list/infra/repositories/turso/tests</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare os módulos de teste e prepare o banco usado pelos cenários.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/mod.rs</code>}>
@@ -452,6 +466,7 @@ mod saves;
 mod support;
 mod updates;
 `}</Code>
+              <p>O módulo registra o apoio e os testes de gravação, consulta, plano de execução, atualização e exclusão.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/support.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/support.rs" checkpoint>{`use crate::infra::database::turso::connection::open_database;
@@ -536,6 +551,7 @@ async fn rejects_a_duplicate_list_id() {
     ));
 }
 `}</Code>
+              <p>O primeiro teste consulta diretamente a linha salva para conferir os valores no banco. O segundo repete um ID e verifica se o erro do banco vira <code>ConstraintViolation</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/queries.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/queries.rs" checkpoint>{`use toasty::sql;
@@ -641,6 +657,7 @@ async fn returns_none_for_missing_id() {
     );
 }
 `}</Code>
+              <p>Os testes conferem buscas por ID, listagem vazia e lista ausente. Também inserem dados inválidos diretamente no banco para verificar se o repositório rejeita uma linha que não consegue reconstruir como <code>List</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/query_plans.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/query_plans.rs" checkpoint>{`use toasty::sql;
@@ -756,6 +773,7 @@ async fn update_returns_not_found_for_missing_id() {
     );
 }
 `}</Code>
+              <p>O teste consulta a linha após a atualização para confirmar o novo nome. Com um ID ausente, espera <code>NotFound</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/deletes.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/deletes.rs" checkpoint>{`use toasty::sql;
@@ -824,6 +842,7 @@ async fn delete_returns_not_found_for_missing_id() {
     );
 }
 `}</Code>
+              <p>Os testes verificam se a lista escolhida some e se o repositório devolve <code>NotFound</code> ao tentar excluir um ID que não existe.</p>
             </Subchapter>
             <Glossary terms={["cfg_test"]} />
           </Chapter>
@@ -832,6 +851,7 @@ async fn delete_returns_not_found_for_missing_id() {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 37 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

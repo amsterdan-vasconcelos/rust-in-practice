@@ -34,11 +34,15 @@ pub mod app;
 pub mod domain;
 ```
 
+O novo módulo `app` reúne os contratos e os casos de uso da feature de tarefas.
+
 ### `src/features/task/app/mod.rs` nesta etapa
 
 ```rust
 pub mod interfaces;
 ```
+
+Neste passo, a aplicação expõe somente `interfaces`, onde fica o contrato do repositório.
 
 ### `src/features/task/app/interfaces/mod.rs`
 
@@ -46,6 +50,8 @@ pub mod interfaces;
 ```rust
 pub mod task_repository;
 ```
+
+O módulo público `task_repository` deixa o contrato e os tipos de resultado disponíveis para os casos de uso e os adaptadores.
 
 ### `src/features/task/app/interfaces/task_repository.rs`
 
@@ -131,6 +137,8 @@ pub mod interfaces;
 pub mod usecases;
 ```
 
+Com o contrato pronto, exponha `usecases` junto de `interfaces` para registrar as operações da aplicação.
+
 ### `src/features/task/app/usecases/mod.rs` nesta etapa
 
 ```rust
@@ -139,6 +147,8 @@ pub mod delete_task;
 pub mod list_tasks;
 pub mod update_task;
 ```
+
+As quatro declarações registram criação, exclusão, listagem e atualização. A suíte de testes será registrada nesta mesma árvore depois que os casos de uso estiverem implementados.
 
 ### `src/features/task/app/usecases/create_task.rs`
 
@@ -202,6 +212,8 @@ impl From<TaskRepositoryError> for CreateTaskError {
 }
 ```
 
+`CreateTaskCommand` leva o ID da lista e os dados já validados. O caso de uso gera o ID da tarefa e interpreta `SaveTaskOutcome` para devolver a entidade criada ou o erro de lista inexistente. Uma falha técnica mantém sua própria categoria.
+
 ### `src/features/task/app/usecases/list_tasks.rs`
 
 <!-- file: src/features/task/app/usecases/list_tasks.rs -->
@@ -257,6 +269,8 @@ impl From<TaskRepositoryError> for ListTasksError {
 }
 ```
 
+O caso de uso pede ao repositório as tarefas da lista indicada. `None` vira o erro de lista inexistente e uma coleção, mesmo vazia, passa por `Page::from_fetched` para montar a página.
+
 ### `src/features/task/app/usecases/update_task.rs`
 
 <!-- file: src/features/task/app/usecases/update_task.rs -->
@@ -292,6 +306,8 @@ impl<R: TaskRepository> UpdateTask<R> {
 }
 ```
 
+O comando leva o nome e a descrição já validados. O caso de uso passa esses campos e o ID da tarefa ao repositório, que devolve a tarefa atualizada ou `None` se o ID não existir.
+
 ### `src/features/task/app/usecases/delete_task.rs`
 
 <!-- file: src/features/task/app/usecases/delete_task.rs -->
@@ -315,6 +331,8 @@ impl<R: TaskRepository> DeleteTask<R> {
     }
 }
 ```
+
+O caso de uso passa o ID ao repositório e deixa o chamador distinguir `Deleted`, `NotFound` e uma falha técnica.
 
 ## Prepare o repositório em memória
 
@@ -341,6 +359,8 @@ pub mod update_task;
 mod tests;
 ```
 
+Esta versão conserva as quatro operações e inclui `tests` sob `#[cfg(test)]` para o código de teste ficar fora da compilação normal da API.
+
 ### `src/features/task/app/usecases/tests/mod.rs`
 
 <!-- file: src/features/task/app/usecases/tests/mod.rs -->
@@ -351,6 +371,8 @@ mod list_tasks;
 mod support;
 mod update_task;
 ```
+
+O módulo registra os testes das quatro operações. `support` concentra o repositório em memória e os dados de apoio da suíte.
 
 ### `src/features/task/app/usecases/tests/support.rs`
 
@@ -566,6 +588,8 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 }
 ```
 
+A suíte verifica criação com e sem descrição, além de distinguir lista ausente de falha no repositório. O cenário de lista ausente confere que nenhuma tarefa foi salva.
+
 ### `src/features/task/app/usecases/tests/list_tasks.rs`
 
 <!-- file: src/features/task/app/usecases/tests/list_tasks.rs -->
@@ -640,6 +664,8 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
     ));
 }
 ```
+
+Os testes verificam que uma lista vazia produz uma página vazia, que o deslocamento e `has_more` funcionam e que lista ausente e falha de persistência produzem erros diferentes.
 
 ## Teste atualização e exclusão
 
@@ -760,6 +786,8 @@ async fn propagates_repository_failure_without_changing_task() {
 }
 ```
 
+Os testes conferem que o novo conteúdo preserva o ID e o vínculo com a lista, que a descrição pode ser removida e que ausências e falhas não alteram a coleção.
+
 ### `src/features/task/app/usecases/tests/delete_task.rs`
 
 <!-- file: src/features/task/app/usecases/tests/delete_task.rs -->
@@ -832,6 +860,8 @@ async fn propagates_repository_failure_without_deleting() {
     assert_eq!(repository.tasks.lock().unwrap()[0].id, original.id);
 }
 ```
+
+Os testes verificam a remoção seletiva, o `NotFound` ao repetir a exclusão ou usar um ID ausente e a preservação das tarefas quando o repositório falha.
 
 ## Verificação antes de avançar
 

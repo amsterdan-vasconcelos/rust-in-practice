@@ -42,20 +42,24 @@ export default function TaskApplicationLesson() {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/interfaces
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/task/app/interfaces</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>app</code>, depois <code>interfaces</code> e <code>task_repository</code>. Por enquanto, <code>app/mod.rs</code> declara apenas <code>interfaces</code>.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
+              <p>O novo módulo <code>app</code> reúne os contratos e os casos de uso da feature de tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/mod.rs">{`pub mod interfaces;
 `}</Code>
+              <p>Neste passo, a aplicação expõe somente <code>interfaces</code>, onde fica o contrato do repositório.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/mod.rs" checkpoint>{`pub mod task_repository;
 `}</Code>
+              <p>O módulo público <code>task_repository</code> deixa o contrato e os tipos de resultado disponíveis para os casos de uso e os adaptadores.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::{
@@ -125,12 +129,14 @@ pub trait TaskRepository {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/usecases
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/task/app/usecases</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Atualize <code>app/mod.rs</code> para registrar <code>usecases</code> e declare os quatro módulos de produção.</p>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
+              <p>Com o contrato pronto, exponha <code>usecases</code> junto de <code>interfaces</code> para registrar as operações da aplicação.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs">{`pub mod create_task;
@@ -138,6 +144,7 @@ pub mod delete_task;
 pub mod list_tasks;
 pub mod update_task;
 `}</Code>
+              <p>As quatro declarações registram criação, exclusão, listagem e atualização. A suíte de testes será registrada nesta mesma árvore depois que os casos de uso estiverem implementados.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use thiserror::Error;
@@ -197,6 +204,7 @@ impl From<TaskRepositoryError> for CreateTaskError {
     }
 }
 `}</Code>
+              <p><code>CreateTaskCommand</code> leva o ID da lista e os dados já validados. O caso de uso gera o ID da tarefa e interpreta <code>SaveTaskOutcome</code> para devolver a entidade criada ou o erro de lista inexistente. Uma falha técnica mantém sua própria categoria.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/list_tasks.rs" checkpoint>{`use crate::{
@@ -249,6 +257,7 @@ impl From<TaskRepositoryError> for ListTasksError {
     }
 }
 `}</Code>
+              <p>O caso de uso pede ao repositório as tarefas da lista indicada. <code>None</code> vira o erro de lista inexistente e uma coleção, mesmo vazia, passa por <code>Page::from_fetched</code> para montar a página.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::features::task::{
@@ -281,6 +290,7 @@ impl<R: TaskRepository> UpdateTask<R> {
     }
 }
 `}</Code>
+              <p>O comando leva o nome e a descrição já validados. O caso de uso passa esses campos e o ID da tarefa ao repositório, que devolve a tarefa atualizada ou <code>None</code> se o ID não existir.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::{
@@ -302,6 +312,7 @@ impl<R: TaskRepository> DeleteTask<R> {
     }
 }
 `}</Code>
+              <p>O caso de uso passa o ID ao repositório e deixa o chamador distinguir <code>Deleted</code>, <code>NotFound</code> e uma falha técnica.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
@@ -310,6 +321,7 @@ impl<R: TaskRepository> DeleteTask<R> {
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/usecases/tests
 `}</Code>
+              <p><code>mkdir -p</code> prepara <code>src/features/task/app/usecases/tests</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Atualize <code>usecases/mod.rs</code> para incluir os testes e declare os arquivos da suíte em <code>tests/mod.rs</code>.</p>
             <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
@@ -321,6 +333,7 @@ pub mod update_task;
 #[cfg(test)]
 mod tests;
 `}</Code>
+              <p>Esta versão conserva as quatro operações e inclui <code>tests</code> sob <code>#[cfg(test)]</code> para o código de teste ficar fora da compilação normal da API.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
@@ -329,6 +342,7 @@ mod list_tasks;
 mod support;
 mod update_task;
 `}</Code>
+              <p>O módulo registra os testes das quatro operações. <code>support</code> concentra o repositório em memória e os dados de apoio da suíte.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
@@ -536,6 +550,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
     assert!(repository.tasks.lock().unwrap().is_empty());
 }
 `}</Code>
+              <p>A suíte verifica criação com e sem descrição, além de distinguir lista ausente de falha no repositório. O cenário de lista ausente confere que nenhuma tarefa foi salva.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/list_tasks.rs" checkpoint>{`use crate::{
@@ -608,6 +623,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
     ));
 }
 `}</Code>
+              <p>Os testes verificam que uma lista vazia produz uma página vazia, que o deslocamento e <code>has_more</code> funcionam e que lista ausente e falha de persistência produzem erros diferentes.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter5}>
@@ -723,6 +739,7 @@ async fn propagates_repository_failure_without_changing_task() {
     assert_eq!(stored[0].description, original.description);
 }
 `}</Code>
+              <p>Os testes conferem que o novo conteúdo preserva o ID e o vínculo com a lista, que a descrição pode ser removida e que ausências e falhas não alteram a coleção.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::{
@@ -793,6 +810,7 @@ async fn propagates_repository_failure_without_deleting() {
     assert_eq!(repository.tasks.lock().unwrap()[0].id, original.id);
 }
 `}</Code>
+              <p>Os testes verificam a remoção seletiva, o <code>NotFound</code> ao repetir a exclusão ou usar um ID ausente e a preservação das tarefas quando o repositório falha.</p>
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter6}>
@@ -800,6 +818,7 @@ async fn propagates_repository_failure_without_deleting() {
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
             <Code language="bash">{`cargo fmt --check
 `}</Code>
+            <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O resultado esperado é 77 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>

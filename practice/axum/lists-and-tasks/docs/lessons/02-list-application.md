@@ -30,12 +30,16 @@ mod shared;
 fn main() {}
 ```
 
+O novo `mod shared;` registra o código comum na raiz. `features` continua disponível para declarar os módulos de listas e tarefas.
+
 ### `src/shared/mod.rs`
 
 <!-- file: src/shared/mod.rs -->
 ```rust
 pub mod pagination;
 ```
+
+Exponha `pagination` para que os contratos e os casos de uso de ambas as features possam importar `Pagination` e `Page`.
 
 ### `src/shared/pagination.rs`
 
@@ -187,11 +191,15 @@ pub mod app;
 pub mod domain;
 ```
 
+O novo módulo `app` reúne a camada de aplicação ao lado do domínio já construído.
+
 ### `src/features/list/app/mod.rs` nesta etapa
 
 ```rust
 pub mod interfaces;
 ```
+
+Nesta versão, `interfaces` é a única parte da aplicação registrada. É onde o contrato do repositório será declarado.
 
 ### `src/features/list/app/interfaces/mod.rs`
 
@@ -199,6 +207,8 @@ pub mod interfaces;
 ```rust
 pub mod list_repository;
 ```
+
+A declaração torna a trait `ListRepository` acessível aos casos de uso e aos adaptadores.
 
 A trait usa `Pagination` e define as cinco operações. Uma busca sem registro devolve `None`. Atualização e exclusão devolvem `NotFound` quando o ID está ausente. Uma falha de acesso é representada por `Err`.
 
@@ -291,6 +301,8 @@ pub mod interfaces;
 pub mod usecases;
 ```
 
+Esta versão mantém `interfaces` e expõe `usecases` para que a infraestrutura possa montar os serviços mais adiante.
+
 ### `src/features/list/app/usecases/mod.rs`
 
 <!-- file: src/features/list/app/usecases/mod.rs -->
@@ -304,6 +316,8 @@ pub mod update_list;
 #[cfg(test)]
 mod test_repository;
 ```
+
+Os cinco casos de uso são públicos. `test_repository` fornece as implementações de apoio e só é compilado com `#[cfg(test)]`.
 
 Implemente primeiro o repositório em memória e a versão que simula falhas. Em seguida, escreva os casos de uso e seus testes, na ordem de criação, busca por ID, listagem, atualização e exclusão.
 
@@ -682,6 +696,8 @@ mod tests {
 }
 ```
 
+`ListLists` passa a paginação ao repositório e entrega os registros a `Page::from_fetched`. O teste com deslocamento verifica se o primeiro item foi pulado e se o registro extra marca `has_more`.
+
 ### `src/features/list/app/usecases/update_list.rs`
 
 <!-- file: src/features/list/app/usecases/update_list.rs -->
@@ -777,6 +793,8 @@ mod tests {
 }
 ```
 
+`UpdateList` devolve a lista com o mesmo ID e o novo nome após `Updated`. Se o repositório devolver `NotFound`, o caso de uso entrega `None`. Os testes cobrem essas duas saídas e a falha de persistência.
+
 ### `src/features/list/app/usecases/delete_list.rs`
 
 <!-- file: src/features/list/app/usecases/delete_list.rs -->
@@ -859,6 +877,8 @@ mod tests {
     }
 }
 ```
+
+`DeleteList` repassa o ID e devolve o resultado do repositório. Os testes conferem a remoção, o retorno `NotFound` para um ID ausente e a propagação de um erro técnico.
 
 ## Verificação antes de avançar
 

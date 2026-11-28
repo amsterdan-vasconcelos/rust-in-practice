@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Representar uma tarefa com identificador, nome e descrição opcional",
@@ -21,6 +23,7 @@ const chapters = {
   escrevaOsTestesDoDominio: { id: "6-acrescente-e-rode-os-primeiros-testes", title: "6. Escreva os testes do domínio" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "7. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "7-confira-sua-arvore-de-arquivos", title: "8. Confira sua árvore de arquivos" },
+  review: { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
 }
 
 export default function DomainLesson() {
@@ -410,6 +413,9 @@ mod tests {
 └── target/
 `}</Code>
             <p>Os testes que você acabou de rodar ficam dentro de <code>task.rs</code>, no bloco <code>mod tests</code>.</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

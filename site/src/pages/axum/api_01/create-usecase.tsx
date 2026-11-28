@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Gerar um identificador ao criar a tarefa",
@@ -20,6 +22,7 @@ const chapters = {
   escrevaOsTestesDaCriacao: { id: "5-teste-a-criacao-de-tarefas", title: "5. Escreva os testes da criação de tarefas" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "6. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
+  review: { id: "confira-sua-compreensao", title: "8. Confira sua compreensão" },
 }
 
 export default function CreateUsecaseLesson() {
@@ -284,6 +287,9 @@ mod tests {
 │   └── main.rs
 └── target/
 `}</Code>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

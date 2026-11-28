@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Preparar o banco local e criar a tabela de tarefas",
@@ -23,6 +25,7 @@ const chapters = {
   testeAGravacaoNoTurso: { id: "teste-a-gravacao-no-turso", title: "8. Escreva os testes de gravação no Turso" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "9. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "10. Confira sua árvore de arquivos" },
+  review: { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 }
 
 export default function TursoLesson() {
@@ -391,6 +394,9 @@ async fn rejects_duplicate_id() {
 │   └── main.rs
 └── target/
 `}</Code>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

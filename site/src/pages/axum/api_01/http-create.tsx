@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Ler JSON com os extratores nativos do Axum",
@@ -22,6 +24,7 @@ const chapters = {
   acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "6. Acrescente e rode os testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
   experimenteComXh: { id: "experimente-com-xh", title: "8. Experimente a rota com xh" },
+  review: { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
 }
 
 export default function HttpCreateLesson() {
@@ -674,6 +677,9 @@ async fn native_json_ignores_unknown_fields() {
 `}</Code>
             <p>O <code>xh</code> envia os pares <code>campo=valor</code> como JSON. As aspas mantêm os espaços no mesmo argumento. <code>--print=hb</code> mostra o status, os cabeçalhos e o corpo. Confira o <strong>201 Created</strong>, o nome sem espaços nas pontas e o <code>id</code> gerado. Guarde o ID para os próximos exercícios.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

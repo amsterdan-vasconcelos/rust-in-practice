@@ -2,8 +2,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Rodar a suíte completa de testes da API",
@@ -13,6 +15,7 @@ const objectives = [
 
 const chapters = {
   confiraOProjeto: { id: "3-confira-o-projeto", title: "Finalize a API de tarefas" },
+  review: { id: "confira-sua-compreensao", title: "Confira sua compreensão" },
 }
 
 export default function QualityLesson() {
@@ -51,6 +54,9 @@ export default function QualityLesson() {
               <p>A opção <code>--all-targets</code> inclui os alvos de teste na análise. O projeto desta aula deve passar sem avisos do Clippy. Se você fizer alguma mudança a partir de um aviso, rode <code>cargo fmt</code> e <code>cargo test</code> de novo.</p>
             </Subchapter>
             <p id="4-confira-sua-arvore-de-arquivos" class="scroll-mt-4">A API 01 está pronta. Você construiu as operações de tarefas do domínio até as rotas Axum, com persistência no Turso e testes em cada camada. Obrigado por acompanhar o curso. Até a próxima!</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

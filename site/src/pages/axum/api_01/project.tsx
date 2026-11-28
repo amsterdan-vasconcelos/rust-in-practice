@@ -11,8 +11,10 @@ import {
 } from "../../../components/lesson/Lesson";
 import { LessonLayout } from "../../../components/lesson/LessonLayout";
 import { LessonPagination } from "../../../components/lesson/LessonPagination";
+import { LessonReview } from "../../../components/lesson/LessonReview";
 import { usePageMetadata } from "../../../usePageMetadata";
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course";
+import { reviews } from "./reviews";
 
 const objectives = [
     "Criar a pasta tasks-api",
@@ -38,6 +40,7 @@ const chapters = {
         id: "6-confira-sua-arvore-de-arquivos",
         title: "5. Confira sua árvore de arquivos",
     },
+    review: { id: "confira-sua-compreensao", title: "6. Confira sua compreensão" },
 };
 
 export default function ProjectLesson() {
@@ -178,6 +181,9 @@ edition = "2024"
                             compilação.
                         </p>
                     </Chapter>
+                  <Chapter {...chapters.review}>
+                    <LessonReview questions={reviews[lesson.id]} />
+                  </Chapter>
                 </LessonBody>
             </Lesson>
             <LessonPagination {...pagination} />

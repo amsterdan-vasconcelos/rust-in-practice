@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Usar o ID recebido na URL para localizar a tarefa",
@@ -27,6 +29,7 @@ const chapters = {
   rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
   experimenteComXh: { id: "experimente-com-xh", title: "14. Experimente a rota com xh" },
+  review: { id: "confira-sua-compreensao", title: "15. Confira sua compreensão" },
 }
 
 export default function UpdateLesson() {
@@ -1010,6 +1013,9 @@ async fn persistence_failure_returns_internal_server_error() {
 `}</Code>
             <p>Confira se a listagem também mostra o novo nome para o mesmo ID.</p>
             <p>Pare o servidor com Ctrl+C quando terminar.</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

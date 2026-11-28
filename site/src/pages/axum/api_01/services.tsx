@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Montar o caso de uso com TursoTaskRepository",
@@ -17,6 +19,7 @@ const chapters = {
   escrevaOTesteDoServico: { id: "2-acrescente-e-rode-os-testes", title: "2. Escreva o teste do serviço" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "3. Rode a suíte de testes" },
   confiraSuaArvoreDeArquivos: { id: "3-confira-sua-arvore-de-arquivos", title: "4. Confira sua árvore de arquivos" },
+  review: { id: "confira-sua-compreensao", title: "5. Confira sua compreensão" },
 }
 
 export default function ServicesLesson() {
@@ -185,6 +188,9 @@ mod tests {
 │   └── main.rs
 └── target/
 `}</Code>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

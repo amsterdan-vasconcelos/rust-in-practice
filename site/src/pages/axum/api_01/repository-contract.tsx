@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Declarar como a aplicação pede para salvar uma tarefa",
@@ -17,6 +19,7 @@ const chapters = {
   declareOContrato: { id: "2-declare-o-contrato", title: "2. Declare o contrato" },
   confiraOProjeto: { id: "3-confira-o-projeto", title: "3. Confira o projeto" },
   confiraSuaArvoreDeArquivos: { id: "4-confira-sua-arvore-de-arquivos", title: "4. Confira sua árvore de arquivos" },
+  review: { id: "confira-sua-compreensao", title: "5. Confira sua compreensão" },
 }
 
 export default function RepositoryContractLesson() {
@@ -103,6 +106,9 @@ pub trait TaskRepository {
 │   └── main.rs
 └── target/
 `}</Code>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

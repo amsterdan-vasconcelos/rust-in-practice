@@ -12,6 +12,11 @@ Rust na Prática é um site que ensina Rust por meio de projetos práticos. O co
 
 Nos arquivos Rust dos projetos práticos, declare primeiro os módulos privados, depois os públicos e, por fim, os módulos de teste sob `#[cfg(test)]`. Separe os grupos com uma linha em branco. Use também uma linha em branco entre declarações de tipos, funções e blocos `impl`. Mantenha cada atributo junto da declaração a que pertence. Use `use crate::...` para imports internos, inclusive em testes e reexportações. Use o nome da dependência nos imports externos.
 
+## Nomes das operações de leitura
+
+- Em `app/usecases/`, use `get_<entidade>` para buscar um item e `list_<entidades>` para listar uma coleção. Por exemplo, `get_list.rs` define `GetList` e `list_lists.rs` define `ListLists`.
+- Use `find` nas consultas do repositório, tanto no contrato quanto na implementação. No contrato, nomeie a consulta pelo critério, como `find_by_id` ou `find_all`. Nos arquivos e funções do adaptador, use nomes como `find_list` e `find_lists`.
+
 ## Como criamos e atualizamos as aulas
 
 Primeiro, implementamos o projeto prático. Depois, usamos o código desse projeto como referência para escrever as aulas no site.

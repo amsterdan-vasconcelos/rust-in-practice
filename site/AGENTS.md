@@ -76,6 +76,11 @@ Use essa definição no corpo e no índice.
 5. Apresente cada dependência, abstração e ferramenta quando ela resolver um problema da etapa. Ao habilitar uma feature de uma dependência, explique qual recurso ela libera e onde ele será usado. Ao desativar as features padrão, explique a escolha. Nas APIs de Axum, comece pelo domínio. Na aplicação, apresente ou atualize primeiro o contrato em `app/interfaces/`. Em seguida, declare o caso de uso em `app/usecases/mod.rs` e implemente-o no arquivo correspondente. Atualize o repositório em memória antes de escrever os testes do caso de uso. Rode esses testes antes de passar à implementação no banco e no HTTP. Em outros cursos, escolha a sequência que respeite os pré-requisitos do assunto.
 6. Escreva os testes depois do comportamento que eles cobrem. Ensine a rodá-los quando já houver casos úteis, explicando o resultado esperado. Na criação do primeiro projeto, começar com `cargo run` já permite verificar o que foi feito. Feche a aula com uma forma concreta de conferir a etapa e, quando o sistema de arquivos mudar, mostre a árvore final com os caminhos relevantes.
 
+## Nomes das operações de leitura nas aulas
+
+- Siga a convenção do projeto prático nos exemplos. Use `get_<entidade>` para o caso de uso que busca um item, `list_<entidades>` para o que lista uma coleção e `find` para as consultas do repositório.
+- Ao apresentar o fluxo, mostre como o caso de uso chama o contrato. Por exemplo, `GetList` chama `find_by_id`, implementado pelo adaptador com `find_list`. `ListLists` chama `find_all`, que usa `find_lists`, e monta a página com os registros retornados.
+
 ## Ordem das etapas nas APIs de Axum
 
 - Na API 01, mantenha o ritmo introdutório. Ensine uma operação por vez, com passos curtos e verificações ao longo da implementação.

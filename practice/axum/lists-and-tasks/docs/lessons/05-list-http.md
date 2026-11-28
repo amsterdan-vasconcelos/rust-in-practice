@@ -214,6 +214,12 @@ mod tests {
 }
 ```
 
+Comece distinguindo os dois tipos deste arquivo. `ApiError` é o erro que o código Rust devolve. `ErrorResponse` é o DTO de saída, uma estrutura que descreve os campos `code` e `message` do JSON enviado ao cliente.
+
+1. **Defina o código e a mensagem.** O primeiro `match` usa `&self` para ler a variante e escolher um código estável, como `invalid_request`. O segundo consome `self` para obter o status HTTP e aproveitar a `String` da mensagem quando ela já vem na variante. Por exemplo, `BadRequest("nome obrigatório".to_string())` produz status 400 e corpo `{"code":"invalid_request","message":"nome obrigatório"}`.
+2. **Converta a rejeição do Axum.** `From<JsonRejection>` guarda o status e o texto da rejeição em `InvalidJson`. Um JSON malformado pode resultar em 400 e um corpo JSON válido sem um campo obrigatório, em 422. Os dois saem com `code: "invalid_json"`, cada um com o status da rejeição original.
+3. **Monte a resposta HTTP.** `#[derive(Serialize)]` permite ao Serde serializar `ErrorResponse`. A tupla `(status, Json(...))` aplica o status ao corpo JSON. O teste confere as quatro partes do contrato, que são o status, o cabeçalho `Content-Type`, o código e a mensagem.
+
 ### `src/infra/http/json.rs`
 
 <!-- file: src/infra/http/json.rs -->
@@ -322,7 +328,13 @@ mod tests {
 }
 ```
 
-ApiJson primeiro usa Json para ler o formato HTTP. Só depois chama IntoCommand. Uma rejeição da leitura conserva o status gerado pelo Axum.
+`ApiJson<T>` recebe o tipo do DTO de entrada em `T`. O valor guardado no campo da struct de tupla é `T::Command`, o tipo que o DTO declara como resultado da conversão em `IntoCommand`.
+
+1. **Leia o corpo como DTO.** Ao encontrar `ApiJson` como argumento de um handler, o Axum chama `FromRequest`. `Json::<T>::from_request` lê o corpo e o desserializa. A restrição `DeserializeOwned` permite construir um `T` que não toma emprestados dados do corpo original. O padrão `let Json(value) = ...` tira o DTO do wrapper `Json`. Como esse extrator consome o corpo, coloque-o por último na assinatura do handler.
+2. **Valide e transforme.** Com o DTO em mãos, `value.into_command()` aplica as regras de conversão. No teste, `ExampleRequest` recebe `{"name":"  Exemplo  "}` e devolve a `String` `"Exemplo"`. Um nome só com espaços já é JSON válido, mas falha nessa segunda etapa com `ApiError::BadRequest`. Nas rotas de listas, esse passo entregará um `ListName` validado.
+3. **Propague a falha da etapa certa.** O primeiro `?` usa o `From<JsonRejection>` do arquivo anterior. O segundo `?` propaga o `ApiError` que `into_command` já devolve. Se as duas etapas derem certo, `Self(...)` guarda o valor convertido em `ApiJson`.
+
+[Extração do corpo com Json no Axum](https://docs.rs/axum/0.8.9/axum/struct.Json.html)
 
 ### `src/infra/http/pagination.rs`
 
@@ -395,7 +407,13 @@ impl<T> PageResponse<T> {
 }
 ```
 
-A query string produz uma Pagination ou um erro HTTP 400. A resposta tem items e pagination, sem uma contagem total de registros.
+Este arquivo tem um DTO de entrada, `PaginationQuery`, e dois DTOs de saída, `PageResponse<T>` e `PaginationResponse`. A aplicação já tem `Pagination` e `Page<U>`, que são os tipos usados entre essas duas pontas.
+
+1. **Leia a query string.** `Query::<PaginationQuery>` interpreta uma URL como `/lists?limit=2&offset=3`. O Serde usa `default_limit()` (50) e `u32::default()` (0) para parâmetros ausentes. `deny_unknown_fields` rejeita nomes desconhecidos, como `limt`. Um valor como `limit=abc` também falha ao ser interpretado como `u32`.
+2. **Valide as regras da aplicação.** `Pagination::new(query.limit, query.offset)` recebe os números que o Serde já leu. Por exemplo, `limit=0` cabe em `u32`, mas falha aqui, pois o limite aceito é de 1 a 100. As duas etapas transformam suas falhas em `ApiError::BadRequest`. O extrator implementa `FromRequestParts` porque a query vem da URL e pode ser lida sem consumir o corpo.
+3. **Converta os itens e copie os metadados.** `from_page<U>` recebe `Page<U>`. A restrição `T: From<U>` permite aplicar `T::from` a cada item. Na listagem, isso transforma cada `List` em `ListResponse`. A resposta leva os itens, o limite, o deslocamento e `has_more`, já calculado na aplicação. Ao retornar `Json(PageResponse::from_page(page))`, o handler entrega esses DTOs ao Axum para serialização.
+
+[Atributos de campo do Serde](https://serde.rs/field-attrs.html)
 
 ### `src/infra/http/path.rs`
 
@@ -487,6 +505,12 @@ mod tests {
     }
 }
 ```
+
+`ApiPath<T>` extrai um parâmetro da rota e o transforma no tipo que o handler pediu. Para `/items/42`, por exemplo, `42` é o segmento capturado pela rota. Em uma rota de listas real, o handler pede `ApiPath<ListId>` e espera um UUID.
+
+1. **Extraia o segmento como texto.** `Path::<String>` localiza o parâmetro da rota e o decodifica. O padrão `let Path(value) = ...` entrega uma `String`. Se o Axum rejeitar o segmento, como no teste com `%FF`, o primeiro `map_err` transforma a rejeição em `ApiError::BadRequest`.
+2. **Converta para o tipo do handler.** `T: FromStr` permite chamar `value.parse()`. O Rust infere `T` porque `Self(value)` precisa de um valor desse tipo. Na rota de teste, `ApiPath<u32>` transforma `"42"` em `42`. A entrada `"invalid"` chega como texto, falha no `parse()` e também recebe status 400. Um `ApiPath<ListId>` usará a implementação de `FromStr` do ID de lista.
+3. **Entregue o valor tipado.** Se as duas etapas derem certo, o handler recebe `ApiPath(id)` e pode passar o ID ao caso de uso. O teste envia requisições ao router em memória e verifica o valor serializado no caso válido e o corpo de erro JSON nos outros casos.
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 

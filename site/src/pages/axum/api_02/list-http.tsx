@@ -219,6 +219,12 @@ mod tests {
     }
 }
 `}</Code>
+              <p>Comece distinguindo os dois tipos deste arquivo. <code>ApiError</code> é o erro que o código Rust devolve. <code>ErrorResponse</code> é o DTO de saída, uma estrutura que descreve os campos <code>code</code> e <code>message</code> do JSON enviado ao cliente.</p>
+              <ol>
+                <li><strong>Defina o código e a mensagem.</strong> O primeiro <code>match</code> usa <code>&amp;self</code> para ler a variante e escolher um código estável, como <code>invalid_request</code>. O segundo consome <code>self</code> para obter o status HTTP e aproveitar a <code>String</code> da mensagem quando ela já vem na variante. Por exemplo, <code>BadRequest("nome obrigatório".to_string())</code> produz status 400 e corpo <code>&#123;"code":"invalid_request","message":"nome obrigatório"&#125;</code>.</li>
+                <li><strong>Converta a rejeição do Axum.</strong> <code>From&lt;JsonRejection&gt;</code> guarda o status e o texto da rejeição em <code>InvalidJson</code>. Um JSON malformado pode resultar em 400 e um corpo JSON válido sem um campo obrigatório, em 422. Os dois saem com <code>code: "invalid_json"</code>, cada um com o status da rejeição original.</li>
+                <li><strong>Monte a resposta HTTP.</strong> <code>#[derive(Serialize)]</code> permite ao Serde serializar <code>ErrorResponse</code>. A tupla <code>(status, Json(...))</code> aplica o status ao corpo JSON. O teste confere as quatro partes do contrato, que são o status, o cabeçalho <code>Content-Type</code>, o código e a mensagem.</li>
+              </ol>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/json.rs</code>}>
               <Code language="rust" path="src/infra/http/json.rs" checkpoint>{`use axum::{
@@ -324,7 +330,13 @@ mod tests {
     }
 }
 `}</Code>
-              <p>ApiJson primeiro usa Json para ler o formato HTTP. Só depois chama IntoCommand. Uma rejeição da leitura conserva o status gerado pelo Axum.</p>
+              <p><code>ApiJson&lt;T&gt;</code> recebe o tipo do DTO de entrada em <code>T</code>. O valor guardado no campo da struct de tupla é <code>T::Command</code>, o tipo que o DTO declara como resultado da conversão em <code>IntoCommand</code>.</p>
+              <ol>
+                <li><strong>Leia o corpo como DTO.</strong> Ao encontrar <code>ApiJson</code> como argumento de um handler, o Axum chama <code>FromRequest</code>. <code>Json::&lt;T&gt;::from_request</code> lê o corpo e o desserializa. A restrição <code>DeserializeOwned</code> permite construir um <code>T</code> que não toma emprestados dados do corpo original. O padrão <code>let Json(value) = ...</code> tira o DTO do wrapper <code>Json</code>. Como esse extrator consome o corpo, coloque-o por último na assinatura do handler.</li>
+                <li><strong>Valide e transforme.</strong> Com o DTO em mãos, <code>value.into_command()</code> aplica as regras de conversão. No teste, <code>ExampleRequest</code> recebe <code>&#123;"name":"  Exemplo  "&#125;</code> e devolve a <code>String</code> <code>"Exemplo"</code>. Um nome só com espaços já é JSON válido, mas falha nessa segunda etapa com <code>ApiError::BadRequest</code>. Nas rotas de listas, esse passo entregará um <code>ListName</code> validado.</li>
+                <li><strong>Propague a falha da etapa certa.</strong> O primeiro <code>?</code> usa o <code>From&lt;JsonRejection&gt;</code> do arquivo anterior. O segundo <code>?</code> propaga o <code>ApiError</code> que <code>into_command</code> já devolve. Se as duas etapas derem certo, <code>Self(...)</code> guarda o valor convertido em <code>ApiJson</code>.</li>
+              </ol>
+              <p><a href="https://docs.rs/axum/0.8.9/axum/struct.Json.html">Extração do corpo com Json no Axum</a></p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/pagination.rs</code>}>
               <Code language="rust" path="src/infra/http/pagination.rs" checkpoint>{`use axum::extract::{FromRequestParts, Query};
@@ -393,7 +405,13 @@ impl<T> PageResponse<T> {
     }
 }
 `}</Code>
-              <p>A query string produz uma Pagination ou um erro HTTP 400. A resposta tem items e pagination, sem uma contagem total de registros.</p>
+              <p>Este arquivo tem um DTO de entrada, <code>PaginationQuery</code>, e dois DTOs de saída, <code>PageResponse&lt;T&gt;</code> e <code>PaginationResponse</code>. A aplicação já tem <code>Pagination</code> e <code>Page&lt;U&gt;</code>, que são os tipos usados entre essas duas pontas.</p>
+              <ol>
+                <li><strong>Leia a query string.</strong> <code>Query::&lt;PaginationQuery&gt;</code> interpreta uma URL como <code>/lists?limit=2&amp;offset=3</code>. O Serde usa <code>default_limit()</code> (50) e <code>u32::default()</code> (0) para parâmetros ausentes. <code>deny_unknown_fields</code> rejeita nomes desconhecidos, como <code>limt</code>. Um valor como <code>limit=abc</code> também falha ao ser interpretado como <code>u32</code>.</li>
+                <li><strong>Valide as regras da aplicação.</strong> <code>Pagination::new(query.limit, query.offset)</code> recebe os números que o Serde já leu. Por exemplo, <code>limit=0</code> cabe em <code>u32</code>, mas falha aqui, pois o limite aceito é de 1 a 100. As duas etapas transformam suas falhas em <code>ApiError::BadRequest</code>. O extrator implementa <code>FromRequestParts</code> porque a query vem da URL e pode ser lida sem consumir o corpo.</li>
+                <li><strong>Converta os itens e copie os metadados.</strong> <code>from_page&lt;U&gt;</code> recebe <code>Page&lt;U&gt;</code>. A restrição <code>T: From&lt;U&gt;</code> permite aplicar <code>T::from</code> a cada item. Na listagem, isso transforma cada <code>List</code> em <code>ListResponse</code>. A resposta leva os itens, o limite, o deslocamento e <code>has_more</code>, já calculado na aplicação. Ao retornar <code>Json(PageResponse::from_page(page))</code>, o handler entrega esses DTOs ao Axum para serialização.</li>
+              </ol>
+              <p><a href="https://serde.rs/field-attrs.html">Atributos de campo do Serde</a></p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/path.rs</code>}>
               <Code language="rust" path="src/infra/http/path.rs" checkpoint>{`use std::str::FromStr;
@@ -482,6 +500,12 @@ mod tests {
     }
 }
 `}</Code>
+              <p><code>ApiPath&lt;T&gt;</code> extrai um parâmetro da rota e o transforma no tipo que o handler pediu. Para <code>/items/42</code>, por exemplo, <code>42</code> é o segmento capturado pela rota. Em uma rota de listas real, o handler pede <code>ApiPath&lt;ListId&gt;</code> e espera um UUID.</p>
+              <ol>
+                <li><strong>Extraia o segmento como texto.</strong> <code>Path::&lt;String&gt;</code> localiza o parâmetro da rota e o decodifica. O padrão <code>let Path(value) = ...</code> entrega uma <code>String</code>. Se o Axum rejeitar o segmento, como no teste com <code>%FF</code>, o primeiro <code>map_err</code> transforma a rejeição em <code>ApiError::BadRequest</code>.</li>
+                <li><strong>Converta para o tipo do handler.</strong> <code>T: FromStr</code> permite chamar <code>value.parse()</code>. O Rust infere <code>T</code> porque <code>Self(value)</code> precisa de um valor desse tipo. Na rota de teste, <code>ApiPath&lt;u32&gt;</code> transforma <code>"42"</code> em <code>42</code>. A entrada <code>"invalid"</code> chega como texto, falha no <code>parse()</code> e também recebe status 400. Um <code>ApiPath&lt;ListId&gt;</code> usará a implementação de <code>FromStr</code> do ID de lista.</li>
+                <li><strong>Entregue o valor tipado.</strong> Se as duas etapas derem certo, o handler recebe <code>ApiPath(id)</code> e pode passar o ID ao caso de uso. O teste envia requisições ao router em memória e verifica o valor serializado no caso válido e o corpo de erro JSON nos outros casos.</li>
+              </ol>
             </Subchapter>
             <Subchapter title="Rode os testes dos adaptadores">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>

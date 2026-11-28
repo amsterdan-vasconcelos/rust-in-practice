@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Distinguir lista ausente de falha técnica",
@@ -830,7 +832,7 @@ async fn propagates_repository_failure_without_deleting() {
 `}</Code>
           </Chapter>
           <Chapter {...chapters.chapter8}>
-            <p>Localize os testes que distinguem uma lista ausente de uma falha técnica.</p>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

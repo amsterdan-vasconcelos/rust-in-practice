@@ -2,8 +2,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Conferir a formatação do projeto completo",
@@ -13,6 +15,7 @@ const objectives = [
 const chapters = {
   chapter1: { id: "confira-esta-versao", title: "1. Confira esta versão" },
   chapter2: { id: "conclua-a-api-de-listas-e-tarefas", title: "2. Conclua a API de listas e tarefas" },
+  review: { id: "confira-sua-compreensao", title: "3. Confira sua compreensão" },
 }
 
 export default function QualityLesson() {
@@ -41,6 +44,9 @@ export default function QualityLesson() {
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Você construiu duas features completas, do domínio às rotas, e conferiu o vínculo entre elas com testes. Obrigado por acompanhar o curso. Até a próxima!</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

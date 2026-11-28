@@ -1180,6 +1180,45 @@ xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset=
 
 O POST deve retornar 201 e o GET, 200 com a tarefa em `items`. Pare o servidor com Ctrl+C ao terminar.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Explique por que GET /tasks não existe nesta API e como uma tarefa é consultada por lista.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Qual rota consulta uma página de tarefas de uma lista específica?
+
+- **A.** GET /tasks/{id}
+- **B.** GET /lists/{id}/tasks
+- **C.** GET /lists?task_id={id}
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O segmento {id} é o ID da lista. Os parâmetros limit e offset controlam a página de tarefas.
+
+</details>
+
+### 2. O que acontece com a descrição anterior se o PUT omitir o campo description?
+
+- **A.** A descrição é removida
+- **B.** O corpo recebe status 422
+- **C.** A descrição anterior é preservada
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** O DTO transforma a omissão em None. O PUT substitui os dados mutáveis da tarefa.
+
+</details>
+
+### 3. Depois de excluir uma lista, o que o teste de cascata espera ao tentar excluir uma tarefa que pertencia a ela?
+
+- **A.** 204, porque a tarefa ainda existe
+- **B.** 400, porque o ID deixou de ser um UUID válido
+- **C.** 404, porque a tarefa foi removida junto com a lista
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** O ID ainda tem formato válido. A busca para exclusão já não encontra a tarefa após a cascata.
+
+</details>

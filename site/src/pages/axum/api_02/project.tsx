@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Criar a pasta lists-and-tasks",
@@ -81,7 +83,7 @@ edition = "2024"
 `}</Code>
           </Chapter>
           <Chapter {...chapters.confiraSuaCompreensao}>
-            <p>Em qual diretório você deve estar para o Cargo encontrar o Cargo.toml?</p>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

@@ -871,6 +871,45 @@ Resultado esperado: **25 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Explique por que a trait não escolhe Turso e por que None não significa falha de banco.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que ListLists devolve quando o repositório consulta com sucesso uma coleção vazia?
+
+- **A.** Um erro de paginação
+- **B.** Uma página vazia
+- **C.** Um erro NotFound
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O caso de uso empacota a coleção em Page, inclusive quando ela não contém registros.
+
+</details>
+
+### 2. Com limit = 2, chegam três registros do repositório. O que Page::from_fetched devolve?
+
+- **A.** Três itens e has_more = false
+- **B.** Três itens e has_more = true
+- **C.** Dois itens e has_more = true
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** O registro extra sinaliza que há outra página. Só os dois itens pedidos ficam na resposta.
+
+</details>
+
+### 3. Por que os testes dos casos de uso recebem um repositório em memória?
+
+- **A.** Para testar os resultados da aplicação com dados e falhas controlados
+- **B.** Para confirmar que o Turso usa o índice correto
+- **C.** Para testar os status HTTP sem montar os casos de uso
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** O repositório em memória implementa o mesmo contrato e permite testar a lógica da aplicação sem abrir o banco.
+
+</details>

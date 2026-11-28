@@ -1376,6 +1376,45 @@ Resultado esperado: **102 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Explique por que duas consultas separadas para existência da lista e tarefas poderiam observar estados diferentes.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Por que a consulta usa LEFT JOIN partindo da lista?
+
+- **A.** Para ordenar tarefas sempre pelo ID da lista
+- **B.** Para criar a lista automaticamente se ela não existir
+- **C.** Para distinguir lista ausente de lista existente com página vazia
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** Uma lista existente pode aparecer com colunas de tarefa nulas. Se a lista não existe, a consulta não encontra a linha da lista.
+
+</details>
+
+### 2. O que ON DELETE CASCADE faz quando uma lista é removida com as chaves estrangeiras ativadas?
+
+- **A.** Remove as tarefas vinculadas àquela lista
+- **B.** Move as tarefas para uma lista vazia
+- **C.** Impede a remoção sempre que houver tarefas vinculadas
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** A chave estrangeira de tasks.list_id manda o banco apagar as linhas dependentes junto da lista.
+
+</details>
+
+### 3. Por que o teste de rollback insere uma linha que viola uma regra do domínio?
+
+- **A.** Para simular dois cliques de exclusão na mesma tarefa
+- **B.** Para conferir que uma falha ao reconstruir a tarefa impede a confirmação da atualização
+- **C.** Para confirmar que o HTTP consegue corrigir a descrição armazenada
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O repositório reconstrói a tarefa retornada antes de confirmar a transação. Se a conversão falhar, o dado anterior é preservado.
+
+</details>

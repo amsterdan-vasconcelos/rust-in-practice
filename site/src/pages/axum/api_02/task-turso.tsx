@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Salvar condicionalmente à existência da lista",
@@ -1346,7 +1348,7 @@ async fn deleting_list_cascades_to_tasks() {
 `}</Code>
           </Chapter>
           <Chapter {...chapters.chapter9}>
-            <p>Por que a consulta lê a lista e suas tarefas no mesmo comando SQL?</p>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

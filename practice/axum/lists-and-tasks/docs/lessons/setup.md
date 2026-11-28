@@ -50,3 +50,46 @@ xh --version
 ```
 
 Use Rust 1.95 ou superior. Se os três comandos mostrarem suas versões, avance para [a criação do projeto](00-project.md).
+
+## Confira sua compreensão
+
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Quais ferramentas o curso pede que você instale com o mise?
+
+- **A.** Rust e xh
+- **B.** Rust e um servidor Turso separado
+- **C.** Cargo e Node.js
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** Rust inclui rustc e Cargo. O xh é o cliente HTTP usado nos exercícios.
+
+</details>
+
+### 2. O que a opção -g faz em mise use -g rust@stable?
+
+- **A.** Seleciona uma versão do Rust só para o terminal atual
+- **B.** Registra o Rust como padrão para o seu usuário
+- **C.** Cria um Cargo.toml na pasta atual
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** A configuração global do mise deixa a ferramenta disponível antes mesmo de criar a pasta do projeto.
+
+</details>
+
+### 3. Qual comando confirma que o cliente HTTP do curso está disponível no terminal?
+
+- **A.** cargo --version
+- **B.** mise --version
+- **C.** xh --version
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** Esse comando pede a versão ao próprio xh. Os outros dois consultam o Cargo e o mise.
+
+</details>

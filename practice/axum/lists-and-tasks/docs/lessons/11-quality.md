@@ -34,6 +34,45 @@ cargo clippy --all-targets -- -D warnings
 
 Resultado esperado: **128 testes aprovados**.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Identifique uma garantia que os 128 testes não comprovam e como seria possível investigá-la.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que cargo fmt --check faz nesta última aula?
+
+- **A.** Reescreve a formatação de todos os arquivos
+- **B.** Confere a formatação sem editar os arquivos
+- **C.** Roda os casos de teste que tratam formatação
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** --check informa diferenças. cargo fmt é o comando que aplica a formatação.
+
+</details>
+
+### 2. O que --all-targets acrescenta à execução do Clippy?
+
+- **A.** Inclui os alvos do projeto, como o binário e os testes
+- **B.** Executa todos os testes do banco antes de analisar
+- **C.** Confere todas as versões do Rust instaladas
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** A opção amplia a análise aos alvos do pacote. A execução dos testes fica a cargo de cargo test.
+
+</details>
+
+### 3. Qual é o efeito de -D warnings no comando do Clippy?
+
+- **A.** Esconder os avisos e mostrar só os erros de compilação
+- **B.** Registrar os avisos sem afetar o resultado do comando
+- **C.** Tratar os avisos como erros e fazer a checagem falhar
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** Com -D warnings, uma checagem bem-sucedida exige que a análise termine sem avisos.
+
+</details>

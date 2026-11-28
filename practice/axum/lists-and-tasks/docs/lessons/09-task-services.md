@@ -121,6 +121,45 @@ Resultado esperado: **103 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Diferencie a cópia de um handle Database e a cópia dos registros do banco.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que o teste de TaskServices faz depois de criar uma tarefa?
+
+- **A.** Chama o serviço de listagem para encontrar a tarefa no mesmo banco
+- **B.** Envia um GET para testar o router HTTP
+- **C.** Abre uma base nova para procurar a tarefa
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** Criar e listar pela mesma montagem comprova que os casos de uso compartilham o banco entregue aos serviços.
+
+</details>
+
+### 2. Onde TaskServices::new monta o adaptador concreto de tarefas?
+
+- **A.** No código que serializa TaskResponse
+- **B.** Na implementação de AppState do roteador HTTP
+- **C.** No construtor dos serviços, a partir do Db
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** O construtor cria TursoTaskRepository e o repassa aos quatro casos de uso.
+
+</details>
+
+### 3. Por que o cenário de teste salva uma lista antes de criar a tarefa?
+
+- **A.** Para determinar o limite padrão da listagem
+- **B.** Para fornecer uma lista existente à qual a tarefa será vinculada
+- **C.** Para que o nome da tarefa possa ser herdado da lista
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O repositório de tarefas exige que a lista referenciada já exista.
+
+</details>

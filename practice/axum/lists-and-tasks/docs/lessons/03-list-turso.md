@@ -921,6 +921,45 @@ Resultado esperado: **37 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Mostre qual teste detectaria um UPDATE que esquecesse o WHERE.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Em que ordem open_database aplica os scripts nesta etapa?
+
+- **A.** Índice das listas, depois tabela de listas
+- **B.** Tabela de tarefas, depois tabela de listas
+- **C.** Tabela de listas, depois índice das listas
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** O índice depende da tabela. A função executa os scripts na ordem declarada nos include_str!.
+
+</details>
+
+### 2. Por que delete_list usa o helper connect()?
+
+- **A.** Para ativar as chaves estrangeiras na conexão que executará o DELETE
+- **B.** Para obter o ID da lista a partir do pool
+- **C.** Para garantir que o DELETE retorne o nome da lista
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** PRAGMA foreign_keys vale por conexão. Quando a tabela de tarefas for acrescentada, essa configuração permitirá a exclusão em cascata.
+
+</details>
+
+### 3. O que o teste com EXPLAIN QUERY PLAN verifica?
+
+- **A.** Se o corpo JSON inclui name e id
+- **B.** Se a consulta usa o índice composto e evita uma etapa extra de ordenação
+- **C.** Se a consulta devolve a mesma quantidade de listas em todas as páginas
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O índice organiza as entradas por nome e ID. O teste procura seu nome no plano e verifica se há uma etapa separada de ordenação.
+
+</details>

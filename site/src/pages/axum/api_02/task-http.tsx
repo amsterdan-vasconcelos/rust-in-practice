@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Integrar comandos tipados aos extratores",
@@ -1156,7 +1158,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <p>A consulta deve retornar 200 e trazer a tarefa em <code>items</code>. Ao terminar, pare o servidor com Ctrl+C.</p>
           </Chapter>
           <Chapter {...chapters.chapter10}>
-            <p>Qual rota você usa para consultar as tarefas de uma lista? Como distingue uma página vazia de uma lista ausente?</p>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

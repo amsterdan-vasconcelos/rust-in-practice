@@ -105,6 +105,45 @@ Resultado esperado: **38 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Diferencie o tipo genérico R da implementação concreta escolhida pelo serviço.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que ListServices::new recebe para montar os casos de uso?
+
+- **A.** Uma requisição HTTP completa
+- **B.** Um handle Db para montar o repositório Turso
+- **C.** Um vetor com todas as listas armazenadas
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O construtor recebe o Db, cria o adaptador e entrega handles do repositório aos casos de uso.
+
+</details>
+
+### 2. O que acontece quando o repositório Turso é clonado para outro caso de uso?
+
+- **A.** A tabela é duplicada em memória
+- **B.** O novo serviço precisa aplicar todas as migrações de novo
+- **C.** Os dois serviços continuam usando a mesma base
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** O clone compartilha o handle subjacente do banco e seu pool de conexões.
+
+</details>
+
+### 3. O que o teste creates_and_persists_a_list_through_services confere?
+
+- **A.** Que a lista criada pelo serviço foi gravada no banco
+- **B.** Que um POST retorna 201 e Content-Type JSON
+- **C.** Que o router pode abrir uma porta TCP
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** O teste cria a lista pelo serviço e consulta o Turso para conferir o valor persistido.
+
+</details>

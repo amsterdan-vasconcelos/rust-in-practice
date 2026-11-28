@@ -844,6 +844,45 @@ Resultado esperado: **77 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Mostre os testes que diferenciam uma lista ausente de Persistence em CreateTask e ListTasks.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que CreateTask faz se o repositório devolver SaveTaskOutcome::ListNotFound?
+
+- **A.** Gera um novo ID de lista e tenta gravar de novo
+- **B.** Devolve o erro de negócio ListNotFound
+- **C.** Devolve Ok com a tarefa que tentou salvar
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O resultado informa que a lista pai está ausente. O caso de uso devolve um erro de negócio específico.
+
+</details>
+
+### 2. Como ListTasks trata uma lista existente sem tarefas?
+
+- **A.** Devolve uma página vazia com sucesso
+- **B.** Devolve o erro ListNotFound
+- **C.** Retorna uma tarefa vazia para marcar a página
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** Uma coleção vazia confirma que a lista existe. A ausência da lista é representada por None no contrato.
+
+</details>
+
+### 3. Quais valores UpdateTask deve preservar ao atualizar nome e descrição?
+
+- **A.** O nome anterior e o ID da lista
+- **B.** A descrição anterior e o ID da tarefa
+- **C.** O ID da tarefa e o vínculo com a lista
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** A atualização só troca os campos mutáveis. O teste confere as duas identidades após a escrita.
+
+</details>

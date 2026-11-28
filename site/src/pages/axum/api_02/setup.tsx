@@ -2,8 +2,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Instalar o mise no Linux ou no Windows",
@@ -16,6 +18,7 @@ const chapters = {
   windows: { id: "instale-o-mise-no-windows", title: "2. Instale o mise no Windows" },
   tools: { id: "instale-rust-e-xh", title: "3. Instale Rust e xh" },
   verify: { id: "confira-as-ferramentas", title: "4. Confira as ferramentas" },
+  review: { id: "confira-sua-compreensao", title: "5. Confira sua compreensão" },
 }
 
 export default function SetupLesson() {
@@ -74,6 +77,9 @@ irm https://mise.run/powershell | iex
             <Code language="bash">{`xh --version
 `}</Code>
             <p>O <code>xh</code> deve mostrar sua versão. Na aula de HTTP, você vai usá-lo para criar e consultar listas no servidor local.</p>
+          </Chapter>
+          <Chapter {...chapters.review}>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

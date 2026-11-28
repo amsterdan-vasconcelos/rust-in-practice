@@ -1324,6 +1324,45 @@ xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
 
 O POST deve retornar 201 com o ID da lista. O GET deve retornar 200 com `items` e `pagination`. No xh, `name=Estudos` envia um campo JSON e `limit==2` envia um parâmetro da URL. Pare o servidor com Ctrl+C antes de avançar.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Acompanhe uma entrada inválida: ela alcança o caso de uso ou é rejeitada pelo extrator?
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Quando o corpo chega com JSON malformado, até onde a requisição avança?
+
+- **A.** Passa pela validação do nome e falha no banco
+- **B.** Chega ao caso de uso, que decide o status
+- **C.** É rejeitada ao desserializar o corpo, antes de IntoCommand e do handler
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** ApiJson começa com Json&lt;T&gt;. Se a desserialização falhar, o primeiro operador ? propaga a rejeição.
+
+</details>
+
+### 2. A rota /lists existe, mas recebeu PATCH. O que os testes esperam?
+
+- **A.** Status 405, erro em JSON e cabeçalho Allow com GET e POST
+- **B.** Status 404, porque qualquer método inválido torna a URL inexistente
+- **C.** Status 400, porque o método é validado pelo DTO do corpo
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** O router distingue uma URL inexistente de um método indisponível em uma rota existente. Allow anuncia os métodos aceitos.
+
+</details>
+
+### 3. No xh, qual argumento envia limit como parâmetro na URL?
+
+- **A.** limit=2
+- **B.** limit==2
+- **C.** limit:=2
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** O xh usa == para a query string. Um = coloca um campo de texto no JSON, e := envia um valor JSON tipado.
+
+</details>

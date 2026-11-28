@@ -303,6 +303,45 @@ Resultado esperado: **62 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Explique a diferença entre description ausente, null, vazio e composto apenas de espaços.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. Por que Task guarda TaskId e ListId?
+
+- **A.** Um identifica a tarefa e o outro identifica a lista à qual ela pertence
+- **B.** Os dois identificam a mesma tarefa em formatos diferentes
+- **C.** ListId substitui TaskId quando a tarefa tem uma descrição
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** Cada tarefa tem sua própria identidade e mantém uma referência tipada à lista.
+
+</details>
+
+### 2. Como o domínio representa uma descrição vazia e uma descrição ausente?
+
+- **A.** As duas viram None
+- **B.** O texto vazio pode estar em Some e a ausência é None
+- **C.** As duas geram TaskDescriptionError
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** A descrição pode ser um texto vazio. Option distingue um texto presente de um campo ausente.
+
+</details>
+
+### 3. Qual alteração TaskName::try_from faz antes de validar o limite?
+
+- **A.** Remove todos os espaços do nome
+- **B.** Converte o nome em letras minúsculas
+- **C.** Remove só os espaços das pontas
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** A conversão usa trim e preserva os espaços entre as palavras.
+
+</details>

@@ -251,6 +251,45 @@ Resultado esperado: **5 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 
-## Exercício de compreensão
+## Confira sua compreensão
 
-Mostre por que ListName(String::new()) não pode ser construído fora do módulo do newtype.
+Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
+
+### 1. O que ListName::try_from faz com o texto "  Estudos  "?
+
+- **A.** Cria o nome "Estudos" depois de retirar os espaços das pontas
+- **B.** Preserva os espaços, como fazemos com a descrição da tarefa
+- **C.** Rejeita o nome por conter espaços nas pontas
+
+<details>
+<summary>Ver resposta</summary>
+
+**A.** A conversão usa trim e valida o comprimento do nome resultante.
+
+</details>
+
+### 2. Qual implementação permite escrever texto.parse::&lt;ListId&gt;()?
+
+- **A.** Display
+- **B.** FromStr
+- **C.** From&lt;String&gt;
+
+<details>
+<summary>Ver resposta</summary>
+
+**B.** parse usa FromStr. A implementação de ListId valida o texto como UUID e devolve um Result.
+
+</details>
+
+### 3. Por que usar ListName como newtype em vez de um alias de String?
+
+- **A.** Para escolher a tabela do banco de acordo com o nome
+- **B.** Para permitir a criação do nome diretamente pelo campo interno
+- **C.** Para ter um tipo distinto cujo campo privado protege a validação
+
+<details>
+<summary>Ver resposta</summary>
+
+**C.** Um alias mantém o tipo String. O newtype cria um tipo distinto, e o campo privado faz o código de fora usar as formas de criação oferecidas pelo módulo.
+
+</details>

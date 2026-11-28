@@ -3,8 +3,10 @@ import { Code } from "../../../components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "../../../components/lesson/Lesson"
 import { LessonLayout } from "../../../components/lesson/LessonLayout"
 import { LessonPagination } from "../../../components/lesson/LessonPagination"
+import { LessonReview } from "../../../components/lesson/LessonReview"
 import { usePageMetadata } from "../../../usePageMetadata"
 import { breadcrumbs, getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
 
 const objectives = [
   "Separar DTO, comando e entidade",
@@ -1278,7 +1280,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <p>Use <code>==</code> para enviar parâmetros na URL. A consulta deve retornar 200 com <code>items</code> e <code>pagination</code>. Pare o servidor com Ctrl+C antes de mudar os arquivos da próxima aula.</p>
           </Chapter>
           <Chapter {...chapters.chapter11}>
-            <p>Quando o JSON chega malformado, até onde a requisição avança antes de virar uma resposta de erro?</p>
+            <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>
       </Lesson>

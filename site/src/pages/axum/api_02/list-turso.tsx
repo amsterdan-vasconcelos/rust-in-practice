@@ -672,7 +672,13 @@ async fn listing_uses_its_composite_index() {
     assert!(!plan.contains("ORDER BY"), "{plan}");
 }
 `}</Code>
-              <p>EXPLAIN QUERY PLAN examina a mesma consulta que o repositório usa. O teste procura o índice esperado no plano.</p>
+              <p>Um <strong>plano de consulta</strong> descreve como o banco pretende executar um comando SQL. O teste usa <code>EXPLAIN QUERY PLAN</code> com o mesmo <code>SELECT</code> de <code>find_lists</code>. As linhas retornadas descrevem o plano. O teste lê a quarta coluna de cada linha, que contém o detalhe da etapa, e junta esses textos em <code>plan</code>. <a href="https://sqlite.org/eqp.html">Documentação de EXPLAIN QUERY PLAN</a></p>
+              <p>A consulta pede <code>ORDER BY name, id</code>. Como o índice <code>lists_name_id_idx</code> já organiza as entradas por nome e usa o ID para desempatar, o Turso pode percorrê-lo nessa ordem e evitar uma etapa extra de ordenação.</p>
+              <ol>
+                <li><code>assert!(plan.contains("lists_name_id_idx"), "&#123;plan&#125;")</code> verifica se o Turso escolheu o índice esperado.</li>
+                <li><code>assert!(!plan.contains("ORDER BY"), "&#123;plan&#125;")</code> verifica se o plano ficou sem uma etapa separada de ordenação. O <code>ORDER BY name, id</code> continua no <code>SELECT</code>, onde define a ordem dos resultados.</li>
+              </ol>
+              <p>Se uma dessas condições falhar, o teste mostra o texto do plano. Assim, ele pode detectar que a listagem deixou de usar o índice mesmo quando os testes que conferem a ordem dos dados continuam passando.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/turso/tests/updates.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/turso/tests/updates.rs" checkpoint>{`use toasty::sql;

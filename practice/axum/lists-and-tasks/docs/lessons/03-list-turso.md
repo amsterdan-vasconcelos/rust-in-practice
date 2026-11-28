@@ -752,7 +752,14 @@ async fn listing_uses_its_composite_index() {
 }
 ```
 
-EXPLAIN QUERY PLAN examina a mesma consulta que o repositório usa. O teste procura o índice esperado no plano.
+Um **plano de consulta** descreve como o banco pretende executar um comando SQL. O teste usa `EXPLAIN QUERY PLAN` com o mesmo `SELECT` de `find_lists`. As linhas retornadas descrevem o plano. O teste lê a quarta coluna de cada linha e junta os detalhes em `plan`. [Documentação de EXPLAIN QUERY PLAN](https://sqlite.org/eqp.html)
+
+A consulta pede `ORDER BY name, id`. O índice `lists_name_id_idx` organiza as entradas por nome e usa o ID para desempatar, de modo que o Turso pode percorrê-lo nessa ordem.
+
+1. `assert!(plan.contains("lists_name_id_idx"), "{plan}")` verifica se o Turso escolheu o índice esperado.
+2. `assert!(!plan.contains("ORDER BY"), "{plan}")` verifica se o plano ficou sem uma etapa separada de ordenação. O `ORDER BY name, id` continua no `SELECT` e define a ordem dos resultados.
+
+Se uma condição falhar, o teste mostra o texto do plano. Assim, ele pode detectar a perda do índice mesmo quando os testes que conferem a ordem dos dados continuam passando.
 
 ### `src/features/list/infra/repositories/turso/tests/updates.rs`
 

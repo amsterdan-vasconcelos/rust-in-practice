@@ -87,7 +87,7 @@ pub mod error;
 
 ## Crie o esquema, abra a conexão e classifique os erros
 
-Com os módulos globais declarados, crie a tabela e o índice de listas. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.
+Com os módulos globais declarados, crie a tabela de listas no script `0001` e o índice no `0002`. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.
 
 ### `src/infra/database/turso/migrations/0001_create_lists.sql`
 
@@ -101,9 +101,9 @@ CREATE TABLE IF NOT EXISTS lists (
 
 A tabela de listas guarda o UUID como texto e exige que o nome esteja presente.
 
-### `src/infra/database/turso/migrations/0003_index_lists.sql`
+### `src/infra/database/turso/migrations/0002_index_lists.sql`
 
-<!-- file: src/infra/database/turso/migrations/0003_index_lists.sql -->
+<!-- file: src/infra/database/turso/migrations/0002_index_lists.sql -->
 ```sql
 CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
 ```
@@ -125,7 +125,7 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
 
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0002_index_lists.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;
     }
@@ -142,7 +142,12 @@ pub async fn connect(database: &Db) -> Result<Connection, Error> {
 }
 ```
 
-open_database registra os modelos e executa os scripts SQL. O helper connect habilita as chaves estrangeiras sempre que obtém uma conexão para executar uma operação.
+`open_database` prepara o banco e devolve um `Db` para os serviços compartilharem. O `Db` dá acesso ao pool de conexões. Já a `Connection` é a conexão específica pela qual enviamos os comandos.
+
+1. **Configure o Toasty.** `Db::builder()` começa a configuração. `models!(crate::*)` reúne os modelos do Toasty registrados no projeto, como `ListRow`, que entra mais adiante nesta aula. O prefixo `turso:` seleciona o driver. O caminho `todo.db` usa um arquivo e `:memory:` usa um banco em memória.
+2. **Ative as chaves estrangeiras.** O helper `connect(&database)` pega uma conexão do pool e executa `PRAGMA foreign_keys = ON` nela. O ajuste vale por conexão, então o helper o aplica a cada conexão obtida. As chaves estrangeiras serão usadas para vincular tarefas a listas e excluir tarefas em cascata.
+3. **Execute os scripts em ordem.** `include_str!` incorpora o conteúdo de cada arquivo na compilação, com caminho relativo a `connection.rs`. O `for` envia cada comando pela mesma conexão com `sql::statement(...).exec(&mut connection)`. A função lista primeiro a tabela e depois o índice que depende dela. `IF NOT EXISTS` permite executar os scripts ao reabrir o banco e manter a tabela e o índice que já existem. [Documentação de include_str!](https://doc.rust-lang.org/std/macro.include_str.html)
+4. **Propague as falhas.** `await` espera a operação e `?` devolve o erro imediatamente se ela falhar. `Ok(database)` só é alcançado depois de executar os dois scripts.
 
 ### [src/infra/database/turso/error.rs](../../src/infra/database/turso/error.rs)
 
@@ -161,6 +166,14 @@ pub fn is_constraint(error: &Error) -> bool {
     })
 }
 ```
+
+Se um `INSERT` tentar repetir um ID de lista, o Turso rejeita a operação porque `id` é a chave primária. O repositório recebe um `toasty::Error`, que pode guardar o erro do Turso em sua cadeia de causas.
+
+1. **Leia a primeira causa.** `use std::error::Error as _;` coloca a trait em escopo para chamar `source()`. O nome `Error` da assinatura vem de `toasty::Error`. `source()` devolve `Some` com a causa ou `None` quando ela não existe. [Documentação de Error::source](https://doc.rust-lang.org/std/error/trait.Error.html#method.source)
+2. **Siga de causa em causa.** `successors` começa com `error.source()` e usa a função `|&source| source.source()` para obter a próxima causa. Cada item já é uma referência ao erro, e a função recebe uma referência ao item. O padrão `&source` remove essa camada extra. `None` encerra o iterador. [Documentação de successors](https://doc.rust-lang.org/std/iter/fn.successors.html)
+3. **Confira o tipo e a variante.** `downcast_ref::<turso::Error>()` devolve uma referência à causa quando ela é do tipo `turso::Error`. Em seguida, `matches!` procura a variante `Constraint` e `_` ignora seu conteúdo.
+
+`any` retorna `true` no primeiro acerto ou `false` se a cadeia terminar sem encontrar a variante. Mais adiante, o repositório usa esse resultado para devolver `ListRepositoryError::ConstraintViolation` sem depender do texto da mensagem.
 
 ## Declare os módulos do repositório de listas
 

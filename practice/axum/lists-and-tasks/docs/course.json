@@ -145,7 +145,7 @@
         "src/infra/database/turso/mod.rs",
         "src/infra/database/turso/connection.rs",
         "src/infra/database/turso/migrations/0001_create_lists.sql",
-        "src/infra/database/turso/migrations/0003_index_lists.sql",
+        "src/infra/database/turso/migrations/0002_index_lists.sql",
         "src/infra/database/mod.rs",
         "src/main.rs",
         "src/infra/database/turso/error.rs"
@@ -323,7 +323,7 @@
         "src/infra/database/turso/mod.rs",
         "src/infra/database/turso/connection.rs",
         "src/infra/database/turso/tests.rs",
-        "src/infra/database/turso/migrations/0002_create_tasks.sql",
+        "src/infra/database/turso/migrations/0003_create_tasks.sql",
         "src/infra/database/turso/migrations/0004_index_tasks.sql"
       ]
     },

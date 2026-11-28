@@ -9,8 +9,8 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
 
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0002_create_tasks.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0002_index_lists.sql"),
+        include_str!("migrations/0003_create_tasks.sql"),
         include_str!("migrations/0004_index_tasks.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;

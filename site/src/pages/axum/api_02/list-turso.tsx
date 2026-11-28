@@ -88,7 +88,7 @@ pub mod error;
             </Subchapter>
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>Com os módulos globais declarados, crie a tabela e o índice de listas. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.</p>
+            <p>Com os módulos globais declarados, crie a tabela de listas no script <code>0001</code> e o índice no <code>0002</code>. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.</p>
             <Subchapter title={<code>src/infra/database/turso/migrations/0001_create_lists.sql</code>}>
               <Code language="sql" path="src/infra/database/turso/migrations/0001_create_lists.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS lists (
     id TEXT PRIMARY KEY NOT NULL,
@@ -97,8 +97,8 @@ pub mod error;
 `}</Code>
               <p>A tabela de listas guarda o UUID como texto e exige que o nome esteja presente.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/database/turso/migrations/0003_index_lists.sql</code>}>
-              <Code language="sql" path="src/infra/database/turso/migrations/0003_index_lists.sql" checkpoint>{`CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
+            <Subchapter title={<code>src/infra/database/turso/migrations/0002_index_lists.sql</code>}>
+              <Code language="sql" path="src/infra/database/turso/migrations/0002_index_lists.sql" checkpoint>{`CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
 `}</Code>
               <p>O índice acompanha os campos usados para filtrar ou ordenar a página.</p>
             </Subchapter>
@@ -114,7 +114,7 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
 
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0002_index_lists.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;
     }
@@ -130,7 +130,13 @@ pub async fn connect(database: &Db) -> Result<Connection, Error> {
     Ok(connection)
 }
 `}</Code>
-              <p>open_database registra os modelos e executa os scripts SQL. O helper connect habilita as chaves estrangeiras sempre que obtém uma conexão para executar uma operação.</p>
+              <p><code>open_database</code> prepara o banco na inicialização e devolve um <code>Db</code> para os serviços compartilharem. <code>connect</code> pega uma <code>Connection</code> específica desse banco e a configura para executar SQL. O <code>Db</code> dá acesso ao conjunto de conexões, e a <code>Connection</code> é a que usamos para enviar os comandos.</p>
+              <ol>
+                <li><strong>Configure o Toasty.</strong> <code>Db::builder()</code> começa a configuração. <code>models!(crate::*)</code> reúne os modelos do Toasty registrados no projeto, como <code>ListRow</code>, que será implementado mais adiante nesta aula. A chamada <code>.connect(&amp;format!("turso:&#123;path&#125;"))</code> escolhe o driver Turso pelo prefixo <code>turso:</code>. Com <code>todo.db</code>, o banco usa um arquivo. Com <code>:memory:</code>, os testes usam um banco em memória.</li>
+                <li><strong>Ative as chaves estrangeiras.</strong> O helper <code>connect(&amp;database)</code> obtém uma conexão do pool e executa <code>PRAGMA foreign_keys = ON</code>. Esse ajuste vale para a conexão que recebeu o comando. Por isso, repetimos o ajuste sempre que o helper pega uma conexão. A regra será usada quando uma tarefa referenciar uma lista e quando a exclusão da lista remover suas tarefas em cascata.</li>
+                <li><strong>Execute os scripts em ordem.</strong> <code>include_str!</code> lê o arquivo na compilação, usando um caminho relativo a <code>connection.rs</code>, e incorpora o conteúdo como texto. O <code>for</code> envia cada comando SQL pela mesma conexão com <code>sql::statement(...).exec(&amp;mut connection)</code>. A tabela vem antes do índice porque o índice depende dela. Ao reabrir o banco, <code>IF NOT EXISTS</code> preserva a tabela e o índice existentes. A sequência vem da lista escrita na função. <a href="https://doc.rust-lang.org/std/macro.include_str.html">Documentação de include_str!</a></li>
+                <li><strong>Propague as falhas.</strong> Em cada <code>.await?</code>, <code>await</code> espera a operação terminar e <code>?</code> devolve o erro imediatamente se ela falhar. A função só chega a <code>Ok(database)</code> depois de executar os dois scripts.</li>
+              </ol>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/turso/error.rs</code>}>
               <Code language="rust" path="src/infra/database/turso/error.rs" checkpoint>{`use std::error::Error as _;
@@ -146,6 +152,13 @@ pub fn is_constraint(error: &Error) -> bool {
     })
 }
 `}</Code>
+              <p>Imagine que um <code>INSERT</code> tente usar um ID que já existe em <code>lists</code>. O Turso rejeita a operação porque <code>id</code> é a chave primária. O repositório recebe um <code>toasty::Error</code>, que pode guardar o erro do Turso em sua cadeia de causas. <code>is_constraint</code> percorre essa cadeia para saber se houve uma violação de restrição.</p>
+              <ol>
+                <li><strong>Leia a primeira causa.</strong> <code>use std::error::Error as _;</code> traz a trait para o escopo e permite chamar <code>source()</code>. O nome <code>Error</code> na assinatura vem de <code>use toasty::Error;</code>. <code>source()</code> devolve <code>Some</code> com a causa, quando ela existe, ou <code>None</code>. <a href="https://doc.rust-lang.org/std/error/trait.Error.html#method.source">Documentação de Error::source</a></li>
+                <li><strong>Siga de causa em causa.</strong> <code>successors</code> começa pelo resultado de <code>error.source()</code> e chama a função <code>|&amp;source| source.source()</code> para obter a próxima causa. O iterador entrega referências para os erros, e a função recebe uma referência ao item. O padrão <code>&amp;source</code> tira essa camada extra. Quando a próxima causa é <code>None</code>, a busca termina. <a href="https://doc.rust-lang.org/std/iter/fn.successors.html">Documentação de successors</a></li>
+                <li><strong>Confira o tipo e a variante.</strong> <code>downcast_ref::&lt;turso::Error&gt;()</code> verifica se a causa tem o tipo concreto <code>turso::Error</code> e, se tiver, devolve uma referência a ela. <code>matches!</code> verifica se essa referência aponta para a variante <code>Constraint</code>. O <code>_</code> ignora o conteúdo da variante, pois aqui só importa sua categoria.</li>
+              </ol>
+              <p><code>any</code> retorna <code>true</code> no primeiro acerto e <code>false</code> se percorrer toda a cadeia sem encontrar essa variante. Mais adiante, o repositório usa esse resultado para devolver <code>ListRepositoryError::ConstraintViolation</code>. Assim, ele identifica uma chave primária duplicada pelo tipo do erro, sem depender do texto da mensagem.</p>
             </Subchapter>
             <Glossary terms={["result"]} />
           </Chapter>
@@ -849,7 +862,7 @@ async fn delete_returns_not_found_for_missing_id() {
     │   │       ├── error.rs
     │   │       ├── migrations/
     │   │       │   ├── 0001_create_lists.sql
-    │   │       │   └── 0003_index_lists.sql
+    │   │       │   └── 0002_index_lists.sql
     │   │       └── mod.rs
     │   └── mod.rs
     └── main.rs

@@ -458,7 +458,7 @@
     },
     {
       "path": "src/infra/database/turso/connection.rs",
-      "sha256": "eb38567f01fd53505c5d52b65116d0767e3290223f3234f6257c5f678362e307"
+      "sha256": "bf1cc4b82ab5480cf916291cf1f91080d99795444dd5ee12e298c8510294ec63"
     },
     {
       "path": "src/infra/database/turso/error.rs",
@@ -469,12 +469,12 @@
       "sha256": "8ce1aabaaf553bc861d432c525bd1247b0ce183bd11649ef3235604bc12bb43a"
     },
     {
-      "path": "src/infra/database/turso/migrations/0002_create_tasks.sql",
-      "sha256": "2b45a2760b0c90e67f7d29aeb53e3146cf425f911e9d9ef3a5ff7b4a889a558a"
+      "path": "src/infra/database/turso/migrations/0002_index_lists.sql",
+      "sha256": "938016f14378bfc3bd8b6dbd67f152e2a0751e205fb99b2957887c31e14815a2"
     },
     {
-      "path": "src/infra/database/turso/migrations/0003_index_lists.sql",
-      "sha256": "938016f14378bfc3bd8b6dbd67f152e2a0751e205fb99b2957887c31e14815a2"
+      "path": "src/infra/database/turso/migrations/0003_create_tasks.sql",
+      "sha256": "2b45a2760b0c90e67f7d29aeb53e3146cf425f911e9d9ef3a5ff7b4a889a558a"
     },
     {
       "path": "src/infra/database/turso/migrations/0004_index_tasks.sql",

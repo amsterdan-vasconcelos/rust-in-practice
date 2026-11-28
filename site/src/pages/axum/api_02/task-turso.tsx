@@ -37,7 +37,7 @@ export default function TaskTursoLesson() {
         <LessonBody>
           <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
           <Chapter {...chapters.chapter2}>
-            <p>Acrescente a tabela de tarefas e seu índice. A chave estrangeira preserva o vínculo com a lista, e ON DELETE CASCADE remove as tarefas quando a lista é excluída. Aplique os scripts sem perder os dados já gravados.</p>
+            <p>Com a tabela e o índice de listas prontos, acrescente os scripts <code>0003</code> e <code>0004</code> para as tarefas. A chave estrangeira preserva o vínculo com a lista, e ON DELETE CASCADE remove as tarefas quando a lista é excluída. Aplique os scripts sem perder os dados já gravados.</p>
             <Subchapter title={<code>src/infra/database/turso/mod.rs</code>}>
               <Code language="rust" path="src/infra/database/turso/mod.rs" checkpoint>{`pub mod connection;
 pub mod error;
@@ -46,8 +46,8 @@ pub mod error;
 mod tests;
 `}</Code>
             </Subchapter>
-            <Subchapter title={<code>src/infra/database/turso/migrations/0002_create_tasks.sql</code>}>
-              <Code language="sql" path="src/infra/database/turso/migrations/0002_create_tasks.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
+            <Subchapter title={<code>src/infra/database/turso/migrations/0003_create_tasks.sql</code>}>
+              <Code language="sql" path="src/infra/database/turso/migrations/0003_create_tasks.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
  id TEXT PRIMARY KEY NOT NULL,
  list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
  name TEXT NOT NULL,
@@ -73,8 +73,8 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
 
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0002_create_tasks.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0002_index_lists.sql"),
+        include_str!("migrations/0003_create_tasks.sql"),
         include_str!("migrations/0004_index_tasks.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;
@@ -1337,7 +1337,7 @@ async fn deleting_list_cascades_to_tasks() {
             └── turso/
                 ├── connection.rs
                 ├── migrations/
-                │   ├── 0002_create_tasks.sql
+                │   ├── 0003_create_tasks.sql
                 │   └── 0004_index_tasks.sql
                 ├── mod.rs
                 └── tests.rs

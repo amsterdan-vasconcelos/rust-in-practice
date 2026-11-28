@@ -22,7 +22,13 @@ CREATE TABLE IF NOT EXISTS lists (
 );
 ```
 
-### `0002_create_tasks.sql`
+### `0002_index_lists.sql`
+
+```sql
+CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
+```
+
+### `0003_create_tasks.sql`
 
 ```sql
 CREATE TABLE IF NOT EXISTS tasks (
@@ -31,12 +37,6 @@ CREATE TABLE IF NOT EXISTS tasks (
  name TEXT NOT NULL,
  description TEXT
 );
-```
-
-### `0003_index_lists.sql`
-
-```sql
-CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
 ```
 
 ### `0004_index_tasks.sql`
@@ -49,7 +49,7 @@ A chave de tasks.list_id referencia lists.id e tem ON DELETE CASCADE. Nomes e id
 
 ## Inicialização e repetição dos scripts
 
-`open_database` executa quatro arquivos em ordem, um por instrução. `CREATE TABLE IF NOT EXISTS` e `CREATE INDEX IF NOT EXISTS` permitem reabrir a mesma base e preservar registros. O teste de base antiga começa com só a tabela lists; outro teste reabre uma base completa duas vezes e confere listas e tarefas.
+`open_database` executa os quatro scripts na ordem declarada nos `include_str!`. A numeração segue a construção do curso, começando pela tabela e pelo índice de listas e depois pela tabela e pelo índice de tarefas. `CREATE TABLE IF NOT EXISTS` e `CREATE INDEX IF NOT EXISTS` permitem reabrir a mesma base e preservar registros. O teste de base antiga começa com só a tabela lists; outro teste reabre uma base completa duas vezes e confere listas e tarefas.
 
 A pasta se chama migrations, mas esta versão não mantém tabela de histórico, versão aplicada, rollback ou alteração incremental de colunas. Os scripts não migram automaticamente um esquema incompatível já existente. Uma falha durante a inicialização não é revertida por uma transação que englobe todos os scripts.
 

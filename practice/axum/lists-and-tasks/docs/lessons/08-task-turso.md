@@ -16,7 +16,7 @@ Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco c
 
 ## Evolua o esquema do banco
 
-Acrescente a tabela de tarefas e seu índice. A chave estrangeira preserva o vínculo com a lista, e ON DELETE CASCADE remove as tarefas quando a lista é excluída. Aplique os scripts sem perder os dados já gravados.
+Com a tabela e o índice de listas prontos, acrescente os scripts `0003` e `0004` para as tarefas. A chave estrangeira preserva o vínculo com a lista, e ON DELETE CASCADE remove as tarefas quando a lista é excluída. Aplique os scripts sem perder os dados já gravados.
 
 ### `src/infra/database/turso/mod.rs`
 
@@ -29,9 +29,9 @@ pub mod error;
 mod tests;
 ```
 
-### `src/infra/database/turso/migrations/0002_create_tasks.sql`
+### `src/infra/database/turso/migrations/0003_create_tasks.sql`
 
-<!-- file: src/infra/database/turso/migrations/0002_create_tasks.sql -->
+<!-- file: src/infra/database/turso/migrations/0003_create_tasks.sql -->
 ```sql
 CREATE TABLE IF NOT EXISTS tasks (
  id TEXT PRIMARY KEY NOT NULL,
@@ -67,8 +67,8 @@ pub async fn open_database(path: &str) -> Result<Db, Error> {
 
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0002_create_tasks.sql"),
-        include_str!("migrations/0003_index_lists.sql"),
+        include_str!("migrations/0002_index_lists.sql"),
+        include_str!("migrations/0003_create_tasks.sql"),
         include_str!("migrations/0004_index_tasks.sql"),
     ] {
         sql::statement(statement).exec(&mut connection).await?;

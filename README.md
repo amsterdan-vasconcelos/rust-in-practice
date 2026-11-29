@@ -2,6 +2,8 @@
 
 Rust na Prática é um site para aprender Rust construindo projetos reais. Hoje, o conteúdo é voltado à criação de APIs com Axum. Com o tempo, o site também vai abordar outros temas de Rust.
 
+[Acesse o site Rust em Prática](https://rust-em-pratica.vercel.app/).
+
 ## Como um projeto vira aula
 
 Primeiro, implementamos e testamos o projeto prático. Depois, usamos o código como referência para escrever as aulas, que mostram como construir o projeto do zero, em etapas, e explicam as decisões de cada uma.

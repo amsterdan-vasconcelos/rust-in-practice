@@ -319,10 +319,31 @@ mod tests;
 `}</Code>
               <p>Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador <code>turso_task_repository</code> fica público e a suíte só é declarada durante os testes.</p>
             </Subchapter>
-            <Glossary terms={["crate", "modules"]} />
+            <p>Com <code>mod error;</code> declarado, implemente a conversão de erros antes de escrever as operações que executam SQL.</p>
+            <Subchapter title={<code>src/features/task/infra/repositories/turso/error.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/turso/error.rs" checkpoint>{`use crate::{
+    features::task::app::interfaces::task_repository::TaskRepositoryError,
+    infra::database::turso::error::is_constraint,
+};
+
+impl From<toasty::Error> for TaskRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
+    }
+}
+`}</Code>
+              <p><code>From&lt;toasty::Error&gt;</code> traduz falhas do driver em <code>TaskRepositoryError</code>. Assim, se uma conexão ou instrução SQL devolver <code>Err(toasty::Error)</code>, o <code>?</code> usa essa conversão antes de retornar <code>Err(TaskRepositoryError)</code>. As funções de gravação e consulta dependem dessa implementação.</p>
+            </Subchapter>
+            <Glossary terms={["crate", "modules", "toasty", "error_source", "from_into", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>Comece por <code>TaskRow</code>, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.</p>
+            <p>Com a conversão de erros pronta, comece por <code>TaskRow</code>, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/task_row.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/task_row.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -473,27 +494,7 @@ pub async fn find_tasks_by_list(
             <Glossary terms={["toasty", "sql_parameters", "fallible_conversion", "map_err", "option", "sql_order", "pagination", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
-            <p>Com a gravação e a consulta prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte as operações à implementação de <code>TaskRepository</code>.</p>
-            <Subchapter title={<code>src/features/task/infra/repositories/turso/error.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/error.rs" checkpoint>{`use crate::{
-    features::task::app::interfaces::task_repository::TaskRepositoryError,
-    infra::database::turso::error::is_constraint,
-};
-
-impl From<toasty::Error> for TaskRepositoryError {
-    fn from(error: toasty::Error) -> Self {
-        if error.is_serialization_failure() {
-            Self::Busy
-        } else if is_constraint(&error) {
-            Self::ConstraintViolation
-        } else {
-            Self::Persistence
-        }
-    }
-}
-`}</Code>
-              <p><code>From&lt;toasty::Error&gt;</code> traduz falhas do driver em <code>TaskRepositoryError</code>. Assim, <code>?</code> pode propagar o erro usando o tipo previsto no contrato de tarefas.</p>
-            </Subchapter>
+            <p>Com a gravação e a consulta prontas, implemente a atualização e a exclusão. Por último, conecte as operações à implementação de <code>TaskRepository</code>.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/update_task.rs" checkpoint>{`use crate::{
     features::task::{
@@ -634,7 +635,7 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>O adaptador guarda um <code>Db</code> e implementa <code>TaskRepository</code> delegando as quatro operações aos módulos SQL.</p>
             </Subchapter>
-            <Glossary terms={["toasty", "error_source", "from_into", "sql_parameters", "sql_returning", "sql_transaction", "option", "enum_match", "trait", "question_mark"]} />
+            <Glossary terms={["toasty", "sql_parameters", "sql_returning", "sql_transaction", "option", "enum_match", "trait", "question_mark"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com o repositório completo, prepare o banco em memória e teste a gravação, a consulta e o plano usado para paginar.</p>

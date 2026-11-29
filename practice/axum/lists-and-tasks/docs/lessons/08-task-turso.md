@@ -335,9 +335,35 @@ mod tests;
 
 Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador `turso_task_repository` fica público e a suíte só é declarada durante os testes.
 
+Com `mod error;` declarado, implemente a conversão de erros antes de escrever as operações que executam SQL.
+
+### `src/features/task/infra/repositories/turso/error.rs`
+
+<!-- file: src/features/task/infra/repositories/turso/error.rs -->
+```rust
+use crate::{
+    features::task::app::interfaces::task_repository::TaskRepositoryError,
+    infra::database::turso::error::is_constraint,
+};
+
+impl From<toasty::Error> for TaskRepositoryError {
+    fn from(error: toasty::Error) -> Self {
+        if error.is_serialization_failure() {
+            Self::Busy
+        } else if is_constraint(&error) {
+            Self::ConstraintViolation
+        } else {
+            Self::Persistence
+        }
+    }
+}
+```
+
+`From<toasty::Error>` traduz falhas do driver em `TaskRepositoryError`. Assim, se uma conexão ou instrução SQL devolver `Err(toasty::Error)`, o `?` usa essa conversão antes de retornar `Err(TaskRepositoryError)`. As funções de gravação e consulta dependem dessa implementação.
+
 ## Reconstrua a entidade e implemente gravação e consulta
 
-Comece por `TaskRow`, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.
+Com a conversão de erros pronta, comece por `TaskRow`, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.
 
 ### `src/features/task/infra/repositories/turso/task_row.rs`
 
@@ -500,31 +526,7 @@ O LEFT JOIN parte da lista. Quando ela existe e a página não tem tarefas, a li
 
 ## Implemente atualização, exclusão e conecte o contrato
 
-Com a gravação e a consulta prontas, implemente a tradução de erros, a atualização e a exclusão. Por último, conecte as operações à implementação de `TaskRepository`.
-
-### `src/features/task/infra/repositories/turso/error.rs`
-
-<!-- file: src/features/task/infra/repositories/turso/error.rs -->
-```rust
-use crate::{
-    features::task::app::interfaces::task_repository::TaskRepositoryError,
-    infra::database::turso::error::is_constraint,
-};
-
-impl From<toasty::Error> for TaskRepositoryError {
-    fn from(error: toasty::Error) -> Self {
-        if error.is_serialization_failure() {
-            Self::Busy
-        } else if is_constraint(&error) {
-            Self::ConstraintViolation
-        } else {
-            Self::Persistence
-        }
-    }
-}
-```
-
-`From<toasty::Error>` traduz falhas do driver em `TaskRepositoryError`. Assim, `?` pode propagar o erro usando o tipo previsto no contrato de tarefas.
+Com a gravação e a consulta prontas, implemente a atualização e a exclusão. Por último, conecte as operações à implementação de `TaskRepository`.
 
 ### `src/features/task/infra/repositories/turso/update_task.rs`
 

@@ -489,7 +489,15 @@ pub async fn find_tasks_by_list(
         .map(Some)
 }
 `}</Code>
-              <p>O LEFT JOIN parte da lista. Quando ela existe e a página não tem tarefas, a lista ainda aparece na consulta com as colunas da tarefa nulas.</p>
+              <p>A consulta responde a duas perguntas em um único comando SQL. A lista existe? Quais tarefas pertencem a esta página? Uma consulta que parte apenas de <code>tasks</code> devolveria zero linhas tanto para uma lista inexistente quanto para uma página vazia. O contrato do repositório precisa distinguir esses casos.</p>
+              <ol>
+                <li><strong>Encontre a lista.</strong> O <code>FROM lists</code> faz da lista a origem da consulta, e o <code>WHERE lists.id = ?1</code> seleciona a lista pedida. Se o ID não existir, a consulta devolve zero linhas.</li>
+                <li><strong>Monte a página de tarefas.</strong> A subconsulta, chamada <code>tasks_page</code>, usa o mesmo ID em <code>WHERE list_id = ?1</code> para selecionar só as tarefas daquela lista. <code>ORDER BY name, id</code> ordena primeiro pelo nome e desempata pelo ID. Sobre essa ordem, <code>OFFSET ?3</code> indica quantas tarefas pular e <code>LIMIT ?2</code> indica quantas buscar. O segundo <code>ORDER BY</code>, fora da subconsulta, garante a ordem das linhas entregues ao Rust.</li>
+                <li><strong>Preserve a lista quando a página estiver vazia.</strong> O <code>LEFT JOIN</code> associa a página à lista pela igualdade <code>tasks_page.list_id = lists.id</code>. Se a lista existir mas a subconsulta não devolver tarefas, o banco preserva a linha da lista e preenche as colunas de <code>tasks_page</code> com <code>NULL</code>. Isso acontece tanto quando a lista está vazia quanto quando o deslocamento já passou da última tarefa.</li>
+              </ol>
+              <p>Por exemplo, com <code>limit=2</code> e <code>offset=1</code>, o Rust liga o ID a <code>?1</code>, <code>3</code> a <code>?2</code> e <code>1</code> a <code>?3</code>. A consulta pula a primeira tarefa e tenta buscar três. Se a terceira vier, <code>Page::from_fetched</code> marca <code>has_more</code> e entrega só as duas tarefas pedidas. Assim, a mesma consulta sinaliza se há uma próxima página.</p>
+              <p>No Rust, zero linhas viram <code>Ok(None)</code>, o sinal de lista ausente. Se o primeiro campo da primeira linha for <code>NULL</code>, o retorno é <code>Ok(Some(Vec::new()))</code>. Esse campo é <code>tasks_page.id</code>, escolhido porque uma tarefa real sempre tem ID, mesmo quando sua descrição é nula. Quando há tarefas de fato, cada linha é convertida em <code>Task</code>. O <code>collect</code> reúne as tarefas ou devolve o erro da primeira conversão que falhar.</p>
+              <p>O índice <code>tasks_list_name_id_idx</code> segue a combinação usada pela subconsulta. Ele começa com <code>list_id</code> para localizar as tarefas da lista e continua com <code>name</code> e <code>id</code> para a ordenação. Mais adiante, o teste de <code>query_plans.rs</code> verifica se o Turso escolhe esse índice no cenário exercitado.</p>
             </Subchapter>
             <Glossary terms={["toasty", "sql_parameters", "fallible_conversion", "map_err", "option", "sql_order", "pagination", "question_mark"]} />
           </Chapter>

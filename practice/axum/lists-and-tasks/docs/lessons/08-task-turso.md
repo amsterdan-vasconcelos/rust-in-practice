@@ -522,7 +522,17 @@ pub async fn find_tasks_by_list(
 }
 ```
 
-O LEFT JOIN parte da lista. Quando ela existe e a página não tem tarefas, a lista ainda aparece na consulta com as colunas da tarefa nulas.
+A consulta responde a duas perguntas em um único comando SQL. A lista existe? Quais tarefas pertencem a esta página? Uma consulta que parte apenas de `tasks` devolveria zero linhas tanto para uma lista inexistente quanto para uma página vazia. O contrato do repositório precisa distinguir esses casos.
+
+1. **Encontre a lista.** O `FROM lists` faz da lista a origem da consulta, e o `WHERE lists.id = ?1` seleciona a lista pedida. Se o ID não existir, a consulta devolve zero linhas.
+2. **Monte a página de tarefas.** A subconsulta, chamada `tasks_page`, usa o mesmo ID em `WHERE list_id = ?1` para selecionar só as tarefas daquela lista. `ORDER BY name, id` ordena primeiro pelo nome e desempata pelo ID. Sobre essa ordem, `OFFSET ?3` indica quantas tarefas pular e `LIMIT ?2` indica quantas buscar. O segundo `ORDER BY`, fora da subconsulta, garante a ordem das linhas entregues ao Rust.
+3. **Preserve a lista quando a página estiver vazia.** O `LEFT JOIN` associa a página à lista pela igualdade `tasks_page.list_id = lists.id`. Se a lista existir mas a subconsulta não devolver tarefas, o banco preserva a linha da lista e preenche as colunas de `tasks_page` com `NULL`. Isso acontece tanto quando a lista está vazia quanto quando o deslocamento já passou da última tarefa.
+
+Por exemplo, com `limit=2` e `offset=1`, o Rust liga o ID a `?1`, `3` a `?2` e `1` a `?3`. A consulta pula a primeira tarefa e tenta buscar três. Se a terceira vier, `Page::from_fetched` marca `has_more` e entrega só as duas tarefas pedidas. Assim, a mesma consulta sinaliza se há uma próxima página.
+
+No Rust, zero linhas viram `Ok(None)`, o sinal de lista ausente. Se o primeiro campo da primeira linha for `NULL`, o retorno é `Ok(Some(Vec::new()))`. Esse campo é `tasks_page.id`, escolhido porque uma tarefa real sempre tem ID, mesmo quando sua descrição é nula. Quando há tarefas de fato, cada linha é convertida em `Task`. O `collect` reúne as tarefas ou devolve o erro da primeira conversão que falhar.
+
+O índice `tasks_list_name_id_idx` segue a combinação usada pela subconsulta. Ele começa com `list_id` para localizar as tarefas da lista e continua com `name` e `id` para a ordenação. Mais adiante, o teste de `query_plans.rs` verifica se o Turso escolhe esse índice no cenário exercitado.
 
 ## Implemente atualização, exclusão e conecte o contrato
 

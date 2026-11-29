@@ -13,7 +13,7 @@ const courses = [
     link: { href: "/axum/", action: "Abrir curso de Axum" },
   },
   {
-    title: "Aprendendo egui",
+    title: "Aprendendo GPUI",
     description: "Crie interfaces gráficas em Rust e aprenda a montar telas, organizar componentes e lidar com interações.",
   },
 ]
@@ -21,7 +21,7 @@ const courses = [
 export default function Home() {
   usePageMetadata(
     "Rust em Prática — Cursos de Rust",
-    "Cursos práticos de Rust, Axum e egui. A trilha de Axum já está disponível para começar.",
+    "Cursos práticos de Rust, Axum e GPUI. A trilha de Axum já está disponível para começar.",
   )
 
   return (
@@ -39,7 +39,7 @@ export default function Home() {
             Aprenda Rust <span class="block text-rust">na prática.</span>
           </h1>
           <p class="mt-4 max-w-[31rem] text-base leading-[1.65] text-muted sm:mt-[1.6rem] sm:text-[clamp(1.05rem,1.45vw,1.25rem)]">
-            Estude a linguagem e aplique o que aprendeu em projetos, de APIs com Axum a interfaces gráficas com egui.
+            Estude a linguagem e aplique o que aprendeu em projetos, de APIs com Axum a interfaces gráficas com GPUI.
           </p>
           <div class="mt-[1.1rem] flex flex-wrap gap-[.65rem] sm:mt-[1.65rem]">
             <Button

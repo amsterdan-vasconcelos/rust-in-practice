@@ -542,7 +542,16 @@ pub async fn update_task(
     Ok(updated)
 }
 `}</Code>
-              <p>RETURNING devolve a nova linha. A transação só confirma a alteração depois que a linha é convertida em uma Task válida.</p>
+              <p>A função só confirma a alteração depois de conferir se a linha devolvida pelo banco pode ser reconstruída como uma <code>Task</code> válida.</p>
+              <p><strong>Abra a transação.</strong> <code>connection.transaction().await?</code> inicia uma transação e propaga o erro se ela não puder ser aberta. O <code>UPDATE</code> roda dentro dela porque <code>exec</code> recebe <code>&amp;mut transaction</code>. O <code>RETURNING</code> devolve os campos atualizados enquanto a mudança ainda está pendente.</p>
+              <p><strong>Separe a ausência de uma falha.</strong> <code>next()</code> devolve <code>None</code> se nenhum ID corresponder à consulta. Se houver uma linha, <code>map</code> tenta carregá-la com <code>TaskRow::load</code> e convertê-la em <code>Task</code> com <code>into_task()</code>. Como essa conversão pode falhar, o tipo após o <code>map</code> é <code>Option&lt;Result&lt;Task, TaskRepositoryError&gt;&gt;</code>. O <code>transpose()</code> passa o <code>Result</code> para fora, produzindo <code>Result&lt;Option&lt;Task&gt;, TaskRepositoryError&gt;</code>.</p>
+              <ul>
+                <li><code>None</code> vira <code>Ok(None)</code>. O <code>?</code> extrai <code>None</code> e a função continua.</li>
+                <li><code>Some(Ok(task))</code> vira <code>Ok(Some(task))</code>. O <code>?</code> extrai <code>Some(task)</code> e a função continua.</li>
+                <li><code>Some(Err(erro))</code> vira <code>Err(erro)</code>. O <code>?</code> encerra a função antes de chegar ao <code>commit()</code>.</li>
+              </ul>
+              <p><strong>Confirme a atualização.</strong> <code>transaction.commit().await?</code> confirma a mudança no banco. Se nenhum ID corresponder, a transação termina sem alterar linhas e a função devolve <code>Ok(None)</code>. Se a confirmação falhar, o <code>?</code> propaga o erro.</p>
+              <p><strong>Veja por que o nome antigo é preservado.</strong> No teste de rollback desta aula, o ID da lista existe no banco, mas seu texto não é um UUID válido. O SQL chega a atualizar o nome da tarefa para <code>"Nome novo"</code>. Ao reconstruir a tarefa, <code>into_task()</code> falha ao interpretar o ID da lista. A função retorna o erro com a transação ainda aberta, e o Toasty solicita um rollback ao descartá-la. Isso desfaz o <code>UPDATE</code> pendente, por isso a consulta do teste ainda encontra o nome antigo.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/turso/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/turso/delete_task.rs" checkpoint>{`use crate::{

@@ -19,10 +19,14 @@ export function Lesson(props: { children: JSX.Element }) {
   )
 }
 
+export function LessonNumber(props: { number: number; total: number }) {
+  return <p class="eyebrow">Aula {String(props.number).padStart(2, "0")} de {props.total}</p>
+}
+
 export function LessonTitle(props: { number: number; total: number; children: JSX.Element }) {
   return (
     <header class="mb-[1.12rem] sm:mb-6 sm:pt-[.65rem]">
-      <p class="eyebrow">Aula {String(props.number).padStart(2, "0")} de {props.total}</p>
+      <LessonNumber number={props.number} total={props.total} />
       <h1 class="mt-[.7rem] max-w-[18ch] text-[clamp(2.15rem,9vw,3.5rem)] leading-[1.015] font-[790] tracking-[-.068em] wrap-anywhere sm:text-[clamp(2.7rem,5.1vw,4.6rem)]" id="lesson-title">{props.children}</h1>
     </header>
   )

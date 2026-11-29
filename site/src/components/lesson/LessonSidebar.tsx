@@ -1,6 +1,6 @@
-import { createEffect, createSignal, NoHydration, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, NoHydration, Show } from "solid-js"
 import { Sidebar } from "../Sidebar"
-import type { ChapterHeading } from "./Lesson"
+import { LessonNumber, type ChapterHeading } from "./Lesson"
 import { LessonNavigation, type LessonNavigationGroup } from "./Navigation"
 import { PageOutline, useActiveSection } from "./PageOutline"
 
@@ -12,7 +12,8 @@ export function LessonSidebar(props: {
 }) {
   const [showLessons, setShowLessons] = createSignal(false)
   const activeSection = useActiveSection(() => props.sections, props.content)
-  const currentLesson = () => props.groups.flatMap((group) => group.lessons).find((lesson) => lesson.href === props.currentHref)
+  const lessons = createMemo(() => props.groups.flatMap((group) => group.lessons))
+  const currentLesson = () => lessons().find((lesson) => lesson.href === props.currentHref)
 
   createEffect(() => props.currentHref, () => { setShowLessons(false) })
 
@@ -40,11 +41,19 @@ export function LessonSidebar(props: {
                   <span aria-hidden="true">{showLessons() ? "→" : "←"}</span>
                   {showLessons() ? "Capítulos da aula atual" : "Voltar às aulas"}
                 </button>
-                <h2 class="px-2 pt-2 text-[1.18rem] font-[740] tracking-[-.035em]">
-                  {showLessons() ? "Aulas do curso" : "Nesta aula"}
-                </h2>
-                <Show when={!showLessons() && currentLesson()}>
-                  {(lesson) => <p class="px-2 pt-1 text-sm leading-snug text-muted">{lesson().title}</p>}
+                <Show when={showLessons()} fallback={
+                  <Show when={currentLesson()}>
+                    {(lesson) => (
+                      <div class="grid gap-1 px-2 pt-2">
+                        <Show when={lesson().number}>
+                          {(number) => <LessonNumber number={number()} total={lessons().length} />}
+                        </Show>
+                        <h2 class="text-base font-[740] tracking-[-.035em]">{lesson().title}</h2>
+                      </div>
+                    )}
+                  </Show>
+                }>
+                  <h2 class="px-2 pt-2 text-[1.18rem] font-[740] tracking-[-.035em]">Aulas do curso</h2>
                 </Show>
               </div>
               <div class="p-3">

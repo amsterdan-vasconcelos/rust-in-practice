@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/solid/button"
 import { CatalogCards } from "../components/CatalogCards"
+import { coursePath as traitsPath, courseTitle as traitsTitle } from "./traits/manifest"
 import { usePageMetadata } from "../usePageMetadata"
 
 const courses = [
@@ -13,6 +14,11 @@ const courses = [
     link: { href: "/axum/", action: "Abrir curso de Axum" },
   },
   {
+    title: traitsTitle,
+    description: "Estude contratos e composição em 10 aulas, com exemplos de Rust aplicados a backends.",
+    link: { href: traitsPath, action: "Abrir curso de traits" },
+  },
+  {
     title: "Aprendendo GPUI",
     description: "Crie interfaces gráficas em Rust e aprenda a montar telas, organizar componentes e lidar com interações.",
   },
@@ -21,7 +27,7 @@ const courses = [
 export default function Home() {
   usePageMetadata(
     "Rust em Prática — Cursos de Rust",
-    "Cursos práticos de Rust, Axum e GPUI. A trilha de Axum já está disponível para começar.",
+    "Cursos de Rust. Estude traits e composição ou construa APIs com Axum. A trilha de GPUI está em preparação.",
   )
 
   return (
@@ -43,13 +49,13 @@ export default function Home() {
           </p>
           <div class="mt-[1.1rem] flex flex-wrap gap-[.65rem] sm:mt-[1.65rem]">
             <Button
-              class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-transparent bg-rust px-4 py-[.7rem] text-[.95rem] font-[670] text-white hover:bg-rust-deep"
+              class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-transparent bg-rust-button px-4 py-[.7rem] text-[.95rem] font-[670] text-white hover:bg-rust-button-hover"
               render={(linkProps) => <a {...linkProps} href="/axum/" />}
             >
               Começar com Axum
             </Button>
             <Button
-              class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-line bg-surface px-4 py-[.7rem] text-[.95rem] font-[670] hover:bg-[#f1ece6]"
+              class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-line bg-surface px-4 py-[.7rem] text-[.95rem] font-[670] hover:bg-catalog"
               render={(linkProps) => <a {...linkProps} href="#cursos" />}
             >
               Ver cursos

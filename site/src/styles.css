@@ -24,6 +24,12 @@
     --color-rust-deep: #872e1b;
     --color-rust-tint: #f9ede6;
     --color-catalog: #f4f0eb;
+    --color-rust-line: #dcad98;
+    --color-rust-hover: #f7e5db;
+    --color-rust-button: #a63d25;
+    --color-rust-button-hover: #872e1b;
+    --color-inline-code: #f0e9e1;
+    --color-inline-code-text: #532c20;
 
     --color-editor: #1f1e1c;
     --color-editor-bar: #272522;
@@ -35,6 +41,8 @@
     --color-sample-text: #f8ede4;
     --color-sample-line: #544538;
 }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
     html {
@@ -80,6 +88,32 @@
     }
 }
 
+html:has([data-traits-lesson]) {
+    @variant max-md {
+        --lesson-header-height: 7.75rem;
+    }
+}
+
+html[data-theme="dark"] {
+    --color-paper: #1b1918;
+    --color-surface: #24201e;
+    --color-ink: #f5ede6;
+    --color-muted: #c9bcb3;
+    --color-line: #51453e;
+    --color-focus: #efaa8b;
+    --color-rust: #bb6248;
+    --color-rust-deep: #ffb395;
+    --color-rust-tint: #3d2b24;
+    --color-catalog: #302824;
+
+    --color-rust-line: #895b49;
+    --color-rust-hover: #4b342a;
+    --color-inline-code: #302824;
+    --color-inline-code-text: #ffb395;
+
+    color-scheme: dark;
+}
+
 @utility page-width {
     @apply mx-auto w-[min(100%-2rem,80rem)] sm:w-[min(100%-3rem,80rem)] md:w-[min(100%-6rem,80rem)];
 }
@@ -90,7 +124,7 @@
 
 @utility inline-code {
     & :where(:not(pre) > code) {
-        @apply rounded-sm bg-[#f0e9e1] px-[.26em] py-[.11em] text-[.9em] whitespace-break-spaces text-[#532c20];
+        @apply rounded-sm bg-inline-code px-[.26em] py-[.11em] text-[.9em] whitespace-break-spaces text-inline-code-text;
     }
 }
 

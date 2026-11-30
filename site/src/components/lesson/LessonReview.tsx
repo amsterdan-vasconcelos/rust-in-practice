@@ -41,8 +41,8 @@ function ReviewItem(props: { question: ReviewQuestion; number: number }) {
                 {
                   "border-transparent": !correct() && !incorrect(),
                   "cursor-pointer hover:bg-rust-tint": !confirmed(),
-                  "border-green-300 bg-green-50 text-green-950": correct(),
-                  "border-red-300 bg-red-50 text-red-950": incorrect(),
+                  "border-green-300 bg-green-50 text-green-950 dark:border-green-800 dark:bg-green-950 dark:text-green-100": correct(),
+                  "border-red-300 bg-red-50 text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-100": incorrect(),
                 },
               ]}
             >

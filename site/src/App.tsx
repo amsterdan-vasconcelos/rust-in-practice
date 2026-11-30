@@ -5,6 +5,7 @@ import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
 import { breadcrumbs as api01Breadcrumbs, coursePath as api01Path, lessons as api01Lessons } from "./pages/axum/api_01/course";
 import { breadcrumbs as api02Breadcrumbs, coursePath as api02Path, lessons as api02Lessons } from "./pages/axum/api_02/course";
+import { courseBreadcrumbs as traitsBreadcrumbs, lessons as traitLessons, coursePath as traitsPath, getLessonBreadcrumbs as getTraitsLessonBreadcrumbs } from "./pages/traits/manifest";
 import "./styles.css";
 
 const lessonCourses = [
@@ -13,14 +14,22 @@ const lessonCourses = [
 ];
 
 const lessonBreadcrumbs = new Map(
-    lessonCourses.flatMap(({ lessons, breadcrumbs }) => lessons.map(({ href }) => [href, breadcrumbs] as const)),
+    [
+        ...lessonCourses.flatMap(({ lessons, breadcrumbs }) => lessons.map(({ href }) => [href, breadcrumbs] as const)),
+        [traitsPath, traitsBreadcrumbs] as const,
+        ...traitLessons.map(({ href, title }) => [href, getTraitsLessonBreadcrumbs(title)] as const),
+    ],
 );
+
+const TraitsCourse = lazy(() => import("./pages/traits"));
 
 const Router = createRouter({
     preloadLinks: intentPreload(),
     routes: [
         { path: "/", component: lazy(() => import("./pages/index")) },
         { path: "/axum", component: lazy(() => import("./pages/axum/index")) },
+        { path: traitsPath, component: TraitsCourse },
+        ...traitLessons.map(({ href }) => ({ path: href, component: TraitsCourse })),
         {
             path: api01Path,
             component: lazy(() => import("./pages/axum/api_01/index")),

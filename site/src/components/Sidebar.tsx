@@ -35,7 +35,7 @@ export function Sidebar(props: {
           </svg>
           {props.label}
         </DrawerTrigger>
-        <DrawerBackdrop class="bg-ink/35" />
+        <DrawerBackdrop class="bg-black/35" />
         <DrawerContent class="flex h-dvh w-[min(21rem,calc(100vw-2rem))] flex-col border-r border-line bg-surface text-ink">
           <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2">
             <DrawerTitle class="text-base font-[720]">{props.label}</DrawerTitle>

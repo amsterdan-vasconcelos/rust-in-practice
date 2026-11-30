@@ -36,7 +36,7 @@ export const objectivesSection = { id: "objectives-title", title: "Objetivo" }
 
 export function LessonDescription(props: { items: readonly string[] }) {
   return (
-    <section class="grid scroll-mt-4 gap-[.6rem] rounded-xl border border-[#e0c8ba] bg-[#fcf1e9] p-[.95rem] sm:px-[1.35rem] sm:py-[1.12rem]" aria-labelledby={objectivesSection.id}>
+    <section class="grid scroll-mt-4 gap-[.6rem] rounded-xl border border-rust-line bg-rust-tint p-[.95rem] sm:px-[1.35rem] sm:py-[1.12rem]" aria-labelledby={objectivesSection.id}>
       <h2 class="text-[1.32rem] tracking-[-.035em]" id={objectivesSection.id}>O que você vai fazer</h2>
       <ul class="grid list-disc gap-[.3rem] ps-[1.35rem] text-[.95rem] leading-[1.5] marker:text-rust">
         <For each={props.items}>{(item) => <li>{item}</li>}</For>
@@ -46,7 +46,7 @@ export function LessonDescription(props: { items: readonly string[] }) {
 }
 
 export function LessonBody(props: { children: JSX.Element }) {
-  return <div class="inline-code mt-[1.8rem] grid min-w-0 gap-[1.17rem] leading-[1.72] wrap-anywhere text-[#3b342e] [&>section+section]:pt-[.6rem] [&_a]:text-rust-deep [&_a]:underline [&_a]:underline-offset-[.19em] [&_a:hover]:decoration-[.15em] [&_li+li]:mt-[.22rem] [&_ol]:list-decimal [&_ol]:ps-[1.35rem] [&_ul]:list-disc [&_ul]:ps-[1.35rem]">{props.children}</div>
+  return <div class="inline-code mt-[1.8rem] grid min-w-0 gap-[1.17rem] leading-[1.72] wrap-anywhere text-ink [&>section+section]:pt-[.6rem] [&_a]:text-rust-deep [&_a]:underline [&_a]:underline-offset-[.19em] [&_a:hover]:decoration-[.15em] [&_li+li]:mt-[.22rem] [&_ol]:list-decimal [&_ol]:ps-[1.35rem] [&_ul]:list-disc [&_ul]:ps-[1.35rem]">{props.children}</div>
 }
 
 export type ChapterHeading = { id: string; title: string }

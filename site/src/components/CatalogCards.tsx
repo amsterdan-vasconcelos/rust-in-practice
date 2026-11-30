@@ -43,7 +43,7 @@ export function CatalogCards(props: { items: readonly CatalogItem[]; kind: "cour
         <Show when={item.link} fallback={<article class={card + " border-line bg-surface"}><CardContent item={item} /></article>}>
           {(link) => (
             <Button
-              class={card + " group border-[#dcad98] bg-rust-tint hover:border-[#bd785d] hover:bg-[#f7e5db]"}
+              class={card + " group border-rust-line bg-rust-tint hover:border-rust hover:bg-rust-hover"}
               render={(linkProps) => <a {...linkProps} href={link().href} />}
             >
               <CardContent item={item} />

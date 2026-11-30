@@ -14,7 +14,7 @@ type LessonLink = {
   caption: string
 }
 
-const lessonLink = "grid h-full w-full content-start gap-[.38rem] rounded-[10px] border border-line bg-surface p-[.85rem] leading-[1.35] hover:border-[#cd9e8a] hover:bg-[#fbf1eb]"
+const lessonLink = "grid h-full w-full content-start gap-[.38rem] rounded-[10px] border border-line bg-surface p-[.85rem] leading-[1.35] hover:border-rust-line hover:bg-rust-tint"
 
 export function LessonPagination(props: {
   page: number

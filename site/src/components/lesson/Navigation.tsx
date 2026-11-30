@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js"
+import { SidebarMenu, SidebarMenuItem } from "~/components/ui/sidebar"
 
 type LessonNavigationItem = {
   href: string
@@ -21,9 +22,9 @@ export function LessonNavigation(props: {
       <For each={props.groups}>{(group) => (
         <section class="mb-4 last:mb-0">
           <h3 class="mb-1 px-2 font-sans text-sm font-[650] text-muted">{group.title}</h3>
-          <ol class="grid list-none gap-1">
+          <SidebarMenu class="grid list-none gap-1">
             <For each={group.lessons}>{(lesson) => (
-              <li>
+              <SidebarMenuItem>
                 <a
                   href={lesson.href}
                   data-scroll-item={lesson.href}
@@ -38,9 +39,9 @@ export function LessonNavigation(props: {
                   </Show>
                   {lesson.title}
                 </a>
-              </li>
+              </SidebarMenuItem>
             )}</For>
-          </ol>
+          </SidebarMenu>
         </section>
       )}</For>
     </nav>

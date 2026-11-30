@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { ScrollArea, ScrollAreaContent, ScrollAreaViewport } from "@ui-sdk/solid/scroll-area"
+import { ScrollAreaRoot, ScrollAreaContent, ScrollAreaViewport } from "~/components/ui/scroll-area"
 import { createEffect } from "solid-js"
 
 export function ScrollRegion(props: {
@@ -38,15 +38,15 @@ export function ScrollRegion(props: {
   })
 
   return (
-    <ScrollArea class={["min-w-0", props.fill && "h-full"]}>
+    <ScrollAreaRoot class={"min-w-0" + (props.fill ? " h-full" : "")}>
       <ScrollAreaViewport
         ref={viewport}
-        class={[props.class, scrollbar(), props.fill && "h-full"]}
+        class={[props.class, scrollbar(), props.fill && "h-full"].filter(Boolean).join(" ")}
         role={props.label ? "region" : undefined}
         aria-label={props.label}
       >
         <ScrollAreaContent>{props.children}</ScrollAreaContent>
       </ScrollAreaViewport>
-    </ScrollArea>
+    </ScrollAreaRoot>
   )
 }

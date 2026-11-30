@@ -1,4 +1,4 @@
-import { Button } from "@ui-sdk/solid/button"
+import { Button } from "~/components/ui/button"
 import { CatalogCards } from "../components/CatalogCards"
 import { coursePath as traitsPath, courseTitle as traitsTitle } from "./traits/manifest"
 import { usePageMetadata } from "../usePageMetadata"
@@ -49,14 +49,16 @@ export default function Home() {
           </p>
           <div class="mt-[1.1rem] flex flex-wrap gap-[.65rem] sm:mt-[1.65rem]">
             <Button
+              variant={null} size={null}
               class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-transparent bg-rust-button px-4 py-[.7rem] text-[.95rem] font-[670] text-white hover:bg-rust-button-hover"
-              render={(linkProps) => <a {...linkProps} href="/axum/" />}
+              as="a" href="/axum/"
             >
               Começar com Axum
             </Button>
             <Button
+              variant={null} size={null}
               class="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-line bg-surface px-4 py-[.7rem] text-[.95rem] font-[670] hover:bg-catalog"
-              render={(linkProps) => <a {...linkProps} href="#cursos" />}
+              as="a" href="#cursos"
             >
               Ver cursos
             </Button>

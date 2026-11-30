@@ -50,7 +50,9 @@ O site usa Tailwind CSS 4 com o plugin oficial do Vite. As classes utilitárias 
 
 ### Componentes interativos
 
-O site usa as partes de `@ui-sdk/solid` para diálogo, navegação, ações, rolagem e feedback. Os estilos continuam nos componentes TSX. O menu de aulas inclui uma lista nativa para quem está com JavaScript desativado, e os botões que levam a outra página são renderizados como links.
+A interface usa a [Solid UI para Solid 2.0](https://www.solid-ui.com/), com componentes do registro oficial no estilo Nova em [src/components/ui/](src/components/ui/). O UI SDK é a base dos componentes interativos. As cores semânticas usam a paleta do Rust em Prática nos dois temas. Os links de navegação permanecem links HTML, e o menu de aulas tem uma lista nativa para leitura sem JavaScript.
+
+Para acrescentar uma peça do registro, consulte a documentação da Solid UI e use `pnpm dlx solidui-cli@1.0.0 add <componente>` a partir de `site/`. As licenças das fontes copiadas ficam em [licenses/](licenses/).
 
 ### Editar uma aula
 

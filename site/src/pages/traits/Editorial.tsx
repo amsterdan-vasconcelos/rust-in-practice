@@ -1,4 +1,6 @@
+import { Icon } from "~/components/Icon"
 import { For, Show } from "solid-js"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Code } from "../../components/lesson/Code"
 import type { Comparison, Diagram, Example, Reference } from "./model"
 
@@ -42,7 +44,7 @@ export function FlowDiagram(props: { diagram: Diagram }) {
           <ol class="!m-0 flex !list-none flex-wrap items-center gap-2 !p-0">
             <For each={path}>{(label, index) => (
               <li class="!m-0 flex min-w-0 items-center gap-2">
-                <Show when={index() > 0}><span class="text-rust-deep" aria-hidden="true">→</span></Show>
+                <Show when={index() > 0}><Icon name="arrow-right" class="text-rust-deep" /></Show>
                 <span class="min-w-0 rounded-md border border-line bg-catalog px-2.5 py-1.5 text-sm font-[600] text-ink">{label}</span>
               </li>
             )}</For>
@@ -55,28 +57,28 @@ export function FlowDiagram(props: { diagram: Diagram }) {
 
 export function ComparisonTable(props: { table: Comparison }) {
   return (
-    <div class="min-w-0 overflow-x-auto rounded-lg border border-line bg-surface">
-      <table class="w-full border-collapse text-left text-sm">
-        <caption class="p-3 text-left font-[650] text-ink">{props.table.caption}</caption>
-        <thead class="bg-catalog text-ink">
-          <tr>
+    <div class="min-w-0 rounded-lg border border-line bg-surface">
+      <Table class="w-full border-collapse text-left text-sm">
+        <TableCaption class="p-3 text-left font-[650] text-ink">{props.table.caption}</TableCaption>
+        <TableHeader class="bg-catalog text-ink">
+          <TableRow>
             <For each={props.table.columns}>{(column) => (
-              <th scope="col" class="px-3 py-2">{column}</th>
+              <TableHead scope="col" class="px-3 py-2">{column}</TableHead>
             )}</For>
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           <For each={props.table.rows}>{(row) => (
-            <tr class="border-t border-line">
+            <TableRow class="border-t border-line">
               <For each={row}>{(cell, index) => (
                 index() === 0
-                  ? <th scope="row" class="px-3 py-2 align-top font-[650]"><Inline text={cell} /></th>
-                  : <td class="px-3 py-2 align-top"><Inline text={cell} /></td>
+                  ? <TableHead scope="row" class="h-auto px-3 py-2 align-top font-[650] whitespace-normal"><Inline text={cell} /></TableHead>
+                  : <TableCell class="px-3 py-2 align-top whitespace-normal"><Inline text={cell} /></TableCell>
               )}</For>
-            </tr>
+            </TableRow>
           )}</For>
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

@@ -121,9 +121,6 @@ export function getLessonPage(id: LessonId) {
     lesson,
     total: lessons.length,
     pagination: {
-      page: lesson.number,
-      pageCount: lessons.length,
-      getHref: (page: number) => lessons[page - 1].href,
       previous: previous && { href: previous.href, title: previous.title, caption: "Aula anterior" },
       next: next
         ? { href: next.href, title: next.title, caption: "Próxima aula" }

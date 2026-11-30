@@ -1,5 +1,5 @@
 import { createRouter, intentPreload } from "@solidjs/router";
-import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from "@ui-sdk/solid/progress";
+import { Progress, ProgressLabel } from "~/components/ui/progress";
 import { lazy, Loading } from "solid-js";
 import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
@@ -88,11 +88,8 @@ export default function App() {
                                 tabindex="-1"
                                 aria-busy="true"
                             >
-                                <Progress value={null} class="grid max-w-xs gap-2">
+                                <Progress value={null} class="navigation-progress grid max-w-xs gap-2">
                                     <ProgressLabel>Carregando...</ProgressLabel>
-                                    <ProgressTrack class="h-1 overflow-hidden rounded-full bg-rust-tint">
-                                        <ProgressIndicator class="h-full w-full rounded-full bg-rust motion-safe:animate-pulse" />
-                                    </ProgressTrack>
                                 </Progress>
                             </main>
                         }

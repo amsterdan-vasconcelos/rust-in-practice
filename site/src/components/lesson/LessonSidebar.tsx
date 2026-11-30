@@ -1,4 +1,7 @@
+import { Icon } from "~/components/Icon"
 import { createEffect, createMemo, createSignal, NoHydration, Show } from "solid-js"
+import { Button } from "~/components/ui/button"
+import { SidebarHeader } from "~/components/ui/sidebar"
 import { Sidebar } from "../Sidebar"
 import { LessonNumber, type ChapterHeading } from "./Lesson"
 import { LessonNavigation, type LessonNavigationGroup } from "./Navigation"
@@ -32,15 +35,16 @@ export function LessonSidebar(props: {
         <Sidebar label="Navegação da aula" activeItem={showLessons() ? props.currentHref : activeSection()}>
           {(close) => (
             <>
-              <div data-scroll-header class="sticky top-0 z-10 border-b border-line bg-surface px-3 pt-3 pb-2">
-                <button
-                  type="button"
+              <SidebarHeader data-scroll-header class="sticky top-0 z-10 border-b border-line bg-surface px-3 pt-3 pb-2">
+                <Button
+                  variant="ghost"
+                  size={null}
                   onClick={() => setShowLessons(!showLessons())}
-                  class="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-[650] text-rust-deep hover:bg-rust-tint focus-visible:outline-offset-[-2px]"
+                  class="flex min-h-10 w-full items-center gap-2 rounded-md bg-rust-tint px-2 text-left text-sm font-[650] text-rust-deep hover:bg-rust-deep/15 focus-visible:outline-offset-[-2px]"
                 >
-                  <span aria-hidden="true">{showLessons() ? "→" : "←"}</span>
+                  <Icon name={showLessons() ? "arrow-right" : "arrow-left"} />
                   {showLessons() ? "Capítulos da aula atual" : "Voltar às aulas"}
-                </button>
+                </Button>
                 <Show when={showLessons()} fallback={
                   <Show when={currentLesson()}>
                     {(lesson) => (
@@ -55,7 +59,7 @@ export function LessonSidebar(props: {
                 }>
                   <h2 class="px-2 pt-2 text-[1.18rem] font-[740] tracking-[-.035em]">Aulas do curso</h2>
                 </Show>
-              </div>
+              </SidebarHeader>
               <div class="p-3">
                 <Show
                   when={!showLessons()}

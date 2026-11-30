@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web"
 import { createSignal, For, onSettled } from "solid-js"
+import { Card } from "~/components/ui/card"
 import { GlossaryProvider } from "../glossary/Glossary"
 
 export function Lesson(props: { children: JSX.Element }) {
@@ -36,12 +37,12 @@ export const objectivesSection = { id: "objectives-title", title: "Objetivo" }
 
 export function LessonDescription(props: { items: readonly string[] }) {
   return (
-    <section class="grid scroll-mt-4 gap-[.6rem] rounded-xl border border-rust-line bg-rust-tint p-[.95rem] sm:px-[1.35rem] sm:py-[1.12rem]" aria-labelledby={objectivesSection.id}>
+    <Card role="region" class="grid scroll-mt-4 gap-[.6rem] rounded-xl border border-rust-line bg-rust-tint p-[.95rem] sm:px-[1.35rem] sm:py-[1.12rem]" aria-labelledby={objectivesSection.id}>
       <h2 class="text-[1.32rem] tracking-[-.035em]" id={objectivesSection.id}>O que você vai fazer</h2>
       <ul class="grid list-disc gap-[.3rem] ps-[1.35rem] text-[.95rem] leading-[1.5] marker:text-rust">
         <For each={props.items}>{(item) => <li>{item}</li>}</For>
       </ul>
-    </section>
+    </Card>
   )
 }
 

@@ -1,13 +1,12 @@
+import { Icon } from "~/components/Icon"
 import type { JSX } from "@solidjs/web"
+import { createSignal } from "solid-js"
 import {
-  createDrawerController,
-  Drawer,
-  DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@ui-sdk/solid/drawer"
+  Sidebar as SolidSidebar,
+  SidebarContent,
+  SidebarProvider,
+} from "~/components/ui/sidebar"
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
 import { ScrollRegion } from "./ScrollRegion"
 
 export function Sidebar(props: {
@@ -15,39 +14,38 @@ export function Sidebar(props: {
   activeItem?: string
   children: (close: () => void) => JSX.Element
 }) {
-  const drawer = createDrawerController()
+  const [open, setOpen] = createSignal(false)
+
   const panel = (close: () => void) => (
-    <ScrollRegion fill activeItem={props.activeItem} scrollbarWidth="thin" class="overflow-y-auto overscroll-contain">
-      {props.children(close)}
-    </ScrollRegion>
+    <SidebarContent class="min-h-0 overflow-hidden">
+      <ScrollRegion fill activeItem={props.activeItem} scrollbarWidth="thin" class="overflow-y-auto overscroll-contain">
+        {props.children(close)}
+      </ScrollRegion>
+    </SidebarContent>
   )
 
   return (
-    <>
-      <aside class="fixed top-(--lesson-header-height) bottom-0 hidden w-(--lesson-sidebar-width) border-r border-line bg-surface md:block">
-        {panel(() => {})}
+    <SidebarProvider class="block min-h-0" style={{ "--sidebar-width": "var(--lesson-sidebar-width)" }}>
+      <aside class="fixed top-(--lesson-header-height) bottom-0 hidden w-(--lesson-sidebar-width) border-r border-line bg-surface md:block" aria-label={props.label}>
+        <SolidSidebar collapsible="none" class="w-full">
+          {panel(() => {})}
+        </SolidSidebar>
       </aside>
-      <Drawer side="left" controller={drawer} preventEdgeSwipe>
-        <DrawerTrigger class="flex h-14 w-full items-center gap-2 border-b border-line bg-paper px-2 text-left text-sm font-[650] text-ink md:hidden">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <path d="M9 5v14" />
-          </svg>
+      <Sheet open={open()} onOpenChange={setOpen}>
+        <SheetTrigger class="flex h-14 w-full items-center gap-2 border-b border-line bg-paper px-2 text-left text-sm font-[650] text-ink md:hidden">
+          <Icon name="layout-sidebar" class="size-5" />
           {props.label}
-        </DrawerTrigger>
-        <DrawerBackdrop class="bg-black/35" />
-        <DrawerContent class="flex h-dvh w-[min(21rem,calc(100vw-2rem))] flex-col border-r border-line bg-surface text-ink">
-          <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2">
-            <DrawerTitle class="text-base font-[720]">{props.label}</DrawerTitle>
-            <DrawerClose class="grid size-11 place-items-center rounded-md text-2xl hover:bg-catalog" aria-label="Fechar navegação">
-              ×
-            </DrawerClose>
-          </div>
-          <div class="min-h-0 flex-1">
-            {panel(() => { drawer.close() })}
-          </div>
-        </DrawerContent>
-      </Drawer>
-    </>
+        </SheetTrigger>
+        <SheetContent side="left" showCloseButton={false} class="h-dvh gap-0 data-[side=left]:w-[min(21rem,calc(100vw-2rem))]">
+          <SheetHeader class="flex shrink-0 flex-row items-center justify-between gap-3 border-b border-line px-4 py-2">
+            <SheetTitle class="text-base font-[720]">{props.label}</SheetTitle>
+            <SheetClose class="grid size-11 place-items-center rounded-md hover:bg-catalog" aria-label="Fechar navegação">
+              <Icon name="x" class="size-5" />
+            </SheetClose>
+          </SheetHeader>
+          {panel(() => setOpen(false))}
+        </SheetContent>
+      </Sheet>
+    </SidebarProvider>
   )
 }

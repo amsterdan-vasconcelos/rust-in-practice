@@ -1,4 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
+import { Empty, EmptyHeader, EmptyTitle } from "~/components/ui/empty"
+import { Field, FieldLabel } from "~/components/ui/field"
+import { Input } from "~/components/ui/input"
 import { courseSections } from "./content"
 
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
@@ -34,20 +37,28 @@ export function CourseSearch() {
     <section id="busca" class="grid gap-3" aria-labelledby="busca-titulo">
       <h2 id="busca-titulo" class="text-2xl tracking-tight">Busca no curso</h2>
       <form role="search" class="grid gap-2" onSubmit={(event) => event.preventDefault()}>
-        <label for="trait-search" class="text-sm font-[650] text-ink">Termo de busca</label>
-        <input
-          id="trait-search"
-          type="search"
-          class="min-h-11 rounded-md border border-line bg-surface px-3 text-ink placeholder:text-muted"
-          placeholder="Exemplo: tipo associado"
-          value={query()}
-          onInput={(event) => setQuery(event.currentTarget.value)}
-        />
+        <Field>
+          <FieldLabel for="trait-search">Termo de busca</FieldLabel>
+          <Input
+            id="trait-search"
+            type="search"
+            class="min-h-11 rounded-md border border-line bg-surface px-3 text-ink placeholder:text-muted"
+            placeholder="Exemplo: tipo associado"
+            value={query()}
+            onInput={(event) => setQuery(event.currentTarget.value)}
+          />
+        </Field>
       </form>
       <Show when={words().length}>
-        <p role="status" class="text-sm text-muted">
-          {results().length ? results().length + (results().length === 1 ? " seção encontrada." : " seções encontradas.") : "Nenhuma seção encontrada."}
-        </p>
+        <Show when={results().length} fallback={
+          <Empty role="status" class="items-start border border-line bg-surface p-4 text-left">
+            <EmptyHeader class="items-start"><EmptyTitle>Nenhuma seção encontrada.</EmptyTitle></EmptyHeader>
+          </Empty>
+        }>
+          <p role="status" class="text-sm text-muted">
+            {results().length + (results().length === 1 ? " seção encontrada." : " seções encontradas.")}
+          </p>
+        </Show>
         <ul class="grid gap-3">
           <For each={results()}>{(result) => (
             <li class="border-t border-line pt-3">

@@ -1,7 +1,8 @@
+import { Icon } from "~/components/Icon"
 import { useIsRouting, useLocation } from "@solidjs/router"
 import type { JSX } from "@solidjs/web"
-import { Button } from "@ui-sdk/solid/button"
-import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/solid/progress"
+import { Button } from "~/components/ui/button"
+import { Progress } from "~/components/ui/progress"
 import { Show } from "solid-js"
 import { Breadcrumb, type BreadcrumbItem } from "./Breadcrumb"
 import { SiteToasts } from "./SiteToasts"
@@ -55,20 +56,18 @@ export function SiteLayout(props: {
           <div class="col-start-2 row-start-1 flex items-center justify-self-end gap-1.5 sm:gap-2 md:col-start-3">
             <ThemeToggle />
             <Button
-              class="inline-flex min-h-11 items-center rounded-lg border border-line px-2.5 py-[.55rem] text-[.88rem] font-[660] hover:bg-catalog sm:px-[.85rem]"
-              render={(linkProps) => <a {...linkProps} href={sourceUrl} target="_blank" rel="noopener" />}
+              variant={null} size={null}
+              class="size-11 border-line hover:bg-catalog"
+              as="a" href={sourceUrl} target="_blank" rel="noopener"
+              aria-label="Código do projeto no GitHub (abre em nova aba)" title="GitHub"
             >
-              GitHub
+              <Icon name="brand-github" class="size-5" />
             </Button>
           </div>
         </div>
       </header>
       <Show when={isRouting()}>
-        <Progress aria-label="Carregando página" value={null} class="fixed inset-x-0 top-0 z-40">
-          <ProgressTrack class="h-1 overflow-hidden bg-rust-tint">
-            <ProgressIndicator class="h-full w-full bg-rust motion-safe:animate-pulse" />
-          </ProgressTrack>
-        </Progress>
+        <Progress aria-label="Carregando página" value={null} class="navigation-progress fixed inset-x-0 top-0 z-40" />
       </Show>
       {props.children}
       <footer class={["border-t border-line", breadcrumbs() && "relative z-20 bg-paper"]}>

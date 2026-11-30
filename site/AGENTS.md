@@ -14,7 +14,7 @@ Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar q
 
 - Use `LessonLayout` com `navigation`, `outline` e `children`. A barra lateral compartilhada mostra os capítulos da aula atual e destaca o capítulo em leitura. A ação “Voltar às aulas” abre a lista do curso na mesma barra. Em telas menores, ofereça a mesma navegação em um painel lateral aberto por botão.
 - Componha a aula com `Lesson`, `LessonTitle`, `LessonDescription` e `LessonBody`. Use `LessonPagination` ao final, quando houver sequência de aulas.
-- Mantenha em `src/components/` as peças usadas em mais de uma página. Os componentes compostos recebem dados e `children`, e a página decide a ordem do conteúdo. Reutilize os componentes do UI SDK da Vercel (`@ui-sdk/solid`) quando houver uma peça apropriada. Escreva componentes próprios para o que o SDK ainda não oferece e para compor as peças em torno do conteúdo da aula.
+- Mantenha em `src/components/` as peças usadas em mais de uma página. Os componentes compostos recebem dados e `children`, e a página decide a ordem do conteúdo. Use a [Solid UI para Solid 2.0](https://www.solid-ui.com/docs/components/) como primeira escolha em toda a interface. Confira o registro antes de criar qualquer componente. Se já houver uma peça apropriada, importe-a para `src/components/ui/` e componha ou adapte essa peça. Só crie um componente próprio quando a Solid UI não oferecer o comportamento necessário. O UI SDK fornece as primitivas usadas pela Solid UI.
 - Preserve a semântica e o teclado. Use um `h1` para o título principal, mantenha o destino `#conteudo` do link “Ir para o conteúdo” e marque a página atual na navegação. O índice usa links `#id` com rolagem suave quando a pessoa permite movimento. Preserve o foco visível e o acesso às aulas com JavaScript desativado. [Layout da aula](src/components/lesson/LessonLayout.tsx) · [Componentes de conteúdo](src/components/lesson/Lesson.tsx)
 
 ## Capítulos e transições
@@ -60,6 +60,7 @@ Use essa definição no corpo e no índice.
 
 ## Cores, fontes e código
 
+- Use Tabler Icons em toda a interface, inclusive nos componentes adaptados da Solid UI. Reuse `Icon` e guarde os SVGs em `src/assets/icons/`. Dê um rótulo acessível ao controle quando o ícone for seu único conteúdo visível. [Licença do Tabler Icons](licenses/tabler-icons.txt)
 - Use Tailwind CSS 4. Aplique classes utilitárias no TSX e mantenha os tokens de tema e as utilidades compartilhadas em `src/styles.css`. Reuse `page-width` nas páginas para manter as margens do site.
 - Use `paper` e `surface` nos fundos claros, `ink` e `muted` para texto e `line` para bordas. Use `rust`, `rust-deep` e `rust-tint` para destaques, links e seleção. Preserve o contraste e o foco com o token `focus`. Use Bricolage Grotesque nos títulos, Inter no texto e IBM Plex Mono no código, conforme `font-heading`, `font-sans` e `font-mono`.
 - Mostre arquivos e comandos com `Code`, um bloco abaixo do outro, acompanhando a ordem de leitura. Informe `language` e use `path` para identificar o arquivo que a pessoa vai editar. Use `CodeExample` no glossário. Essas peças mantêm o visual de editor escuro, a coloração do Highlight.js e a rolagem de linhas longas. [Tema do site](src/styles.css) · [Componentes de código](src/components/lesson/Code.tsx)

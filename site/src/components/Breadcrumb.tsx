@@ -1,4 +1,12 @@
 import { For, Show } from "solid-js"
+import {
+  Breadcrumb as Navigation,
+  BreadcrumbItem as NavigationItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "~/components/ui/breadcrumb"
 
 export type BreadcrumbItem = {
   label: string
@@ -7,19 +15,19 @@ export type BreadcrumbItem = {
 
 export function Breadcrumb(props: { items: readonly BreadcrumbItem[]; class?: string }) {
   return (
-    <nav class={["text-[.9rem] text-muted", props.class ?? "mb-[.85rem] sm:mb-[1.45rem]"]} aria-label="Localização">
-      <ol class="flex list-none flex-wrap items-center gap-x-[.7rem] gap-y-[.55rem]">
+    <Navigation class={props.class ?? "mb-[.85rem] sm:mb-[1.45rem]"} aria-label="Localização">
+      <BreadcrumbList class="list-none gap-x-[.7rem] gap-y-[.55rem] text-[.9rem]">
         <For each={props.items}>{(item, index) => (
-          <li class="flex items-center gap-[.7rem]">
-            <Show when={index() > 0}>
-              <span class="text-[1.13rem] leading-none" aria-hidden="true">›</span>
-            </Show>
-            <Show when={item.href} fallback={<span class="font-[650] text-ink" aria-current="page">{item.label}</span>}>
-              {(href) => <a class="underline underline-offset-[.24em]" href={href()}>{item.label}</a>}
-            </Show>
-          </li>
+          <>
+            <Show when={index() > 0}><BreadcrumbSeparator /></Show>
+            <NavigationItem>
+              <Show when={item.href} fallback={<BreadcrumbPage class="font-[650] text-ink">{item.label}</BreadcrumbPage>}>
+                {(href) => <BreadcrumbLink href={href()} class="underline underline-offset-[.24em]">{item.label}</BreadcrumbLink>}
+              </Show>
+            </NavigationItem>
+          </>
         )}</For>
-      </ol>
-    </nav>
+      </BreadcrumbList>
+    </Navigation>
   )
 }

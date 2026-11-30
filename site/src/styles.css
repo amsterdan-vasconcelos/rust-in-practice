@@ -4,6 +4,8 @@
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 @import "tailwindcss" source(".");
+@import "tw-animate-css";
+@import "./styles/solid-ui.css";
 
 @theme {
     --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -40,6 +42,32 @@
     --color-sample: #201d1a;
     --color-sample-text: #f8ede4;
     --color-sample-line: #544538;
+}
+
+@theme inline {
+    --color-background: var(--color-paper);
+    --color-foreground: var(--color-ink);
+    --color-primary: var(--color-rust-button);
+    --color-primary-foreground: #fff;
+    --color-secondary: var(--color-catalog);
+    --color-secondary-foreground: var(--color-ink);
+    --color-muted-foreground: var(--color-muted);
+    --color-accent: var(--color-rust-tint);
+    --color-accent-foreground: var(--color-rust-deep);
+    --color-border: var(--color-line);
+    --color-input: var(--color-line);
+    --color-ring: var(--color-focus);
+    --color-popover: var(--color-surface);
+    --color-popover-foreground: var(--color-ink);
+    --color-card: var(--color-surface);
+    --color-card-foreground: var(--color-ink);
+    --color-destructive: #d44343;
+    --color-sidebar: var(--color-surface);
+    --color-sidebar-foreground: var(--color-ink);
+    --color-sidebar-accent: var(--color-rust-tint);
+    --color-sidebar-accent-foreground: var(--color-rust-deep);
+    --color-sidebar-border: var(--color-line);
+    --color-sidebar-ring: var(--color-focus);
 }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -170,4 +198,12 @@ html[data-theme="dark"] {
     & :where(.hljs-deletion) {
         @apply text-[#f5a0a0];
     }
+}
+
+.navigation-progress [data-slot="progress-track"] {
+    @apply bg-rust-tint;
+}
+
+.navigation-progress [data-slot="progress-indicator"] {
+    @apply w-full bg-rust motion-safe:animate-pulse;
 }

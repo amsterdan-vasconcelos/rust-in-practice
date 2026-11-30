@@ -1,4 +1,6 @@
 import { createSignal, For, Show } from "solid-js"
+import { Button } from "~/components/ui/button"
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 
 export type ReviewQuestion = {
   prompt: string
@@ -21,21 +23,28 @@ export function LessonReview(props: { questions: readonly ReviewQuestion[] }) {
 }
 
 function ReviewItem(props: { question: ReviewQuestion; number: number }) {
-  const [selected, setSelected] = createSignal<number>()
+  const [selected, setSelected] = createSignal<string | null>(null)
   const [confirmed, setConfirmed] = createSignal(false)
 
   return (
     <fieldset class="min-w-0 rounded-xl border border-line bg-surface px-4 pb-4 sm:px-5">
-      <legend class="max-w-full px-1 font-semibold leading-normal text-ink">
+      <legend id={`review-question-${props.number}`} class="max-w-full px-1 font-semibold leading-normal text-ink">
         {props.number}. {props.question.prompt}
       </legend>
-      <div class="mt-2 grid gap-1">
+      <RadioGroup
+        class="mt-2 grid gap-1"
+        name={`review-${props.number}`}
+        aria-labelledby={`review-question-${props.number}`}
+        value={selected()}
+        onValueChange={setSelected}
+        disabled={confirmed()}
+      >
         <For each={props.question.options}>{(option, index) => {
           const correct = () => confirmed() && index() === props.question.correct
-          const incorrect = () => confirmed() && index() === selected() && !correct()
+          const incorrect = () => confirmed() && String(index()) === selected() && !correct()
 
           return (
-            <label
+            <div
               class={[
                 "flex items-start gap-2 rounded-md border px-2 py-1",
                 {
@@ -46,15 +55,12 @@ function ReviewItem(props: { question: ReviewQuestion; number: number }) {
                 },
               ]}
             >
-              <input
-                class="mt-[.4em] size-4 shrink-0 accent-rust focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                type="radio"
-                name={`review-${props.number}`}
-                checked={selected() === index()}
-                disabled={confirmed()}
-                onChange={() => setSelected(index())}
+              <RadioGroupItem
+                value={String(index())}
+                aria-labelledby={`review-option-${props.number}-${index()}`}
+                class="mt-[.32em]"
               />
-              <span>
+              <label id={`review-option-${props.number}-${index()}`} class="flex-1" onClick={() => { if (!confirmed()) setSelected(String(index())) }}>
                 {option}
                 <Show when={correct()}>
                   <span class="block text-sm font-semibold">Resposta correta</span>
@@ -62,23 +68,24 @@ function ReviewItem(props: { question: ReviewQuestion; number: number }) {
                 <Show when={incorrect()}>
                   <span class="block text-sm font-semibold">Sua resposta estava incorreta</span>
                 </Show>
-              </span>
-            </label>
+              </label>
+            </div>
           )
         }}</For>
-      </div>
-      <button
+      </RadioGroup>
+      <Button
+        variant="outline"
         class="mt-3 rounded-md border border-rust-deep px-3 py-1.5 font-semibold text-rust-deep enabled:cursor-pointer enabled:hover:bg-rust-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55"
         type="button"
-        disabled={selected() === undefined || confirmed()}
+        disabled={selected() === null || confirmed()}
         onClick={() => setConfirmed(true)}
       >
         Confirmar resposta
-      </button>
+      </Button>
       <div aria-live="polite">
         <Show when={confirmed()}>
           <p class="mt-3 font-semibold">
-            {selected() === props.question.correct ? "Você acertou." : "Resposta incorreta."}
+            {selected() === String(props.question.correct) ? "Você acertou." : "Resposta incorreta."}
           </p>
           <p class="mt-1">{props.question.explanation}</p>
         </Show>

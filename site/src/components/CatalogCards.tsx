@@ -1,5 +1,7 @@
-import { Button } from "@ui-sdk/solid/button"
+import { Button } from "~/components/ui/button"
 import { For, Show } from "solid-js"
+import { Badge } from "~/components/ui/badge"
+import { Card, CardDescription, CardTitle } from "~/components/ui/card"
 
 type CatalogItem = {
   title: string
@@ -17,12 +19,12 @@ function CardContent(props: { item: CatalogItem }) {
         <Show when={props.item.label}>
           {(label) => <span class="font-mono text-sm leading-[1.4] font-medium text-rust-deep">{label()}</span>}
         </Show>
-        <span class={"text-[.8125rem] leading-[1.4] " + (props.item.link ? "text-rust-deep" : "text-muted")}>
+        <Badge variant="outline" class={"rounded-md " + (props.item.link ? "text-rust-deep" : "text-muted")}>
           {props.item.link ? "Disponível" : "Em breve"}
-        </span>
+        </Badge>
       </div>
-      <h3 class="mt-[.4rem] text-[1.4rem] tracking-[-.04em]">{props.item.title}</h3>
-      <p class="text-base leading-[1.55] text-muted">{props.item.description}</p>
+      <CardTitle role="heading" aria-level={3} class="mt-[.4rem] font-heading text-[1.4rem] font-bold tracking-[-.04em]">{props.item.title}</CardTitle>
+      <CardDescription class="text-base leading-[1.55] text-muted">{props.item.description}</CardDescription>
       <Show when={props.item.link}>
         {(link) => (
           <span class="mt-auto py-1 text-[.9rem] font-[710] text-rust-deep underline underline-offset-[.2em] group-hover:decoration-[.15em]">
@@ -40,11 +42,12 @@ export function CatalogCards(props: { items: readonly CatalogItem[]; kind: "cour
       class={"grid grid-cols-1 gap-[.68rem] sm:grid-cols-2 sm:gap-[.85rem] " + (props.kind === "courses" ? "lg:grid-cols-3" : "lg:grid-cols-4")}
     >
       <For each={props.items}>{(item) => (
-        <Show when={item.link} fallback={<article class={card + " border-line bg-surface"}><CardContent item={item} /></article>}>
+        <Show when={item.link} fallback={<Card class={card + " border-line bg-surface"}><CardContent item={item} /></Card>}>
           {(link) => (
             <Button
-              class={card + " group border-rust-line bg-rust-tint hover:border-rust hover:bg-rust-hover"}
-              render={(linkProps) => <a {...linkProps} href={link().href} />}
+              variant={null} size={null}
+              class={card + " group h-auto justify-start whitespace-normal text-left border-rust-line bg-rust-tint hover:border-rust hover:bg-rust-hover"}
+              as="a" href={link().href}
             >
               <CardContent item={item} />
             </Button>

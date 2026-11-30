@@ -1,5 +1,8 @@
 import { useLocation } from "@solidjs/router"
 import { createMemo, For, Match, NoHydration, Show, Switch } from "solid-js"
+import { Button } from "~/components/ui/button"
+import { Card } from "~/components/ui/card"
+import { SidebarHeader, SidebarMenu, SidebarMenuItem } from "~/components/ui/sidebar"
 import { Glossary } from "../../components/glossary/Glossary"
 import { Sidebar } from "../../components/Sidebar"
 import { Chapter as LessonSection, Lesson, LessonNumber } from "../../components/lesson/Lesson"
@@ -30,9 +33,9 @@ function LessonLinks(props: {
 }) {
   return (
     <nav aria-label="Aulas do curso">
-      <ol class="grid list-none gap-1">
+      <SidebarMenu class="grid list-none gap-1">
         <For each={lessons}>{(lesson) => (
-          <li>
+          <SidebarMenuItem>
             <a
               href={lesson.href}
               aria-current={props.current === lesson.href ? "page" : undefined}
@@ -49,9 +52,9 @@ function LessonLinks(props: {
               </span>
               <span>{lesson.title}</span>
             </a>
-          </li>
+          </SidebarMenuItem>
         )}</For>
-      </ol>
+      </SidebarMenu>
     </nav>
   )
 }
@@ -63,11 +66,11 @@ function CourseSidebar(props: { current?: string }) {
         <Sidebar label="Aulas do curso" activeItem={props.current}>
           {(close) => (
             <>
-              <div data-scroll-header class="sticky top-0 z-10 grid gap-2 border-b border-line bg-surface p-4">
+              <SidebarHeader data-scroll-header class="sticky top-0 z-10 grid gap-2 border-b border-line bg-surface p-4">
                 <a href={coursePath} onClick={close} class="w-fit font-heading text-xl font-[740] tracking-tight text-ink hover:text-rust-deep">{courseTitle}</a>
                 <a class={textLink + " w-fit text-sm"} href={coursePath + "#busca"} onClick={close}>Busca e glossário</a>
                 <a class={textLink + " w-fit text-sm"} href={article.href}>Ler o artigo original</a>
-              </div>
+              </SidebarHeader>
               <div class="p-3">
                 <LessonLinks current={props.current} close={close} />
               </div>
@@ -103,7 +106,7 @@ function Overview(props: { last?: string }) {
       <section id="sumario" aria-labelledby="sumario-titulo" class="grid gap-3">
         <h2 id="sumario-titulo" class="text-2xl tracking-tight">Sumário</h2>
         <Show when={lastLesson()}>
-          {(lesson) => <a href={lesson().href} class={control + " w-fit"}>Retomar aula {lesson().number} · {lesson().title}</a>}
+          {(lesson) => <Button as="a" href={lesson().href} variant="outline" class={control + " h-auto w-fit whitespace-normal"}>Retomar aula {lesson().number} · {lesson().title}</Button>}
         </Show>
         <ol class="grid list-none divide-y divide-line border-y border-line">
           <For each={courseLessons}>{(lesson) => (
@@ -141,9 +144,6 @@ function LessonLinksPager(props: { lesson: CourseLesson }) {
   const next = () => lessons[props.lesson.number]
   return (
     <LessonPagination
-      page={props.lesson.number}
-      pageCount={lessons.length}
-      getHref={(page) => lessons[page - 1].href}
       previous={previous() && { href: previous().href, title: previous().title, caption: "Aula anterior" }}
       next={next()
         ? { href: next().href, title: next().title, caption: "Próxima aula" }
@@ -166,14 +166,16 @@ function LessonReading(props: {
           <h1 id="lesson-title" class="text-[clamp(2.2rem,6.75vw,4.1rem)] font-[780] tracking-[-.055em] wrap-anywhere">{props.lesson.title}</h1>
           <p class="max-w-[68ch] text-lg leading-relaxed text-muted">{props.lesson.description}</p>
         </header>
-        <nav aria-label="Seções da aula" class="grid gap-2 rounded-lg border border-line bg-surface p-4">
-          <h2 class="text-base">Nesta aula</h2>
-          <ul class="grid list-none gap-2">
-            <For each={props.lesson.sections}>{(section) => (
-              <li><a href={"#" + section.id} class={textLink + " text-sm aria-[current=location]:font-bold"} aria-current={activeSection() === section.id ? "location" : undefined}>{section.title}</a></li>
-            )}</For>
-          </ul>
-        </nav>
+        <Card class="rounded-lg border border-line bg-surface p-4">
+          <nav aria-label="Seções da aula" class="grid gap-2">
+            <h2 class="text-base">Nesta aula</h2>
+            <ul class="grid list-none gap-2">
+              <For each={props.lesson.sections}>{(section) => (
+                <li><a href={"#" + section.id} class={textLink + " text-sm aria-[current=location]:font-bold"} aria-current={activeSection() === section.id ? "location" : undefined}>{section.title}</a></li>
+              )}</For>
+            </ul>
+          </nav>
+        </Card>
         <div class="inline-code grid min-w-0 gap-8 leading-[1.72] wrap-anywhere text-ink">
           <For each={props.lesson.sections}>{(section, index) => (
             <LessonSection id={section.id} title={section.title}>

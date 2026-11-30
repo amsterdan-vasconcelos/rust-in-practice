@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "O tipo de destino pode determinar se a coleta processa todos os valores ou se encerra na primeira falha.",
+  description: "Uma linha inválida deve parar a importação? Veja como o tipo escolhido em collect() expressa essa decisão.",
   glossary: ["iterators", "result", "option", "map", "question_mark", "fallible_conversion"],
   sections: [
     {
@@ -9,7 +9,8 @@ export default {
       title: "O destino muda quais itens são processados",
       terms: ["Coleta com falha", "Interrupção na primeira falha"],
       blocks: [
-        "Cada conversão gera um `Result`. A coleta em `Vec<Result<u32, _>>` trata cada resultado como item do vetor e registra até as falhas. Já o destino `Result<Vec<u32>, _>` devolve o primeiro erro e interrompe a cadeia. O tipo interno, neste caso `Vec<u32>`, recebe os valores bem-sucedidos se a coleta terminar com sucesso.",
+        "Imagine uma importação que recebe três quantidades em texto, `12`, `invalido` e `36`. A tentativa de converter cada entrada devolve um `Result`. Agora a loja tem uma escolha. Ela quer saber o que aconteceu com cada linha ou já pode parar no primeiro erro?",
+        "Observe as duas chamadas a `collect()`. A primeira usa um vetor de resultados. A segunda usa um resultado que pode conter um vetor. Para enxergar onde a segunda para, o exemplo imprime cada entrada que chega à conversão nessa cadeia.",
         {
           kind: "program",
           code: `use std::collections::HashSet;
@@ -40,6 +41,7 @@ fn main() {
 }`,
           output: "Tentativa: 12\nTentativa: invalido\nResultados individuais: 3\nA coleta em Result falhou: true\nDistintos: 2\nOption sem todos os itens: true",
         },
+        "Leia os tipos de fora para dentro. Em `Vec<Result<u32, _>>`, o destino é um vetor. Cada `Ok` ou `Err` ocupa uma posição, então a primeira coleta guarda as três respostas. Em `Result<Vec<u32>, _>`, o destino é um `Result`. Ele devolve `Err` assim que encontra a falha. Só devolve `Ok` com o vetor se todos os itens forem válidos.",
         {
           kind: "diagram",
           caption: "O vetor mantém as três respostas. Result encerra o consumo no primeiro erro.",
@@ -48,7 +50,8 @@ fn main() {
             ["Result de vetor", "12 → falha", "Erro de conversão"],
           ],
         },
-        "Na segunda cadeia, o valor `36` nunca chega à closure. A mesma regra aceita `Result<HashSet<_>, _>`, cujo destino interno reúne valores únicos. `Option<Vec<_>>` segue ideia análoga. A presença de um `None` interrompe a coleta. Essa comparação adapta o exemplo de coleta falível discutido por Matthias Endler.",
+        "A saída mostra as tentativas de converter `12` e `invalido` na segunda coleta. O texto `36` nunca chega à closure dessa cadeia. Enquanto todos os itens derem certo, o tipo dentro de `Ok` decide como juntá-los. No exemplo com `Result<HashSet<_>, _>`, dois valores iguais ocupam uma única posição no conjunto.",
+        "Com `Option<Vec<_>>`, a pergunta muda para “cada item tem um valor?”. O primeiro `None` interrompe a coleta e vira o resultado da cadeia. Esses exemplos adaptam a discussão de Matthias Endler sobre a coleta que muda de comportamento conforme o destino.",
       ],
       references: [
         { title: "Thinking in Traits — composição que altera o comportamento", href: "https://corrode.dev/blog/thinking-in-traits/" },
@@ -60,7 +63,7 @@ fn main() {
       title: "Validação em lote para um catálogo",
       terms: ["TryFrom", "Falha parcial"],
       blocks: [
-        "Uma importação pode precisar de duas políticas. Para registrar todas as linhas inválidas, um vetor de resultados preserva a posição de cada tentativa. Para aceitar o lote apenas quando as entradas são válidas, `Result<Vec<_>, _>` encerra na primeira rejeição. Ambas podem se apoiar na mesma conversão `TryFrom`.",
+        "Vamos aplicar as duas políticas ao cadastro de produtos. O código do produto deve ter algum conteúdo depois de remover os espaços das pontas. `TryFrom<&str>` concentra essa regra em um lugar. Veja por onde passam `A1`, a entrada vazia e `B2`.",
         {
           kind: "program",
           code: `struct ProductCode(String);
@@ -103,15 +106,17 @@ fn main() {
 }`,
           output: "Erros encontrados: 1\nFalha no lote: true\nFalha no loop: true\nCódigo validado: B2",
         },
-        "No loop escrito à mão, um `match` poderia adicionar o valor de `Ok` ou retornar `Err`. A versão com `?` concentra essas duas ações em uma linha. `collect()` usa a implementação de `FromIterator` de `Result` para realizar essa mesma política de parada. Qualquer log, chamada HTTP ou gravação feita antes da falha continua realizada. Uma importação que exige atomicidade no banco precisa de uma transação própria.",
+        "Para corrigir todos os erros de uma planilha de uma vez, guarde um vetor de resultados. Cada resposta mantém a posição da linha correspondente. Se o objetivo é obter um lote só quando todas as linhas estiverem válidas, `Result<Vec<_>, _>` devolve a primeira rejeição.",
+        "Compare essa segunda coleta com o laço de `validate`. Dentro de `products.push(ProductCode::try_from(entry)?)`, o `?` deixa seguir o código validado ou retorna o erro. Um `match` poderia escrever os dois caminhos separadamente. `collect()` aplica a mesma política de parada pela implementação de `FromIterator` para `Result`.",
+        "Neste exemplo, o laço só constrói valores em memória. Se ele já tivesse escrito uma linha no banco ou chamado um serviço antes da falha, o erro não desfaria esse efeito. Uma importação que exige gravação atômica precisa tratar isso numa transação do banco.",
       ],
     },
     {
       id: "sintese",
       title: "Contratos e composição no desenho de tipos",
       blocks: [
-        "Uma `struct` reúne valores. Um `enum` declara alternativas conhecidas. Um newtype cria uma fronteira entre valores de mesma representação. Uma trait expressa uma capacidade compartilhada e um bound seleciona onde ela é exigida.",
-        "Implementações condicionais liberam operações para combinações compatíveis. Wrappers podem manter o contrato enquanto alteram o comportamento e métodos padrão oferecem operações que se apoiam nas capacidades já implementadas. A escolha entre esses recursos depende dos valores que precisam ser compostos, da política que o contrato comunica e dos efeitos que o consumidor deve conseguir observar.",
+        "Volte à loja por um momento. O estado do pedido cabe em um enum quando a lista de estados é conhecida. Um código de produto ganha um tipo próprio quando precisa passar por validação. Para enviar avisos por canais que podem mudar, a função pede a capacidade de `Notifier`. Cada escolha nasce de algo que o código precisa representar ou fazer.",
+        "No importador, a assinatura do destino de `collect()` já diz se veremos todas as tentativas ou só a primeira falha. Em outros pontos, um bound habilita uma operação para os tipos certos, ou um wrapper acrescenta comportamento a uma operação existente. Ao ler a próxima assinatura em Rust, siga os valores. Veja o que cada parte pede, o que devolve e em que ponto uma falha pode mudar o percurso.",
       ],
     },
   ],

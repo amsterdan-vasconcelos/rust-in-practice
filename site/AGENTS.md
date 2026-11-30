@@ -89,6 +89,13 @@ Use essa definição no corpo e no índice.
 - Dentro de cada bloco, separe a criação das pastas, a declaração dos módulos e a implementação. Crie apenas as pastas da etapa atual. Declare os módulos do pai até o arquivo folha e introduza cada arquivo de apoio antes do código que o usa. Se um `mod.rs` for crescer em outra etapa, mostre sua versão cumulativa quando chegar a hora.
 - Mantenha a sequência do roteiro na documentação do projeto prático. Ao revisar, percorra os blocos como um aluno que está copiando e executando os exemplos na ordem da página.
 
+## Autoria e revisão de Traits em prática
+
+- Escreva como em uma conversa paciente. Comece com uma situação concreta e mostre o que o código precisa fazer. Introduza os termos técnicos quando o exemplo já der base para entendê-los. Use situações de notificações, pedidos, produtos e repositórios para retomar ideias entre aulas.
+- Alterne explicações, recortes de código e resultados. Divida assinaturas e decisões de arquitetura em passos curtos. Fale diretamente com quem lê, use “vamos” no desenvolvimento dos exemplos e responda no texto às perguntas que fizer. O curso segue um formato de leitura, sem exercícios, quizzes, FAQ, formulário de dúvidas ou chatbot.
+- Explique decisões pelo contexto e pelo efeito no código. Evite atribuir preferências, recomendações ou experiência profissional ao autor do site. Use tabelas e diagramas quando ajudarem a acompanhar um exemplo, com texto que ligue a imagem à explicação.
+- Ao revisar, leia cada seção do início ao fim. Confira se cada parágrafo prepara o próximo, se os termos são explicados antes de o raciocínio depender deles e se o tom de conversa chega também às explicações de sintaxe e arquitetura. Preserve a profundidade, a sequência e os exemplos. Distinga as ideias de [Thinking in Traits, de Matthias Endler](https://corrode.dev/blog/thinking-in-traits/) das adaptações e dos exemplos criados para o curso.
+
 ## Glossário compartilhado
 
 - Cubra, de preferência, todos os conceitos relevantes apresentados ou usados no capítulo, inclusive nos blocos de código e nos testes. Cada glossário tem no máximo 10 verbetes. Se o capítulo trouxer mais conceitos, priorize os novos e os indispensáveis para acompanhar o raciocínio. Agrupe termos relacionados quando fizer sentido e explique os demais no texto. Capítulos de revisão, encerramento ou conferência podem ter menos verbetes ou dispensar o glossário quando não houver conceitos a retomar.

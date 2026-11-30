@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "Os bounds podem restringir só uma implementação e relacionar capacidades entre tipos de diferentes bibliotecas.",
+  description: "Um lote pode guardar qualquer item. O que precisa mudar para que ele também possa ser clonado?",
   glossary: ["clone", "trait", "generics", "from_into", "fallible_conversion", "to_string"],
   sections: [
     {
@@ -9,7 +9,8 @@ export default {
       title: "Clone pertence à operação que o exige",
       terms: ["Implementação condicional", "Clone"],
       blocks: [
-        "`Batch<T>` pode armazenar qualquer tipo adequado a um vetor. Apenas a implementação de `Clone` exige `T: Clone`. No exemplo, um item sem `Clone` cabe no contêiner, mas tentar clonar esse lote falharia.",
+        "Imagine um importador que reúne itens em lotes. Um lote de nomes de clientes pode ser duplicado antes de receber ajustes. Um lote de sessões, por outro lado, pode só precisar manter os valores juntos. Dá para usar o mesmo `Batch<T>` nesses dois casos?",
+        "Veja onde entra `T: Clone`. A condição aparece no bloco que implementa `Clone`, enquanto a declaração de `Batch<T>` só guarda um vetor de itens.",
         {
           kind: "program",
           code: `struct Batch<T> {
@@ -39,7 +40,8 @@ fn main() {
 }`,
           output: "Cliente\nSessão 7",
         },
-        "Colocar `T: Clone` na declaração da struct restringiria até a construção de um lote. Essa restrição, por si só, não forneceria o método `clone`. Para a struct com um único campo `Vec<T>` mostrada aqui, `#[derive(Clone)]` gera a clonagem condicional. O exemplo adapta o wrapper discutido no artigo de Matthias Endler.",
+        "O lote de `String` pode chamar `clone()`, porque o método sabe duplicar cada item do vetor. O lote de `ImportSession` continua válido e pode ser lido normalmente. Se você tentasse cloná-lo, faltaria uma implementação de `Clone` para seus itens.",
+        "Exigir `T: Clone` na própria `struct` impediria até a criação desse segundo lote. Para o lote de um único campo `Vec<T>`, `#[derive(Clone)]` pode gerar a implementação condicional que escrevemos à mão. Esse exemplo adapta o lote apresentado por Matthias Endler.",
       ],
       references: [{ title: "Thinking in Traits — capacidades condicionais", href: "https://corrode.dev/blog/thinking-in-traits/" }],
     },
@@ -48,7 +50,7 @@ fn main() {
       title: "Uma implementação para todos os tipos compatíveis",
       terms: ["Blanket implementation", "Coerência"],
       blocks: [
-        "`impl<T: Named> Greet for T` fornece `Greet` a todos os tipos que implementam `Named`. É uma blanket implementation. A implementação anterior também é genérica, mas seu alvo é a família `Batch<T>`.",
+        "Agora pense em uma tela que cumprimenta clientes e outros usuários pelo nome. Dá para escrever a saudação uma vez se cada tipo oferecer um método `name()`. A trait `Named` pede esse método e `Greet` descreve a operação de cumprimentar.",
         {
           kind: "program",
           code: `trait Named {
@@ -77,7 +79,8 @@ fn main() {
 }`,
           output: "Olá, Ana",
         },
-        "Uma implementação adicional de `Greet` para `Customer` entraria em conflito. Para esse tipo, as duas regras seriam aplicáveis. O compilador rejeita a sobreposição em vez de escolher uma versão específica.",
+        "O bloco `impl<T: Named> Greet for T` diz que qualquer `T` que saiba fornecer seu nome recebe a saudação. Por isso `Customer` só precisa implementar `Named` para que `.greet()` funcione. Essa regra geral se chama `blanket implementation`. Seu alvo é todo tipo compatível, enquanto a implementação anterior valia para a família `Batch<T>`.",
+        "E se acrescentarmos outra implementação de `Greet` específica para `Customer`? Assim que `Customer` implementa `Named`, as duas regras passam a servir para o mesmo par de tipo e trait. O Rust rejeita essa sobreposição com o erro mostrado abaixo. Esse é um aspecto da coerência das implementações.",
         {
           kind: "invalid",
           code: `trait Named {}
@@ -103,7 +106,7 @@ fn main() {
       title: "Display, From e suas implementações complementares",
       terms: ["Display", "From e Into", "TryFrom"],
       blocks: [
-        "Tipos que implementam `Display` recebem `ToString` pela regra da biblioteca padrão. Isso permite, por exemplo, formatar um SKU para exibição. Quando a conversão move dados sem falha, `From<Origem> for Destino` também oferece `Into<Destino> for Origem`, na mesma direção. `TryFrom` representa conversões que podem falhar.",
+        "Vamos usar a mesma ideia para exibir um código de produto. Ao imprimir o SKU, queremos ver `SKU A-42`. Para construir uma etiqueta, queremos aproveitar o valor interno `A-42`. Compare como as duas operações usam o mesmo valor.",
         {
           kind: "program",
           code: `use std::fmt;
@@ -132,7 +135,9 @@ fn main() {
 }`,
           output: "SKU A-42\nA-42\nCabe em u8: false",
         },
-        "`to_string()` empresta o SKU para formatá-lo. A chamada `sku.into()` consome o SKU para mover a string para `Label`. Em uma integração de ERP, escolher entre um empréstimo, uma cópia e a transferência de posse faz parte do contrato de conversão.",
+        "A primeira chamada, `sku.to_string()`, empresta `sku`. Conseguimos chamá-la depois de implementar `Display` porque a biblioteca padrão já fornece `ToString` aos tipos que implementam `Display`. O corpo de `fmt` decide que texto sai na tela.",
+        "Para criar a etiqueta, escrevemos `From<Sku> for Label`. Com essa implementação, a biblioteca fornece a conversão equivalente `Into<Label>` para `Sku`. As duas expressam a mesma direção, do SKU para a etiqueta. Aqui `sku.into()` consome o valor e move sua `String` para `Label`.",
+        "Converter `300_u16` para `u8` é outro caso. O valor ultrapassa o que cabe em `u8`, então usamos `TryFrom` para que a falha apareça no `Result`. Ao desenhar uma conversão, essas duas perguntas ajudam. A operação precisa ficar com o valor original? E toda entrada válida do tipo de origem cabe no destino?",
       ],
       references: [
         { title: "ToString na biblioteca padrão", href: "https://doc.rust-lang.org/std/string/trait.ToString.html" },

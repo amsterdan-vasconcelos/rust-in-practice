@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "O despacho estático e o dinâmico oferecem formas diferentes de escolher a implementação de uma operação.",
+  description: "Quando o Rust descobre se o aviso será enviado por e-mail ou SMS? A assinatura da função muda a resposta.",
   glossary: ["trait", "generics", "ownership", "arc", "async"],
   sections: [
     {
@@ -9,7 +9,7 @@ export default {
       title: "Três assinaturas para uma capacidade",
       terms: ["Despacho estático", "Monomorfização", "Despacho dinâmico", "Vtable"],
       blocks: [
-        "A função genérica e a versão com `impl Trait` no argumento usam despacho estático. A implementação é conhecida na compilação. O compilador pode gerar versões especializadas para os tipos usados, processo chamado monomorfização. Na versão `&dyn Notifier`, a chamada usa despacho dinâmico para selecionar a implementação em execução por meio de uma tabela de métodos, a vtable.",
+        "O aviso continua sendo `Pedido aprovado`. Desta vez, a loja pode escolher o canal por configuração ou guardar dois canais numa lista. Vamos olhar três funções que chamam o mesmo `send` e ver quando cada uma descobre qual implementação usar.",
         {
           kind: "program",
           code: `trait Notifier {
@@ -57,6 +57,8 @@ fn main() {
 }`,
           output: "E-mail: Pedido aprovado\nSMS: Pedido aprovado\nE-mail: Pedido aprovado\nSMS: Pedido aprovado",
         },
+        "Nas duas primeiras chamadas, o compilador conhece o tipo que chega. Ele pode gerar uma versão da função para cada tipo usado, processo chamado monomorfização. Como o método fica escolhido na compilação, chamamos isso de despacho estático. Tanto `<T: Notifier>` quanto `&impl Notifier` no argumento usam essa forma.",
+        "Agora acompanhe o laço. As referências a `Email` e `Sms` entram na mesma lista porque passam a ter o tipo `&dyn Notifier`. Esse empréstimo carrega acesso ao valor e à vtable, a tabela que aponta para os métodos dele. Cada passagem pelo laço usa a tabela do canal correspondente. Essa escolha em execução é o despacho dinâmico.",
         {
           kind: "diagram",
           caption: "O contrato é o mesmo. Muda o momento em que a chamada identifica a implementação.",
@@ -65,7 +67,8 @@ fn main() {
             ["&dyn Notifier", "Vtable da instância", "Método do tipo concreto"],
           ],
         },
-        "Um parâmetro genérico nomeado pode relacionar argumentos, como `fn compare<T: Notifier>(a: &T, b: &T)`. Duas ocorrências de `&impl Notifier` em argumentos são independentes. No retorno, `-> impl Notifier` oculta um único tipo concreto escolhido pela função. O exemplo sempre produz `Email`. Retornar `Email` em um braço e `Sms` em outro não satisfaria essa assinatura.",
+        "Quando dois argumentos precisam ter o mesmo tipo, dê um nome a ele. Em `fn compare<T: Notifier>(a: &T, b: &T)`, ambos usam `T`. Se cada argumento for escrito como `&impl Notifier`, as escolhas são independentes.",
+        "No retorno, a leitura muda. `mailer() -> impl Notifier` diz que a função escolhe um tipo concreto e revela ao chamador apenas a capacidade de notificar. Aqui esse tipo é sempre `Email`. Se tentássemos retornar `Email` de um braço e `Sms` do outro, faltaria um tipo concreto comum.",
       ],
       references: [
         { title: "impl Trait em argumentos e no retorno", href: "https://doc.rust-lang.org/reference/types/impl-trait.html" },
@@ -77,8 +80,9 @@ fn main() {
       title: "Propriedade, compatibilidade e custo de uma fronteira",
       terms: ["Compatibilidade com dyn", "Trait object", "Box", "Arc"],
       blocks: [
-        "`&dyn Notifier` empresta um valor e não exige alocação no heap por si só. `Box<dyn Notifier>` detém a posse do conteúdo. `Arc<dyn Notifier + Send + Sync>` permite posse compartilhada por contagem de referências atômica e exige as capacidades necessárias para compartilhar entre threads. Essas escolhas de propriedade são separadas da escolha de usar despacho dinâmico.",
-        "Para ser usada com `dyn`, uma trait precisa cumprir as regras de compatibilidade da linguagem. Um método despachável não pode ter parâmetros de tipo próprios nem devolver o tipo concreto `Self`. Uma restrição `where Self: Sized` pode reservar esses métodos para valores concretos e manter os demais disponíveis no objeto. Uma restrição `Self: Sized` na trait inteira impede o objeto.",
+        "Se a função só precisa usar o canal durante a chamada, `&dyn Notifier` empresta o valor e essa referência não exige alocação no heap por si só. Para guardar o valor com um único dono, `Box<dyn Notifier>` dá à caixa a posse do conteúdo.",
+        "Se várias partes do serviço precisam compartilhar a posse entre threads, `Arc<dyn Notifier + Send + Sync>` usa uma contagem de referências atômica. Os bounds `Send` e `Sync` exigem, respectivamente, que o valor possa ser enviado e que referências a ele possam ser compartilhadas entre threads. Primeiro decida quem precisa manter o canal. Depois veja se o despacho dinâmico ajuda nessa fronteira.",
+        "Dá para usar qualquer trait com `dyn`? A tabela precisa apontar para operações despacháveis sem conhecer o tipo concreto na assinatura da chamada. Por isso um método despachável não pode ter parâmetros de tipo próprios nem retornar o próprio `Self`. Veja a diferença entre as duas operações de `Storage`.",
         {
           kind: "excerpt",
           code: `trait Storage {
@@ -93,7 +97,8 @@ fn read_one(store: &dyn Storage) -> Option<String> {
     store.get("a")
 }`,
         },
-        "O objeto pode chamar `get`, mas `empty` exige um tipo concreto. Pela mesma regra de compatibilidade, um método `async fn` nativo de uma trait não pode ser despachado por `dyn`. Uma interface dinâmica pode explicitar um futuro encaixotado no retorno. A crate `async-trait` pode produzir essa forma, com a alocação e as restrições de lifetimes e de `Send` correspondentes. Uma interface genérica pode usar o método assíncrono nativo sem exigir essa abordagem.",
+        "Em `read_one`, podemos chamar `get` porque a operação recebe a referência e devolve o mesmo tipo de resultado para qualquer implementação. Já `empty()` é uma função associada que constrói o tipo concreto. `where Self: Sized` reserva essa função para o uso com tipos de tamanho conhecido, preservando o acesso a `get` pelo objeto. Se exigíssemos `Self: Sized` na trait inteira, `dyn Storage` ficaria indisponível.",
+        "Uma chamada assíncrona acrescenta outra peça. O `async fn` nativo de uma trait devolve um futuro cujo tipo concreto fica oculto e não é despachável por `dyn`. Uma API dinâmica pode declarar um futuro encaixotado no retorno. A crate `async-trait` pode gerar essa forma, com a alocação e as condições de lifetimes e de `Send` correspondentes. Com uma interface genérica, a função pode usar o `async fn` nativo diretamente.",
         {
           kind: "table",
           caption: "Escolhas para um caso de uso de backend",
@@ -104,7 +109,8 @@ fn read_one(store: &dyn Storage) -> Option<String> {
             ["Trait object", "A seleção ocorre por configuração em execução ou os valores precisam dividir uma coleção.", "O tipo concreto fica oculto na fronteira, e a chamada usa indireção."],
           ],
         },
-        "O despacho estático pode favorecer inlining, mas especializações adicionais podem afetar compilação e tamanho de binário. O despacho dinâmico pode reduzir a propagação de parâmetros genéricos e o número de especializações. O impacto final depende do código e das otimizações. Em um serviço de ERP, a decisão também afeta como dependências e erros aparecem nas assinaturas.",
+        "Imagine um serviço que escolhe o repositório ao subir. Se ele usa um único adaptador conhecido, o tipo concreto pode bastar. Se cada aplicação escolhe um tipo conhecido ao compilar, o genérico dá essa liberdade, mas o parâmetro pode aparecer no estado do serviço e em outras funções. Se a escolha chega pela configuração em execução, o objeto de trait pode concentrá-la na montagem do serviço.",
+        "O compilador pode fazer inlining quando conhece o método, e especializações extras podem também aumentar o tempo de compilação ou o binário. O despacho dinâmico chama o método por indireção e pode reduzir o número de especializações. O efeito depende de quanto código usa essa fronteira e das otimizações aplicadas.",
       ],
       references: [
         { title: "Compatibilidade com dyn na Rust Reference", href: "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility" },

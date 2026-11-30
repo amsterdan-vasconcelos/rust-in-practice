@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "Read e Write mostram como combinar operações sem confundir a capacidade de um tipo com as condições de um valor.",
+  description: "O mesmo código lê de um arquivo e da memória. Depois, veja o que muda quando o arquivo só permite leitura.",
   glossary: ["trait", "ownership", "result", "question_mark", "generics"],
   sections: [
     {
@@ -9,7 +9,8 @@ export default {
       title: "A leitura depende de Read",
       terms: ["Read", "Write", "Result", "Operador ?"],
       blocks: [
-        "`Read` e `Write` descrevem operações independentes. O bound `R: Read` permite usar os métodos de leitura, inclusive `read_to_string`. Uma função que usa as duas capacidades pode pedir `T: Read + Write`. Cada operação continua sujeita às condições do recurso usado.",
+        "Imagine que um importador de pedidos normalmente lê um arquivo. Para testar a leitura de um texto curto, seria prático fornecer os mesmos bytes direto da memória. O que a função precisa receber para atender aos dois casos?",
+        "Ela precisa de uma fonte que saiba fornecer bytes. É isso que `R: Read` exige. No exemplo, `Cursor` faz esse papel para o texto em memória e `File` faz o mesmo para o arquivo. Rode o programa em um diretório descartável, pois ele cria e remove um arquivo de exemplo.",
         {
           kind: "program",
           code: `use std::{
@@ -41,7 +42,9 @@ fn main() -> io::Result<()> {
 }`,
           output: "Fonte em memória\nFonte em arquivo",
         },
-        "`mut source` permite que a função empreste a fonte mutavelmente. A leitura avança o cursor e escreve no texto recebido como `&mut content`. `io::Result<String>` representa texto lido ou erro de I/O. `?` continua com o valor de `Ok` ou encerra a função propagando o erro. A leitura até o fim pode falhar, inclusive se os bytes não formarem UTF-8 válido.",
+        "A função chama `read_to_string` em `source`. Para avançar a posição da leitura, o método precisa de acesso mutável à fonte, por isso o argumento é `mut source`. O `&mut content` libera a escrita na `String` que vai receber o texto.",
+        "E se o arquivo falhar durante a leitura ou os bytes não formarem texto UTF-8 válido? `io::Result<String>` dá lugar aos dois resultados possíveis. Com `?`, a função segue quando a leitura dá certo e retorna o erro ao chamador quando falha. `Ok(content)` devolve o texto quando todo o caminho funciona.",
+        "A escrita usada para preparar o arquivo é outra capacidade, descrita por `Write`. Uma função que precisa ler e escrever na mesma fonte pode pedir `T: Read + Write`. A nossa função de leitura só precisa de `Read`.",
       ],
       references: [
         { title: "Read::read_to_string na biblioteca padrão", href: "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string" },
@@ -52,7 +55,8 @@ fn main() -> io::Result<()> {
       id: "acesso-controlado",
       title: "O modo de abertura pertence ao valor",
       blocks: [
-        "`File` implementa `Read` e `Write` como tipo. Um `File` obtido com `File::open` é aberto para leitura e uma tentativa de escrita pode falhar. A trait garante a disponibilidade do método. O estado do arquivo, as permissões e o sistema em que ele roda influenciam seu resultado.",
+        "Agora acompanhe o arquivo que passa pela chamada `File::open(path)`. Ele é aberto para leitura. O tipo `File` oferece métodos de `Write`, então o compilador aceita uma tentativa de escrita, mas a escrita falha em execução porque esse arquivo foi aberto só para leitura. O modo de abertura e as permissões dizem o que dá para fazer com aquele recurso. A implementação da trait pertence ao tipo.",
+        "Para distinguir os dois acessos já no código, podemos colocar `File` dentro de dois tipos. O primeiro expõe só leitura. O segundo abre um arquivo existente para escrita e expõe os métodos de `Write`. Observe para onde cada operação é encaminhada.",
         {
           kind: "excerpt",
           code: `use std::{
@@ -89,7 +93,8 @@ impl Write for WriteOnlyFile {
     }
 }`,
         },
-        "Com o campo privado, a API pública do módulo pode controlar a construção e expor só a capacidade correspondente. `open` do wrapper de escrita abre um arquivo existente em modo de escrita. Os erros continuam no contrato. No CRM, uma rotina de relatório também pode receber apenas leitura de clientes, enquanto um importador recebe escrita. A divisão é útil quando os consumidores realmente têm permissões ou comportamentos independentes.",
+        "Os métodos chamam `self.0`, o `File` de dentro. Com esse campo privado em um módulo que controla a construção, o código que usa os tipos recebe apenas as operações que o módulo decidiu disponibilizar.",
+        "Essa divisão barra certos usos na compilação. Ainda precisamos tratar erros de I/O, como falta de espaço durante a escrita. Num repositório de clientes, o mesmo raciocínio permite oferecer apenas leitura aos relatórios e escrita ao importador, se o fluxo de cada um pedir acessos diferentes.",
       ],
       references: [{ title: "File::open e opções de abertura", href: "https://doc.rust-lang.org/std/fs/struct.File.html#method.open" }],
     },

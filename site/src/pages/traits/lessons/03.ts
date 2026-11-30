@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "Um serviço de pagamentos delega a operação ao meio escolhido e exige apenas as capacidades que usa.",
+  description: "Cartão, Pix e dinheiro pagam o pedido. Como oferecer parcelamento só onde ele faz sentido?",
   glossary: ["trait", "generics", "ownership"],
   sections: [
     {
@@ -9,21 +9,32 @@ export default {
       title: "Capacidades de cada meio de pagamento",
       terms: ["Composição", "Herança"],
       blocks: [
-        "Herança modela uma especialização a partir de um tipo base. Composição monta um valor a partir de outros valores. No exemplo, um serviço contém um meio de pagamento e encaminha a operação para ele. As traits descrevem capacidades sem exigir uma hierarquia de tipos.",
+        "Imagine o caixa de uma loja. Na hora de confirmar a compra, dinheiro, Pix e cartão servem ao mesmo propósito. Já quando o cliente pede três parcelas, neste exemplo só o cartão consegue atender.",
+        "Uma forma de organizar o código é dar um nome a cada capacidade. `Pay` confirma o pagamento, `Refund` estorna e `Installment` parcela. A tabela mostra quais operações a loja fictícia oferece em cada meio.",
         {
           kind: "table",
           caption: "Regras do sistema fictício",
           columns: ["Meio", "Pay", "Refund", "Installment"],
           rows: [["Cartão", "Sim", "Sim", "Sim"], ["Pix", "Sim", "Sim", "—"], ["Dinheiro", "Sim", "—", "—"]],
         },
-        "A tabela define regras deste exemplo, que podem diferir das condições oferecidas por outros sistemas. Um contrato único com todas as operações obrigaria tipos sem uma capacidade a inventar um comportamento. Uma trait ampla demais pode criar o mesmo problema de uma hierarquia que impõe métodos aos tipos errados.",
+        "O que aconteceria se colocássemos todos os métodos em um contrato só? O pagamento em dinheiro teria de implementar até o parcelamento. Uma hierarquia de herança pode criar o mesmo problema quando o tipo base oferece a todos os tipos derivados uma operação que só alguns suportam.",
+        "O serviço de checkout pode seguir por outro caminho. Ele guarda o meio escolhido e passa a cobrança para ele. Montar um valor com outro valor desse jeito é composição. Vamos ver como o serviço pede apenas a operação de que precisa.",
       ],
     },
     {
       id: "servico-delegado",
       title: "Um serviço composto pelo meio de pagamento",
       blocks: [
-        "O campo `method: T` guarda o meio de pagamento por valor. No bloco `impl<T: Pay> PaymentService<T>`, o bound libera `execute` para serviços cujo meio sabe pagar. `self.method.pay()` é a delegação. A função `split` tem seu próprio bound porque precisa de parcelamento.",
+        "No código, `PaymentService` guarda o meio no campo `method: T`. Quando você cria o serviço com `Cash`, o campo contém aquele valor concreto. Na execução, `self.method.pay()` passa o trabalho ao meio guardado.",
+        {
+          kind: "excerpt",
+          code: `impl<T: Pay> PaymentService<T> {
+    fn execute(&self) {
+        self.method.pay();
+    }
+}`,
+        },
+        "Esse é o mesmo corpo para cartão, Pix e dinheiro. No programa completo, veja como cada meio implementa `Pay` e como as outras operações ficam em contratos separados.",
         {
           kind: "program",
           code: `trait Pay {
@@ -96,14 +107,15 @@ fn main() {
 }`,
           output: "Dinheiro recebido\nPix pago\nCartão pago\nPix estornado\nCartão estornado\nCartão em 3 parcelas",
         },
-        "O fluxo de checkout pode exigir só `Pay`. A etapa de parcelamento pode exigir `Installment` no ponto em que essa opção é oferecida. O exemplo representa apenas a delegação, com operações simuladas.",
+        "O bloco `impl<T: Pay> PaymentService<T>` é o que disponibiliza `execute` para meios que sabem pagar. Já `split` fica em uma função que pede `T: Installment`. Ao seguir a saída no terminal, você vê os três pagamentos, os dois estornos e, por fim, o parcelamento do cartão.",
+        "Mesmo que o cartão saiba fazer tudo isso, o checkout que só confirma o pagamento pode continuar pedindo `Pay`. O requisito de parcelamento entra na etapa em que essa opção aparece para o cliente.",
       ],
     },
     {
       id: "rejeicao-pelo-compilador",
       title: "Uma capacidade ausente aparece na compilação",
       blocks: [
-        "A chamada abaixo falha de propósito. Para executar `split` com `&Pix`, o compilador teria de encontrar `impl Installment for Pix`. A ausência dessa implementação impede a chamada.",
+        "E se o código tentar parcelar via Pix mesmo assim? O exemplo abaixo faz essa chamada de propósito. Procure o bound de `split` e veja qual implementação seria necessária para que a chamada fosse aceita.",
         {
           kind: "invalid",
           code: `trait Installment {
@@ -122,6 +134,7 @@ fn main() {
           error: "E0277",
           output: "E0277 — Pix não implementa Installment.",
         },
+        "O compilador aponta `E0277` porque `Pix` não implementa `Installment`. O erro aparece no ponto que pede essa capacidade, antes de qualquer tentativa de cobrança.",
       ],
       references: [{ title: "Restrições de traits na Rust Reference", href: "https://doc.rust-lang.org/reference/trait-bounds.html" }],
     },

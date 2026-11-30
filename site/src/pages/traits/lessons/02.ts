@@ -1,7 +1,7 @@
 import type { LessonContent } from "../model"
 
 export default {
-  description: "Iterator produz elementos um de cada vez. FromIterator define como cada tipo de destino os usa.",
+  description: "Os mesmos números podem virar um vetor, um conjunto ou até o total de um pedido. O que faz a coleta mudar?",
   glossary: ["trait", "iterators", "option", "generics", "vec"],
   sections: [
     {
@@ -9,7 +9,7 @@ export default {
       title: "Iterator descreve a produção de itens",
       terms: ["Iterator", "Tipo associado", "Option"],
       blocks: [
-        "`Iterator` define o tipo associado `Item`, escolhido por cada implementação. Em um iterador de intervalos como `1..=2`, o item é um número. `next(&mut self)` precisa de acesso mutável porque avança o estado do iterador. `Some(valor)` entrega um item e `None` sinaliza que essa chamada chegou ao fim.",
+        "Antes de juntar vários valores, vamos pedir um de cada vez. Pense em uma lista de pedidos que você percorre do primeiro ao último. Para enxergar cada passo, o exemplo usa só os números de `1..=2` e chama `next()` três vezes.",
         { kind: "program", code: `fn main() {
     let mut items = 1..=2;
 
@@ -17,7 +17,8 @@ export default {
     println!("{:?}", items.next());
     println!("{:?}", items.next());
 }`, output: "Some(1)\nSome(2)\nNone" },
-        "`iter()` percorre a coleção por referência. No próximo exemplo, `copied()` transforma cada `&i32` em `i32`, pois inteiros implementam `Copy`. Chamadas separadas a `iter()` começam percursos separados.",
+        "Na primeira chamada vem `Some(1)`. Na segunda, `Some(2)`. Quando o intervalo termina, ele devolve `None`. Esses dois casos formam o `Option` que o método retorna. Como cada chamada avança o percurso, o método recebe `&mut self` e a variável precisa ser `mut`.",
+        "Nesse intervalo, o que vem dentro de `Some` é um número. Um percurso por nomes poderia entregar texto. `Iterator` chama o tipo do valor produzido de `Item`. Ele é um tipo associado, ou seja, cada implementação escolhe o seu.",
       ],
       references: [{ title: "Iterator::next na biblioteca padrão", href: "https://doc.rust-lang.org/std/iter/trait.Iterator.html#tymethod.next" }],
     },
@@ -26,7 +27,7 @@ export default {
       title: "O destino decide como coletar",
       terms: ["FromIterator", "collect", "Inferência"],
       blocks: [
-        "`collect()` delega a construção a `FromIterator::from_iter`. O bound da assinatura, `B: FromIterator<Self::Item>`, exige que o destino `B` saiba receber os itens do iterador atual. A anotação da variável pode indicar o destino. A alternativa `collect::<Vec<_>>()` escolhe o vetor na própria chamada e deixa o tipo do item para a inferência.",
+        "Agora imagine que o estoque devolveu os números `1, 2, 2, 3`. Para conferir a sequência recebida, guarde os quatro valores em um vetor. Para contar só os códigos distintos, reúna os mesmos valores em um conjunto. Repare que a chamada a `collect()` nos dois caminhos é igual.",
         {
           kind: "diagram",
           caption: "Cada percurso produz os mesmos valores. O tipo de destino decide como armazená-los.",
@@ -53,7 +54,10 @@ fn main() {
 }`,
           output: "[1, 2, 2, 3]\nValores distintos: 3\nAPI\nCanecas: 8",
         },
-        "O vetor preserva a sequência e as repetições. O conjunto guarda elementos únicos e não garante ordem de apresentação. A `String` reúne caracteres e o `HashMap` recebe pares de chave e valor. Os exemplos de texto e mapa adaptam o mecanismo apresentado por Matthias Endler.",
+        "Cada chamada a `iter()` inicia um percurso novo, que empresta os elementos. Por isso, antes de coletar os números, `copied()` transforma cada `&i32` em `i32`. Inteiros podem ser copiados dessa forma porque implementam `Copy`.",
+        "A anotação `let list: Vec<i32>` diz ao compilador qual destino usar. Se quiser indicá-lo na chamada, pode escrever `collect::<Vec<_>>()`. O sublinhado pede que o compilador deduza o tipo dos elementos a partir do iterador.",
+        "Como o mesmo método constrói os dois resultados? Na assinatura, `B: FromIterator<Self::Item>` pede que o destino `B` saiba se construir com o `Item` deste iterador. `collect()` entrega o percurso a `FromIterator::from_iter`. O vetor mantém as repetições e a ordem. `HashSet` guarda cada valor uma vez, sem garantir uma ordem de apresentação.",
+        "As últimas duas coletas usam a mesma ideia com outros itens. `String` junta os caracteres de `API`, e `HashMap` lê cada par como uma chave e seu valor. Os exemplos de texto e mapa adaptam a explicação de Matthias Endler.",
       ],
       references: [
         { title: "Thinking in Traits — composição pelo tipo do item", href: "https://corrode.dev/blog/thinking-in-traits/" },
@@ -64,7 +68,7 @@ fn main() {
       id: "total-de-um-pedido",
       title: "Um destino que soma em vez de armazenar",
       blocks: [
-        "Um total de pedido pode consumir valores em centavos e guardar só a soma. O método genérico `from_iter` recebe qualquer fonte que implemente `IntoIterator<Item = u64>`. `Self` é `OrderTotal`, o tipo que está sendo construído.",
+        "No fechamento de um pedido, o que interessa pode ser apenas o total em centavos. O tipo `OrderTotal` guarda esse número. Ao implementar `FromIterator<u64>`, podemos usar `collect()` para somar os preços conforme eles chegam.",
         {
           kind: "program",
           code: `struct OrderTotal(u64);
@@ -81,7 +85,8 @@ fn main() {
 }`,
           output: "2550 centavos",
         },
-        "Essa soma é didática. Em um sistema financeiro, a política de overflow, a moeda e as regras de arredondamento precisam fazer parte do modelo. Um acumulador que deve relatar overflow pode usar `checked_add` e devolver um `Result`.",
+        "Veja `I: IntoIterator<Item = u64>` na assinatura de `from_iter`. A função aceita uma fonte da qual possa obter um iterador de `u64`. Ela chama `into_iter()`, soma os valores e embrulha o resultado em `Self`, que aqui é `OrderTotal`.",
+        "A saída registra `2550 centavos`. Em um pedido real, ainda seria preciso definir a moeda, as regras de arredondamento e o que acontece se a soma ultrapassar o limite do tipo. Uma função que precisa devolver esse erro pode acumular com `checked_add` e retornar um `Result`.",
       ],
     },
   ],

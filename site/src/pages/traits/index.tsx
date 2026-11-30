@@ -97,8 +97,8 @@ function Overview(props: { last?: string }) {
     <div class="grid max-w-[52rem] gap-8 sm:gap-10">
       <header class="grid gap-3">
         <h1 class="text-[clamp(2.5rem,7vw,4.6rem)] font-[790] tracking-[-.06em]">{courseTitle}</h1>
-        <p class="text-xl font-[620] text-ink">Contratos, composição e decisões de design em Rust</p>
-        <p class="max-w-[68ch] leading-relaxed text-muted">Guia de estudo independente inspirado em <a class={textLink} href={article.href}><cite>Thinking in Traits</cite></a>, de Matthias Endler, publicado no corrode.dev. A divisão em dez aulas, os diagramas e as aplicações a CRM, ERP e e-commerce foram desenvolvidos para este guia.</p>
+        <p class="text-xl font-[620] text-ink">Por que uma mesma função em Rust consegue avisar o cliente por e-mail ou SMS?</p>
+        <p class="max-w-[68ch] leading-relaxed text-muted">Vamos partir desse pedido aprovado e acompanhar o código à medida que a loja ganha novos canais, produtos e formas de guardar dados. As dez aulas deste guia independente se inspiram em <a class={textLink} href={article.href}><cite>Thinking in Traits</cite></a>, de Matthias Endler, publicado no corrode.dev.</p>
       </header>
       <nav aria-label="Seções do guia" class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <For each={contents}>{(item) => <a href={"#" + item.id} class={textLink}>{item.title}</a>}</For>
@@ -131,9 +131,9 @@ function Overview(props: { last?: string }) {
       </section>
       <section id="fontes" aria-labelledby="fontes-titulo" class="grid gap-3 border-t border-line pt-6">
         <h2 id="fontes-titulo" class="text-2xl tracking-tight">Fontes e adaptações</h2>
-        <p class="max-w-[68ch] leading-relaxed text-muted">O artigo de Matthias Endler fundamenta a discussão sobre composição, contratos e o tipo de destino de <code>collect()</code>. Os sistemas de pagamentos, clientes e produtos são exemplos didáticos deste curso. A documentação técnica complementa o artigo nas regras e APIs específicas.</p>
+        <p class="max-w-[68ch] leading-relaxed text-muted">A explicação de como <code>collect()</code> muda com o tipo de destino e as ideias sobre contratos e composição partem do artigo de Matthias Endler. A sequência em dez aulas, os diagramas e as situações de notificações, pagamentos, repositórios e produtos foram preparados para este guia. As referências técnicas detalham as regras de Rust que aparecem nos exemplos.</p>
         <Sources references={[article, ...technicalReferences]} />
-        <p class="text-sm text-muted">Programas conferidos com Rust estável 1.100.0, edição 2024. Os recortes ilustram apenas os trechos identificados. O exemplo que falha informa o diagnóstico esperado.</p>
+        <p class="text-sm text-muted">Programas conferidos com Rust estável 1.100.0, edição 2024. Os recortes mostram os trechos discutidos na aula. Os exemplos que falham de propósito indicam o diagnóstico esperado.</p>
       </section>
     </div>
   )

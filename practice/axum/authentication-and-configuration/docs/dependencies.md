@@ -30,7 +30,7 @@ declarados no manifesto fazem parte da configuração de compilação.
 
 | Crate | Declaração | Onde é usada | Papel no projeto |
 | --- | --- | --- | --- |
-| `sqlx` | `0.8.6` | `src/infra/database/sqlite/`, repositórios e sessões | SQLite, pool, consultas parametrizadas, transações e migrations. |
+| `sqlx` | `0.9.1` | `src/infra/database/sqlite/`, repositórios e sessões | SQLite, pool, consultas parametrizadas, transações e migrations. |
 | `uuid` | `1.29.2` | `ListId`, `TaskId`, fixtures e testes | Gera UUID v4 e interpreta/formata identificadores. |
 | `thiserror` | `2.0.21` | Domínio, contratos de repositório, configuração, migrations e startup | Deriva implementações de erro e declara mensagens, conversões e causas. |
 

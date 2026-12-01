@@ -1,6 +1,6 @@
 use crate::features::{
     task::{
-        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
+        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
@@ -84,4 +84,35 @@ async fn missing_task_returns_none() {
         .await
         .expect("a atualização de ID inexistente deveria retornar sem erro");
     assert!(updated.is_none());
+}
+
+#[tokio::test]
+async fn rolls_back_update_when_the_task_cannot_be_reconstructed() {
+    let database = test_database().await;
+    let owner = test_user_id();
+    let id = TaskId::new();
+    sqlx::query("INSERT INTO lists (id, name, owner_id) VALUES ('id-invalido', 'Escola', ?1)")
+        .bind(owner.to_string())
+        .execute(&database)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO tasks (id, list_id, name) VALUES (?1, 'id-invalido', 'Nome original')",
+    )
+    .bind(id.to_string())
+    .execute(&database)
+    .await
+    .unwrap();
+
+    let repository = SqliteTaskRepository::new(database.clone());
+    let name = TaskName::try_from("Novo nome".to_owned()).unwrap();
+    let result = repository.update(owner, id, &name, None).await;
+    assert!(matches!(result, Err(TaskRepositoryError::Persistence(_))));
+
+    let saved_name: String = sqlx::query_scalar("SELECT name FROM tasks WHERE id = ?1")
+        .bind(id.to_string())
+        .fetch_one(&database)
+        .await
+        .unwrap();
+    assert_eq!(saved_name, "Nome original");
 }

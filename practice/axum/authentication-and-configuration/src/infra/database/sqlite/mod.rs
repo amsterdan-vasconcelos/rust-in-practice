@@ -1,4 +1,5 @@
 mod connection;
+mod legacy_schema;
 
 pub mod sql;
 

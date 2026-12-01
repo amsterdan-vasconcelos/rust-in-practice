@@ -6,8 +6,9 @@ use crate::{
 #[tokio::test]
 async fn listing_uses_its_composite_index() {
     let database = test_database().await;
-    let query = format!("EXPLAIN QUERY PLAN {SQL}");
-    let rows = sqlx::query(&query)
+    // SQL é a constante do repositório. Os valores continuam em bind.
+    let query = sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {SQL}"));
+    let rows = sqlx::query(query)
         .bind(TEST_USER_ID)
         .bind(51)
         .bind(100)

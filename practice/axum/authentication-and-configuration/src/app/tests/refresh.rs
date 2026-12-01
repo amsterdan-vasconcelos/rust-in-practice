@@ -86,7 +86,10 @@ async fn renews_after_access_token_expires_and_rotates_the_refresh_token() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn concurrent_refresh_requests_can_consume_the_token_only_once() {
-    let app = test_app().await;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("refresh.db");
+    let pool = open_database(path.to_str().unwrap()).await.unwrap();
+    let app = build_app(pool.clone(), HttpConfig::default());
     let tokens = register_session(&app, "alice@example.test").await;
     let refresh = tokens["refresh_token"].as_str().unwrap();
 
@@ -118,6 +121,8 @@ async fn concurrent_refresh_requests_can_consume_the_token_only_once() {
             .status(),
         StatusCode::OK
     );
+    drop(app);
+    pool.close().await;
 }
 
 #[tokio::test]

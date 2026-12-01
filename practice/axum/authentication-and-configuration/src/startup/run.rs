@@ -11,9 +11,8 @@ use crate::{
 };
 
 pub fn run() -> Result<(), StartupError> {
-    // O ambiente é carregado antes de criar as threads do runtime Tokio.
-    config::dotenv::load().map_err(StartupError::Dotenv)?;
-    let config = AppConfig::from_env()?;
+    let dotenv = config::dotenv::read().map_err(StartupError::Dotenv)?;
+    let config = AppConfig::from_env(dotenv)?;
     infra::telemetry::init(config.logging.filter).map_err(StartupError::Logging)?;
 
     let runtime = Builder::new_multi_thread()

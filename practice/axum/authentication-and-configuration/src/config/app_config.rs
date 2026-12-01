@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::config::{
     ConfigError, database::DatabaseConfig, environment::Environment, http::HttpConfig,
     logging::LoggingConfig, server::ServerConfig,
@@ -12,9 +14,10 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
-    pub fn from_env() -> Result<Self, ConfigError> {
-        Self::from_values(Environment::read()?)
+    pub fn from_env(dotenv: HashMap<String, String>) -> Result<Self, ConfigError> {
+        Self::from_values(Environment::read(dotenv)?)
     }
+
     pub(super) fn from_values(values: Environment) -> Result<Self, ConfigError> {
         Ok(Self {
             server: ServerConfig::from_value(values.bind_address)?,

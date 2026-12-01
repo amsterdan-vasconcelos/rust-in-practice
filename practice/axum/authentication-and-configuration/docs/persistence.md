@@ -65,21 +65,23 @@ Ao começar do zero, use um arquivo vazio, como `api03-aula.db`. A
 estrangeiras e os índices. `sqlx::migrate!()` incorpora a pasta `migrations/`
 ao binário. O servidor só começa a escutar depois que o migrador termina.
 
-A primeira abertura registra a versão aplicada em `_sqlx_migrations`. Nas
-próximas execuções, o SQLx confere o checksum e pula as versões já concluídas.
+A abertura usa uma transação de escrita para reunir a validação do esquema
+e a aplicação das migrations. Se dois processos iniciarem no mesmo arquivo,
+um espera a validação e as migrations do outro terminarem. O SQLx registra
+as versões em `_sqlx_migrations` e usa o checksum para conferi-las ao reabrir.
 Para evoluir o esquema, acrescente um novo arquivo SQL numerado e preserve os
 arquivos já aplicados. `build.rs` faz o Cargo detectar alterações na pasta de
-migrations. [Documentação de sqlx::migrate!](https://docs.rs/sqlx/0.8.6/sqlx/macro.migrate.html)
+migrations. [Documentação de sqlx::migrate!](https://docs.rs/sqlx/0.9.1/sqlx/macro.migrate.html)
 
 Um arquivo compatível da API 03 anterior, com o mesmo esquema de usuários,
 listas, tarefas e sessões, pode ser reaproveitado. Pare a versão anterior e
-trabalhe com uma cópia do banco na primeira execução. A migration usa
-`IF NOT EXISTS` e verifica a presença das colunas esperadas. O histórico antigo
-é mantido, e o SQLx passa a registrar as próximas versões em sua própria
-tabela. Contas, recursos e sessões mantêm seus registros. Tokens existentes
-continuam sujeitos ao segredo e aos prazos originais. Para esquemas anteriores
-com colunas ausentes, a inicialização falha e a migration é revertida. Use um
-arquivo novo ou prepare uma conversão específica dos dados.
+trabalhe com uma cópia do banco na primeira execução. A API confere as
+definições das quatro tabelas, incluindo as chaves, a unicidade e as exclusões
+em cascata. Quando o esquema é compatível, a migration conserva os registros
+e acrescenta o histórico do SQLx. Tokens existentes continuam sujeitos ao
+segredo e aos prazos originais. Um esquema incompatível interrompe a
+inicialização antes de registrar a migration. Nesse caso, use um arquivo novo
+ou prepare uma conversão específica dos dados.
 
 ## Resultados das escritas
 

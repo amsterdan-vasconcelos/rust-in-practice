@@ -1,13 +1,12 @@
-use std::{fs, io};
+use std::{collections::HashMap, fs, io};
 
-pub fn load() -> io::Result<()> {
+pub fn read() -> io::Result<HashMap<String, String>> {
     let content = match fs::read(".env") {
         Ok(content) => content,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
         Err(error) => return Err(error),
     };
 
-    // Um byte nulo faria o carregador tentar gravar uma variável inválida no ambiente.
     if content.contains(&0) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -15,12 +14,21 @@ pub fn load() -> io::Result<()> {
         ));
     }
 
-    dotenvy::from_read(content.as_slice()).map_err(|error| match error {
+    let mut values = HashMap::new();
+    for entry in dotenvy::from_read_iter(content.as_slice()) {
+        let (key, value) = entry.map_err(redact_error)?;
+        values.entry(key).or_insert(value);
+    }
+    Ok(values)
+}
+
+fn redact_error(error: dotenvy::Error) -> io::Error {
+    match error {
         dotenvy::Error::Io(error) => error,
         dotenvy::Error::LineParse(_, index) => io::Error::new(
             io::ErrorKind::InvalidData,
             format!("sintaxe inválida no índice {index} da entrada"),
         ),
         _ => io::Error::new(io::ErrorKind::InvalidData, "conteúdo inválido"),
-    })
+    }
 }

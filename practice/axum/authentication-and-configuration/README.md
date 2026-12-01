@@ -47,8 +47,8 @@ Todos os comandos abaixo partem de `authentication-and-configuration/`, onde est
 | `cargo build --release --locked` | Compila o binário otimizado. |
 | `cargo run --release --locked` | Compila se necessário e inicia a API em release. |
 
-A suíte atual tem **270 testes aprovados** em Unix.
-São 254 testes do binário e 16 testes de integração que executam o processo.
+A suíte atual tem **273 testes aprovados** em Unix.
+São 257 testes do binário e 16 testes de integração que executam o processo.
 Veja a [organização e o inventário](docs/testing.md).
 
 ## Autenticação
@@ -134,7 +134,9 @@ JWT_SECRET="$(openssl rand -hex 32)" cargo run --locked
 
 A API carrega o `.env` do diretório de execução antes de inicializar o runtime,
 os logs e as configurações. Executando `cargo run` dentro de `authentication-and-configuration/`, esse é o diretório usado.
-Variáveis já definidas no ambiente têm prioridade sobre o arquivo.
+Variáveis já definidas no ambiente têm prioridade sobre o arquivo. Se um
+valor do processo tiver codificação inválida, a inicialização indica a variável
+com problema.
 
 O comando gera um segredo para essa execução. Para preservar tokens entre
 reinícios locais, gere o segredo uma vez com `openssl rand -hex 32`, configure

@@ -80,6 +80,11 @@ fn non_unicode_jwt_secret_reports_variable_without_disclosing_its_value() {
     let mut value = TEST_JWT_SECRET.as_bytes().to_vec();
     value.push(0xff);
     let directory = TestDirectory::new();
+    fs::write(
+        directory.path().join(".env"),
+        format!("JWT_SECRET={TEST_JWT_SECRET}\n"),
+    )
+    .expect("o arquivo de teste deveria ser criado");
     let output = directory
         .command()
         .env("JWT_SECRET", OsString::from_vec(value))

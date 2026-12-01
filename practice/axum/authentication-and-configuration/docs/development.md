@@ -56,7 +56,7 @@ cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
 ```
 
-O [inventário dos testes](testing.md) registra 270 testes. Os comandos abaixo
+O [inventário dos testes](testing.md) registra 273 testes. Os comandos abaixo
 listam a suíte e mostram como filtrar os testes por módulo ou arquivo.
 
 ```sh

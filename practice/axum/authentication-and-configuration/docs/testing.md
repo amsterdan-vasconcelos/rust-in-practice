@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Mapa do código](code-map.md) · [Manutenção](development.md)
 
-A suíte executa **270 testes** em Unix. São 254 testes do binário e 16 testes que
+A suíte executa **273 testes** em Unix. São 257 testes do binário e 16 testes que
 executam a API em um processo separado.
 
 Os testes de aplicação de usuários usam fakes para cadastro e login. Há testes
@@ -88,16 +88,16 @@ consultas usam os índices esperados.
 | Aplicação de tarefas | 15 |
 | Aplicação de usuários | 9 |
 | Argon2 | 5 |
-| Adaptadores SQL | 41 |
+| Adaptadores SQL | 42 |
 | Serviços | 4 |
 | HTTP local da feature | 1 |
 | Router composto | 103 |
 | Configuração | 8 |
 | Infraestrutura HTTP | 11 |
-| Banco, pool e migrations | 12 |
+| Banco, pool e migrations | 14 |
 | Paginação compartilhada | 2 |
 | Processo/TCP/exportação | 16 |
-| **Total aprovado** | **270** |
+| **Total aprovado** | **273** |
 
 ## Inventário por módulo
 
@@ -251,6 +251,7 @@ features::task::infra::repositories::sqlite::tests::saves::saves_task_without_de
 features::task::infra::repositories::sqlite::tests::saves::saving_duplicate_task_remains_a_constraint_error
 features::task::infra::repositories::sqlite::tests::updates::missing_task_returns_none
 features::task::infra::repositories::sqlite::tests::updates::removes_description
+features::task::infra::repositories::sqlite::tests::updates::rolls_back_update_when_the_task_cannot_be_reconstructed
 features::task::infra::repositories::sqlite::tests::updates::updates_name_and_description
 ```
 
@@ -415,7 +416,9 @@ infra::database::sqlite::pool_tests::recovery::cancelling_a_transaction_rolls_ba
 infra::database::sqlite::pool_tests::recovery::unfinished_transaction_rolls_back_and_releases_write_lock
 infra::database::sqlite::pool_tests::reuse::keeps_foreign_keys_enabled_when_reusing_a_connection
 infra::database::sqlite::pool_tests::reuse::reuses_connection_after_success_and_sql_error
+infra::database::sqlite::tests::concurrent_startups_apply_initial_migration_once
 infra::database::sqlite::tests::existing_compatible_schema_is_adopted_without_rewriting_data
+infra::database::sqlite::tests::existing_schema_without_foreign_keys_is_rejected
 infra::database::sqlite::tests::fresh_schema_requires_an_existing_owner_for_every_list
 infra::database::sqlite::tests::initial_migration_rejects_a_legacy_database_without_changing_application_data
 infra::database::sqlite::tests::opening_an_existing_database_skips_its_applied_migration

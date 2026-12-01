@@ -6,7 +6,9 @@
 
 [main.rs](../src/main.rs) chama `startup::run()` e converte seu resultado em
 código de saída. Startup carrega `.env`, lê e valida a configuração, instala os
-logs e cria o runtime Tokio. O carregamento do ambiente ocorre antes das threads.
+logs e cria o runtime Tokio. As variáveis do processo têm prioridade e o `.env`
+fornece apenas os valores ausentes. O processo lê o arquivo sem gravar suas
+chaves no ambiente global.
 
 Dentro do runtime, `open_database()` abre o SQLite local, cria o pool e aplica as
 migrations incorporadas pelo SQLx. Em seguida, a aplicação monta o

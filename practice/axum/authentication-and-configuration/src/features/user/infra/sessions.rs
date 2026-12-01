@@ -1,4 +1,7 @@
-use std::time::{SystemTime, SystemTimeError, UNIX_EPOCH};
+use std::{
+    num::TryFromIntError,
+    time::{SystemTime, SystemTimeError, UNIX_EPOCH},
+};
 
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
@@ -30,6 +33,9 @@ pub enum SessionError {
     #[error("não foi possível obter a hora da sessão")]
     Clock(#[from] SystemTimeError),
 
+    #[error("o horário da sessão está fora do limite do SQLite")]
+    Timestamp(#[from] TryFromIntError),
+
     #[error("não foi possível assinar o token de acesso")]
     Encode(#[from] jsonwebtoken::errors::Error),
 
@@ -56,7 +62,7 @@ impl Sessions {
         let tokens = self.issue(user_id, session_id, new_refresh_token(), now, expires_at)?;
 
         sqlx::query("DELETE FROM refresh_sessions WHERE expires_at <= ?1")
-            .bind(now as i64)
+            .bind(i64::try_from(now)?)
             .execute(&mut *transaction)
             .await?;
         sqlx::query(
@@ -66,7 +72,7 @@ impl Sessions {
         .bind(session_id.to_string())
         .bind(user_id.to_string())
         .bind(hash(&tokens.refresh_token))
-        .bind(expires_at as i64)
+        .bind(i64::try_from(expires_at)?)
         .execute(&mut *transaction)
         .await?;
         transaction.commit().await?;
@@ -89,7 +95,7 @@ impl Sessions {
         )
         .bind(hash(&refresh_token))
         .bind(hash(token))
-        .bind(now as i64)
+        .bind(i64::try_from(now)?)
         .fetch_optional(&mut *transaction)
         .await?;
 
@@ -120,15 +126,16 @@ impl Sessions {
             return Ok(None);
         };
 
-        let active = sqlx::query_scalar::<_, i64>(
-            "SELECT 1 FROM refresh_sessions
-             WHERE id = ?1 AND user_id = ?2 AND expires_at > unixepoch()",
+        let active: bool = sqlx::query_scalar(
+            "SELECT EXISTS(
+                SELECT 1 FROM refresh_sessions
+                WHERE id = ?1 AND user_id = ?2 AND expires_at > unixepoch()
+             )",
         )
         .bind(token.session_id.to_string())
         .bind(token.user_id.to_string())
-        .fetch_optional(&self.pool)
-        .await?
-        .is_some();
+        .fetch_one(&self.pool)
+        .await?;
 
         Ok(active.then_some(token))
     }

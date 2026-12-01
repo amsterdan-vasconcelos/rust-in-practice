@@ -100,7 +100,7 @@ async fn initial_migration_rejects_a_legacy_database_without_changing_applicatio
 
     assert!(matches!(
         open_database(path).await,
-        Err(DatabaseError::Migration(_))
+        Err(DatabaseError::IncompatibleSchema(_))
     ));
 
     let database = open_pool(path, 1, POOL_WAIT_TIMEOUT).await.unwrap();
@@ -141,6 +141,56 @@ async fn fresh_schema_requires_an_existing_owner_for_every_list() {
     .await
     .unwrap();
     assert_eq!(inserted.rows_affected(), 1);
+}
+
+#[tokio::test]
+async fn existing_schema_without_foreign_keys_is_rejected() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("incompatible.db");
+    let path = path.to_str().unwrap();
+    let database = open_pool(path, POOL_SIZE, POOL_WAIT_TIMEOUT).await.unwrap();
+
+    let schema = include_str!("../../../../migrations/0001_initial.sql")
+        .replace(" REFERENCES lists(id) ON DELETE CASCADE", "");
+    // O SQL é a migração do teste com uma cláusula fixa removida.
+    sqlx::raw_sql(sqlx::AssertSqlSafe(schema))
+        .execute(&database)
+        .await
+        .unwrap();
+    database.close().await;
+
+    assert!(matches!(
+        open_database(path).await,
+        Err(DatabaseError::IncompatibleSchema(table)) if table == "tasks"
+    ));
+
+    let database = open_pool(path, POOL_SIZE, POOL_WAIT_TIMEOUT).await.unwrap();
+    let has_history: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name = '_sqlx_migrations')",
+    )
+    .fetch_one(&database)
+    .await
+    .unwrap();
+    assert!(!has_history);
+    database.close().await;
+}
+
+#[tokio::test]
+async fn concurrent_startups_apply_initial_migration_once() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("shared.db");
+    let path = path.to_str().unwrap();
+    let (first, second) = tokio::join!(open_database(path), open_database(path));
+    let first = first.unwrap();
+    let second = second.unwrap();
+
+    let migrations: i64 = sqlx::query_scalar("SELECT count(*) FROM _sqlx_migrations")
+        .fetch_one(&second)
+        .await
+        .unwrap();
+    assert_eq!(migrations, 1);
+    first.close().await;
+    second.close().await;
 }
 
 #[tokio::test]

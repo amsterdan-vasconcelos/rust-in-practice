@@ -38,6 +38,7 @@ import term_let_else from "./terms/let_else"
 import term_macro_bang from "./terms/macro_bang"
 import term_map from "./terms/map"
 import term_map_err from "./terms/map_err"
+import term_map_or from "./terms/map_or"
 import term_memory_db from "./terms/memory_db"
 import term_middleware from "./terms/middleware"
 import term_mise from "./terms/mise"
@@ -124,6 +125,7 @@ export const terms = {
   macro_bang: term_macro_bang,
   map: term_map,
   map_err: term_map_err,
+  map_or: term_map_or,
   memory_db: term_memory_db,
   middleware: term_middleware,
   mise: term_mise,

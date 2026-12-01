@@ -293,9 +293,21 @@ impl<R: UserRepository, H: PasswordHasher> SignIn<R, H> {
     }
 }
 `}</Code>
-              <p>as_ref permite escolher entre o hash encontrado e o hash de apoio sem consumir a conta. O match só aceita a combinação de uma conta existente com PasswordVerification::Matches. Uma falha do adaptador segue como erro técnico.</p>
+              <p>Em um <code>Option</code>, <code>map_or(padrão, função)</code> devolve o primeiro argumento quando encontra <code>None</code>. Quando recebe <code>Some(valor)</code>, passa o valor para a função e devolve o resultado. Nos dois casos, você recebe o resultado diretamente. Neste exemplo, ele é um número.</p>
+              <Code language="rust">{`assert_eq!(Some("Rust").map_or(0, str::len), 4);
+assert_eq!(None::<&str>.map_or(0, str::len), 0);
+`}</Code>
+              <p>No login, quando a consulta dá certo, o <code>await?</code> deixa um <code>Option&lt;User&gt;</code> em <code>user</code>. O <code>as_ref()</code> cria um <code>Option&lt;&amp;User&gt;</code>, que deixa o valor original disponível para o <code>match</code> final. Se a conta existir, a closure <code>|user| &amp;user.password_hash</code> recebe uma referência à conta e devolve uma referência ao hash. Se a conta estiver ausente, o padrão é <code>&amp;self.fallback_hash</code>. Este <code>match</code> faz a mesma escolha.</p>
+              <Code language="rust">{`let hash = match user.as_ref() {
+    Some(user) => &user.password_hash,
+    None => &self.fallback_hash,
+};
+`}</Code>
+              <p><code>fallback_hash</code> é o hash de uma senha fictícia. Ao <a href={getLessonPage("services").lesson.href}>montar os serviços</a>, <code>UserServices::new</code> vai chamar <code>Argon2PasswordHasher::fallback_hash()</code> e passar o resultado como terceiro argumento de <code>SignIn::new</code>. O adaptador de <a href={getLessonPage("password-hashing").lesson.href}>Argon2id</a> fornece um hash já gerado com os mesmos parâmetros usados no cadastro. Nos testes desta aula, você vai fornecer um valor de apoio ao verificador em memória.</p>
+              <p>Imagine uma senha errada para um e-mail cadastrado e a mesma senha para um e-mail ausente. Ambos recebem a mensagem “email ou senha inválidos”. Se a segunda tentativa pulasse o Argon2id, ela poderia responder bem mais rápido e dar uma pista de que o e-mail nunca foi cadastrado. O hash fictício permite executar a verificação nos dois casos e reduzir essa diferença de tempo.</p>
+              <p>Depois da verificação, o login só devolve o ID quando há uma conta em <code>Some(user)</code> e a senha confere. Mesmo que a senha coincida com a fictícia, <code>None</code> cai em <code>InvalidCredentials</code>. Se o verificador falhar, o <code>?</code> propaga o erro técnico.</p>
             </Subchapter>
-            <Glossary terms={["generics", "enum_match", "question_mark"]} />
+            <Glossary terms={["generics", "enum_match", "question_mark", "option", "as_ref", "closures", "map_or", "argon2id"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>Prepare primeiro o repositório e o verificador em memória. Assim o teste pode provocar uma duplicata ou uma senha incorreta e observar a resposta do caso de uso.</p>

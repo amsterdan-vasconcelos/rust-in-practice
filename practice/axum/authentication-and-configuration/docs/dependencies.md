@@ -30,21 +30,22 @@ declarados no manifesto fazem parte da configuração de compilação.
 
 | Crate | Declaração | Onde é usada | Papel no projeto |
 | --- | --- | --- | --- |
-| `turso` | `0.8.3` | `src/infra/database/turso/sql.rs` | Identifica a causa original de uma violação de constraint. |
-| `toasty`, `toasty-core`, `toasty-driver-turso` | Revisão Git `674e77a` | Infraestrutura de persistência | Modelos, pool, driver Turso, queries parametrizadas, transações e migrations com a feature `migration`. |
+| `sqlx` | `0.8.6` | `src/infra/database/sqlite/`, repositórios e sessões | SQLite, pool, consultas parametrizadas, transações e migrations. |
 | `uuid` | `1.29.2` | `ListId`, `TaskId`, fixtures e testes | Gera UUID v4 e interpreta/formata identificadores. |
 | `thiserror` | `2.0.21` | Domínio, contratos de repositório, configuração, migrations e startup | Deriva implementações de erro e declara mensagens, conversões e causas. |
 
-O driver oficial do Turso executa as operações no pool do Toasty. O projeto
-configura os limites no `Db::builder()`. Deadpool é uma dependência interna
-do Toasty e aparece no `Cargo.lock`.
+A feature `sqlite` usa o SQLite embarcado. `runtime-tokio` integra a
+aquisição de conexões e as tarefas assíncronas ao runtime. `macros` habilita
+`FromRow` e, junto de `migrate`, permite incorporar as migrations com
+`sqlx::migrate!()`. As queries usam `query` e `query_as`, por isso o build
+pode rodar sem um banco preparado nem a CLI do SQLx.
 
 `thiserror` não decide status HTTP. Essa tradução pertence a `infra/http/error.rs`
 de cada feature e ao erro HTTP compartilhado. `#[from]` permite conversões usadas
 por `?`; `#[source]` preserva a causa para diagnóstico.
 
 O domínio pode usar `uuid` e `thiserror`; sua independência significa não depender
-de Axum, Turso, Toasty ou dos adaptadores concretos.
+de Axum, SQLx ou dos adaptadores concretos.
 
 ## Dados, configuração e observabilidade
 
@@ -52,7 +53,7 @@ de Axum, Turso, Toasty ou dos adaptadores concretos.
 | --- | --- | --- | --- |
 | `argon2` | `0.5` | Adaptador de senha | Geração de hash Argon2id com salt aleatório e verificação durante o login. |
 | `jsonwebtoken` | `10.4` | `features/user/infra/jwt.rs` | Assinatura e validação de JWT HS256 com o backend `rust_crypto`. |
-| `sha2` | `0.10.9` | `features/user/infra/sessions.rs` | Calcula o hash SHA-256 do refresh token aleatório para consulta no Turso. |
+| `sha2` | `0.10.9` | `features/user/infra/sessions.rs` | Calcula o hash SHA-256 do refresh token aleatório para consulta no SQLite. |
 | `serde` | `1.0.229` | Requests, responses e paginação | `Deserialize` para entrada e `Serialize` para saída. Rejeita campos desconhecidos nos DTOs de entrada. |
 | `serde_json` | `1.0.154` | `src/openapi.rs` e testes | Serialização JSON do contrato exportado e construção/inspeção de JSON nas verificações. |
 | `dotenvy` | `0.15.7` | `src/config/dotenv.rs` | Carrega o `.env` opcional do diretório de execução antes do runtime. |

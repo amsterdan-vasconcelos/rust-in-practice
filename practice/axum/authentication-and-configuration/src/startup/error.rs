@@ -4,7 +4,7 @@ use thiserror::Error;
 
 use crate::{
     config::ConfigError,
-    infra::{database::turso::DatabaseError, http::server::ServerError},
+    infra::{database::sqlite::DatabaseError, http::server::ServerError},
 };
 
 #[derive(Debug, Error)]

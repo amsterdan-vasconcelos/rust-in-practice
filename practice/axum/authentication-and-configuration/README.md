@@ -1,6 +1,6 @@
 # API 03 — autenticação e autorização
 
-API REST em Rust com Axum, utoipa, Toasty e Turso local. A API inclui
+API REST em Rust com Axum, utoipa e SQLite local via SQLx. A API inclui
 cadastro, login, logout e isolamento de listas e tarefas por conta. O login
 verifica o hash Argon2id da senha e emite um JWT de até 15 minutos e um refresh
 token para renovar o acesso durante a sessão.
@@ -18,7 +18,7 @@ além do roteiro de desenvolvimento e manutenção.
 Para entender o código, comece pelo [guia de arquitetura](docs/architecture.md).
 Ele mostra a inicialização, o caminho de uma requisição e onde alterar cada responsabilidade.
 
-O [guia do pool](docs/database-pool.md) explica as cinco conexões compartilhadas,
+O [guia do pool](docs/database-pool.md) explica o pool compartilhado de conexões,
 os prazos e os testes de rollback e recuperação após cancelamento.
 
 ## Exportar o contrato HTTP
@@ -47,8 +47,8 @@ Todos os comandos abaixo partem de `authentication-and-configuration/`, onde est
 | `cargo build --release --locked` | Compila o binário otimizado. |
 | `cargo run --release --locked` | Compila se necessário e inicia a API em release. |
 
-A suíte atual tem **269 testes aprovados** em Unix.
-São 253 testes do binário e 16 testes de integração que executam o processo.
+A suíte atual tem **270 testes aprovados** em Unix.
+São 254 testes do binário e 16 testes de integração que executam o processo.
 Veja a [organização e o inventário](docs/testing.md).
 
 ## Autenticação
@@ -170,7 +170,7 @@ Caminhos relativos são resolvidos a partir do diretório de execução da API.
 Executando a partir de `authentication-and-configuration/`, `teste.db` fica em `authentication-and-configuration/teste.db`. O diretório pai do
 banco precisa existir. Também é possível usar `DATABASE_PATH=:memory:` para um
 banco temporário em memória. Mantenha um arquivo de banco por etapa do curso.
-Use um caminho novo, como `DATABASE_PATH=api03-aula.db`, se já abriu uma versão antiga da 03. Veja [como o Toasty registra as migrations](docs/persistence.md#migrations).
+Use um arquivo vazio ao começar do zero. Um banco existente com o mesmo esquema pode ser reaberto mantendo os dados. Veja [como o SQLx aplica as migrations](docs/persistence.md#migrations) para conferir a compatibilidade.
 
 ## Logs
 
@@ -262,12 +262,11 @@ e `src/config/server.rs`; não há variáveis de ambiente para alterá-los atual
 
 ## Migrations e índices
 
-O Toasty aplica [o esquema inicial](toasty/migrations/0001_initial.sql) antes
-de o servidor começar a escutar. O arquivo cria usuários, listas com dono
-obrigatório, tarefas e sessões. O histórico fica em `__toasty_migrations` e
-permite reabrir o mesmo banco sem repetir a criação das tabelas.
+O SQLx aplica [o esquema inicial](migrations/0001_initial.sql) antes de o
+servidor começar a escutar. O arquivo cria usuários, listas com dono
+obrigatório, tarefas e sessões. O histórico fica em `_sqlx_migrations`.
 
-Para evoluir o esquema, adicione outro SQL em `toasty/migrations/` e registre
-sua versão em `toasty/history.toml`. Cada migration roda em uma transação.
-Os índices compostos `lists(owner_id, name, id)` e
-`tasks(list_id, name, id)` atendem os filtros e a ordenação das listagens.
+Para evoluir o esquema, adicione um arquivo com uma versão nova em
+`migrations/`. O SQLx aplica cada migration em uma transação. Os índices
+compostos `lists(owner_id, name, id)` e `tasks(list_id, name, id)` atendem
+os filtros e a ordenação das listagens.

@@ -5,14 +5,17 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::app::tests::support::{
-    json_body, register_session, renew, request_with_authorization, signin_session, test_app,
-};
 use crate::{
-    app::router::build_app,
+    app::{
+        router::build_app,
+        tests::support::{
+            json_body, register_session, renew, request_with_authorization, signin_session,
+            test_app,
+        },
+    },
     config::http::{HttpConfig, TEST_JWT_SECRET},
     features::user::domain::user_id::TEST_USER_ID,
-    infra::database::turso::open_database,
+    infra::database::sqlite::open_database,
 };
 
 #[tokio::test]

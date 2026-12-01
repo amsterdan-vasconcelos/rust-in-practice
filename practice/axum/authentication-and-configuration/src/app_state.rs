@@ -1,4 +1,4 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::{
     list::infra::services::ListServices,
@@ -16,7 +16,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(pool: Db, jwt: JwtIssuer) -> Self {
+    pub fn new(pool: SqlitePool, jwt: JwtIssuer) -> Self {
         Self {
             lists: Arc::new(ListServices::new(pool.clone())),
             tasks: Arc::new(TaskServices::new(pool.clone())),

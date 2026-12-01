@@ -1,24 +1,24 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::list::{
     app::usecases::{
         create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
         update_list::UpdateList,
     },
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
 };
 
 pub struct ListServices {
-    pub create: CreateList<TursoListRepository>,
-    pub get: GetList<TursoListRepository>,
-    pub list: ListLists<TursoListRepository>,
-    pub update: UpdateList<TursoListRepository>,
-    pub delete: DeleteList<TursoListRepository>,
+    pub create: CreateList<SqliteListRepository>,
+    pub get: GetList<SqliteListRepository>,
+    pub list: ListLists<SqliteListRepository>,
+    pub update: UpdateList<SqliteListRepository>,
+    pub delete: DeleteList<SqliteListRepository>,
 }
 
 impl ListServices {
-    pub fn new(pool: Db) -> Self {
-        let repository = || TursoListRepository::new(pool.clone());
+    pub fn new(pool: SqlitePool) -> Self {
+        let repository = || SqliteListRepository::new(pool.clone());
 
         Self {
             create: CreateList::new(repository()),
@@ -32,17 +32,18 @@ impl ListServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::infra::services::*;
     use crate::{
-        features::{list::domain::list_name::ListName, user::domain::user_id::test_user_id},
-        infra::database::turso::test_support::owned_test_database,
+        features::{
+            list::{domain::list_name::ListName, infra::services::*},
+            user::domain::user_id::test_user_id,
+        },
+        infra::database::sqlite::test_support::owned_test_database,
     };
-    use toasty::sql;
+
     #[tokio::test]
     async fn creates_and_persists_a_list_through_services() {
         let database = owned_test_database().await;
-        let mut connection = database.connection().await.unwrap();
-        let services = ListServices::new(database);
+        let services = ListServices::new(database.clone());
         let list = services
             .create
             .execute(
@@ -51,12 +52,11 @@ mod tests {
             )
             .await
             .unwrap();
-        let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+        let saved_name: String = sqlx::query_scalar("SELECT name FROM lists WHERE id = ?1")
             .bind(list.id.to_string())
-            .exec(&mut connection)
+            .fetch_one(&database)
             .await
             .unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].as_record().unwrap()[0].as_str(), Some("Compras"));
+        assert_eq!(saved_name, "Compras");
     }
 }

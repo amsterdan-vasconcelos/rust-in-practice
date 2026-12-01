@@ -1,21 +1,21 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::user::{
     app::usecases::{sign_in::SignIn, sign_up::SignUp},
     infra::{
         argon2_password_hasher::hasher::Argon2PasswordHasher,
-        repositories::turso::turso_user_repository::TursoUserRepository,
+        repositories::sqlite::sqlite_user_repository::SqliteUserRepository,
     },
 };
 
 pub struct UserServices {
-    pub sign_up: SignUp<TursoUserRepository, Argon2PasswordHasher>,
-    pub sign_in: SignIn<TursoUserRepository, Argon2PasswordHasher>,
+    pub sign_up: SignUp<SqliteUserRepository, Argon2PasswordHasher>,
+    pub sign_in: SignIn<SqliteUserRepository, Argon2PasswordHasher>,
 }
 
 impl UserServices {
-    pub fn new(pool: Db) -> Self {
-        let repository = TursoUserRepository::new(pool);
+    pub fn new(pool: SqlitePool) -> Self {
+        let repository = SqliteUserRepository::new(pool);
 
         Self {
             sign_up: SignUp::new(repository.clone(), Argon2PasswordHasher),
@@ -30,7 +30,6 @@ impl UserServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::user::infra::services::UserServices;
     use crate::{
         features::user::{
             app::{
@@ -46,17 +45,18 @@ mod tests {
             domain::{user_email::UserEmail, user_name::UserName, user_password::UserPassword},
             infra::{
                 argon2_password_hasher::hasher::Argon2PasswordHasher,
-                repositories::turso::turso_user_repository::TursoUserRepository,
+                repositories::sqlite::sqlite_user_repository::SqliteUserRepository,
+                services::UserServices,
             },
         },
-        infra::database::turso::open_database,
+        infra::database::sqlite::open_database,
     };
 
     #[tokio::test]
     async fn creates_user_and_persists_a_verifiable_hash() {
         let pool = open_database(":memory:").await.unwrap();
         let services = UserServices::new(pool.clone());
-        let repository = TursoUserRepository::new(pool);
+        let repository = SqliteUserRepository::new(pool);
         let email = UserEmail::try_from("  Maria@Example.COM  ".to_string()).unwrap();
         let password = UserPassword::try_from("  minha-senha  ".to_string()).unwrap();
 

@@ -8,14 +8,14 @@ A API 03 ensina autenticação e autorização no projeto `rust-in-practice`. O 
 “Escola” e “Compras”. Cada usuário autenticado opera sobre suas próprias listas
 e as tarefas dessas listas.
 
-As features `list` e `task` têm domínio, aplicação e adaptadores HTTP/Turso.
+As features `list` e `task` têm domínio, aplicação e adaptadores HTTP/SQLite.
 A feature `user` usa `SignUp` para receber
 `UserName`, `UserEmail` e `UserPassword`, pede um `UserPasswordHash` ao contrato
 `PasswordHasher` e salva pelo `UserRepository`. O resultado `SaveUserOutcome`
 distingue `Created` de `EmailAlreadyExists`. Os testes do caso de uso usam implementações
-falsas. O adaptador Turso e o hash com Argon2 têm testes próprios em infraestrutura.
+falsas. O adaptador SQLite e o hash com Argon2 têm testes próprios em infraestrutura.
 O caso de uso `SignIn` verifica a senha e devolve o ID do usuário. A emissão e
-a revogação de JWT são responsabilidades da infraestrutura HTTP e Turso.
+a revogação de JWT passam pela infraestrutura HTTP e pela persistência no SQLite.
 
 ## Modelo de dados
 
@@ -125,7 +125,5 @@ Não calculam uma contagem total. Consulte os formatos em [Contrato HTTP](http-a
 
 ## Limites do escopo
 
-O banco utilizado é local, em arquivo, ou temporário em memória nos testes. O
-uso futuro do serviço remoto do Turso ainda exige outra integração e novas
-medições. CORS e validação de host não substituem autenticação. A rota `/health`
+O banco SQLite é local, em arquivo ou em memória. CORS e validação de host não substituem autenticação. A rota `/health`
 apenas confirma que o servidor responde; não faz uma consulta ao banco a cada chamada.

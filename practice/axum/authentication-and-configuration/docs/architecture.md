@@ -2,7 +2,7 @@
 
 [Índice da documentação completa](README.md)
 
-As funções auxiliares do Turso usam `pub` nos módulos declarados com `mod`. Os imports dos modelos de linha usam o caminho a partir de `crate::`.
+As funções auxiliares do SQLite usam `pub` nos módulos declarados com `mod`. Os imports dos modelos de linha usam o caminho a partir de `crate::`.
 
 ## Primeira leitura
 
@@ -33,17 +33,17 @@ e banco. Os exemplos abaixo usam caminhos relativos a `authentication-and-config
 | `src/features/<feature>/app/interfaces/` | Contratos de repositório e seus resultados/erros. |
 | `src/features/<feature>/infra/services.rs` | Montagem dos use cases com repositórios concretos. |
 | `src/features/<feature>/infra/http/` | Requests, handlers, respostas, rotas e conversões de erros da feature. |
-| `src/features/<feature>/infra/repositories/turso/` | Adaptador do contrato; modelos de persistência, SQL e reconstrução das entidades. |
+| `src/features/<feature>/infra/repositories/sqlite/` | Adaptador do contrato; modelos de persistência, SQL e reconstrução das entidades. |
 | `src/infra/http/server/serve.rs` | Execução e encerramento do servidor HTTP. |
 | `src/infra/http/server/` | Admissão TCP, erros do servidor e seus testes. |
 | `src/infra/http/error/` | Formato de erro público, respostas e conversões dos extractors. |
 | `src/infra/http/authentication.rs` | Extração de Bearer e identidade da requisição. O adaptador de sessões verifica o JWT e o estado no banco. |
 | `src/infra/http/hosts/` | Parsing e validação do destino HTTP. |
-| `src/infra/database/turso/` | Abertura, pool compartilhado, configuração das conexões e migrations. |
-| `src/infra/database/turso/connection.rs` | Configuração do pool do Toasty e dos empréstimos de conexão. |
-| `src/shared/pagination.rs` | Tipos de paginação independentes do HTTP e do Turso. |
+| `src/infra/database/sqlite/` | Abertura, pool compartilhado, configuração das conexões e migrations. |
+| `src/infra/database/sqlite/connection.rs` | Configuração do pool do SQLx e das opções de conexão. |
+| `src/shared/pagination.rs` | Tipos de paginação independentes do HTTP e do SQLite. |
 
-`domain` e `app` não importam Axum, Toasty, Turso ou a infraestrutura. O adaptador Turso
+`domain` e `app` não importam Axum, SQLx ou a infraestrutura. O adaptador SQLite
 implementa o contrato definido em `app`. A composição concreta acontece em
 `infra/services.rs`, preservando a direção das dependências.
 
@@ -103,7 +103,7 @@ POST /lists {"name":"  Compras  "} com Authorization: Bearer
   -> state.lists.create.execute(owner_id, name)
   -> ListId::new e entidade List
   -> ListRepository::save(owner_id, &list)
-  -> TursoListRepository delega a save_list
+  -> SqliteListRepository delega a save_list
   -> obtém uma conexão do pool compartilhado
   -> INSERT com owner_id e demais parâmetros vinculados
   -> devolve a conexão ao encerrar a operação
@@ -140,7 +140,7 @@ operação, delegue no adaptador, monte o serviço e registre o handler no route
 feature. `app/router.rs` une os routers importados como `list_routes`,
 `task_routes` e `user_routes`.
 
-O SQL de listagem de tarefas fica no arquivo da operação. Os testes de plano de listas usam uma consulta SQL equivalente à listagem gerada pelo Toasty.
+O SQL de cada listagem fica no arquivo da operação. Os testes de plano usam as consultas reais dos repositórios SQLite.
 
 Ao mudar um comportamento HTTP, atualize o OpenAPI e os testes relevantes. Ao
 mudar o banco, adicione uma migration, sem reescrever migrations aplicadas.
@@ -151,10 +151,10 @@ mudar o banco, adicione uma migration, sem reescrever migrations aplicadas.
 | --- | --- |
 | Testes junto de `domain` | Invariantes dos newtypes. |
 | Testes de `app/usecases` | Decisões dos casos de uso com repositório de teste, quando necessário. |
-| `<feature>/infra/repositories/turso/tests/` | Persistência real em memória, reconstrução, cascata e planos das consultas. |
+| `<feature>/infra/repositories/sqlite/tests/` | Persistência real em memória, reconstrução, cascata e planos das consultas. |
 | `src/app/tests/` | Router completo, requests, respostas, schemas e políticas HTTP. |
 | `src/infra/http/server/` | Mecanismos do servidor, limites e prazo de encerramento. |
-| `src/infra/database/turso/tests.rs` | Esquema inicial, reabertura e espera por bloqueios. |
+| `src/infra/database/sqlite/tests.rs` | Esquema inicial, reabertura e espera por bloqueios. |
 | `tests/` | Binário real, TCP e sinais do processo. |
 | `tests/support/http.rs` | Leitura de respostas completas UTF-8 com Content-Length, incluindo 100 Continue. |
 | `tests/support/server.rs` | Inicialização e limpeza do processo de teste. |

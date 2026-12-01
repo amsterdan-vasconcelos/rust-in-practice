@@ -46,11 +46,11 @@ de erro possíveis.
 
 ## Escopo atual
 
-O backend está implementado em Rust, com Axum, Turso local e documentação OpenAPI.
+O backend está implementado em Rust, com Axum, SQLite local via SQLx e documentação OpenAPI.
 Esta pasta não contém frontend nem geração de cliente. A API 03 inclui cadastro,
 login, renovação e logout,
 JWT, hashes Argon2id e autorização por proprietário para listas e tarefas.
 
 ## Inventário da suíte atual
 
-[Organização, comandos e inventário dos testes](testing.md): 269 testes.
+[Organização, comandos e inventário dos testes](testing.md): 270 testes.

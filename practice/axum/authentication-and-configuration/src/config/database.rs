@@ -2,9 +2,8 @@ use crate::config::ConfigError;
 use std::time::Duration;
 
 pub const BUSY_TIMEOUT: Duration = Duration::from_secs(2);
-pub const POOL_SIZE: usize = 5;
+pub const POOL_SIZE: u32 = 5;
 pub const POOL_WAIT_TIMEOUT: Duration = Duration::from_secs(2);
-pub const POOL_CREATE_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Debug)]
 pub struct DatabaseConfig {

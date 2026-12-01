@@ -17,7 +17,7 @@ o código deste repositório como referência de implementação.
 
 Na primeira execução do servidor implementado, use um banco vazio e exclusivo
 desta API. Indique um arquivo novo em `DATABASE_PATH`, como `todo.db` no
-diretório recém-criado. O Turso cria o arquivo e aplica
+diretório recém-criado. O SQLite cria o arquivo e aplica
 [as migrations desta API](persistence.md#migrations) durante a inicialização.
 
 ## Executar a referência pronta
@@ -56,7 +56,7 @@ cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
 ```
 
-O [inventário dos testes](testing.md) registra 269 testes. Os comandos abaixo
+O [inventário dos testes](testing.md) registra 270 testes. Os comandos abaixo
 listam a suíte e mostram como filtrar os testes por módulo ou arquivo.
 
 ```sh
@@ -113,9 +113,9 @@ os testes e os textos OpenAPI que descrevem os valores.
 | `src/features/list/app/usecases/*.rs`, módulos `tests` | Casos de uso de lista com repositório em memória e propagação de causas. |
 | `src/features/task/app/usecases/tests/` | Casos de uso de tarefas isolados, com fake, ausência, paginação e falhas. |
 | `src/features/*/infra/services.rs`, módulos `tests` | Montagem dos serviços e compartilhamento da base. |
-| `src/features/*/infra/repositories/turso/tests/` | SQL real, reconstrução, exclusões, atualizações e planos de consulta. |
-| `src/infra/database/turso/tests.rs` | Migrations do Toasty, integridade do esquema e bloqueios. |
-| `src/infra/database/turso/pool_tests/` | Capacidade, reutilização, cancelamento e recuperação de conexões. |
+| `src/features/*/infra/repositories/sqlite/tests/` | SQL real, reconstrução, exclusões, atualizações e planos de consulta. |
+| `src/infra/database/sqlite/tests.rs` | Migrations do SQLx, integridade do esquema e bloqueios. |
+| `src/infra/database/sqlite/pool_tests/` | Capacidade, reutilização, cancelamento e recuperação de conexões. |
 | `src/app/tests/` | Router com banco real, sem abrir servidor TCP; CRUD, validação, OpenAPI e middlewares. |
 | `src/config/tests/` e módulos HTTP locais | Parsing de configurações e detalhes dos componentes. |
 | `tests/` | Binário em processo separado: startup, TCP, cabeçalhos, hosts e shutdown. |
@@ -151,9 +151,9 @@ Siga a direção `domain -> app -> infra`:
    ausência esperada e `Err` para falhas técnicas.
 3. **Caso de uso:** implemente a coordenação em `app/usecases/`, com `execute`
    associado ao tipo do caso de uso e dependência do trait do repositório.
-4. **Persistência:** crie a operação SQL em arquivo próprio de `infra/repositories/turso/`,
+4. **Persistência:** crie a operação SQL em arquivo próprio de `infra/repositories/sqlite/`,
    delegue pelo adaptador e use os conversores de linhas e erros da feature.
-   Se necessário, acrescente o SQL em `toasty/migrations/` e registre a versão em `toasty/history.toml`.
+   Se necessário, acrescente o SQL em `migrations/` com um novo número de versão.
 5. **HTTP:** defina request, conversão `IntoCommand`, handler e resposta. Use
    `ApiJson`, `ApiPath` e paginação compartilhados para as entradas equivalentes.
 6. **Composição:** monte o caso de uso em `infra/services.rs` e registre o handler

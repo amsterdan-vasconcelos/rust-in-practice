@@ -1,23 +1,23 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
+    pub delete: DeleteTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(pool: Db) -> Self {
-        let repository = || TursoTaskRepository::new(pool.clone());
+    pub fn new(pool: SqlitePool) -> Self {
+        let repository = || SqliteTaskRepository::new(pool.clone());
 
         Self {
             create: CreateTask::new(repository()),
@@ -30,14 +30,16 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::task::infra::services::*;
     use crate::{
         features::{
             list::{domain::list_name::ListName, infra::services::ListServices},
-            task::{app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName},
+            task::{
+                app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName,
+                infra::services::*,
+            },
             user::domain::user_id::test_user_id,
         },
-        infra::database::turso::test_support::owned_test_database,
+        infra::database::sqlite::test_support::owned_test_database,
     };
 
     #[tokio::test]

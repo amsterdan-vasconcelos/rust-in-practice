@@ -2,16 +2,22 @@
 
 [Índice da documentação](README.md)
 
-O banco atual é local e acessado pelo driver Turso do Toasty. `DATABASE_PATH` define o
-arquivo; o padrão é `todo.db` no diretório de execução. A aplicação não está
-configurada para acessar o serviço remoto Turso. `:memory:` é usado em diversos
-testes e também pode ser configurado para execução temporária.
+A API acessa um banco SQLite local com SQLx. `DATABASE_PATH` define o
+arquivo, com `todo.db` no diretório de execução como padrão. Use `:memory:`
+para um banco temporário, como fazemos na maioria dos testes.
 
-## Toasty na infraestrutura
+## SQLx na infraestrutura
 
-`ListRow`, `TaskRow` e `UserRow` representam tabelas do Turso. Cada modelo é `pub` em um módulo privado, o que permite o uso pelos adaptadores irmãos. Os campos ficam privados e são acessados pelos métodos de conversão do próprio modelo. Os adaptadores convertem esses modelos em entidades e validam novamente os newtypes ao ler os dados. O Toasty gera o INSERT de lista e consultas tipadas, como a busca de um usuário por email. A listagem de tarefas usa SQL explícito para distinguir uma lista inacessível de uma página vazia.
+Os adaptadores escrevem o SQL explicitamente e passam os valores a `bind`,
+usando os parâmetros `?1`, `?2` e assim por diante. Uma escrita simples usa
+`sqlx::query(...).execute(...)` e `rows_affected()`. As leituras podem usar
+`query_as` para decodificar uma linha e `fetch_optional` quando a ausência
+faz parte da operação. Vincular um `Option<&str>` grava texto ou `NULL`.
 
-O driver oficial do Turso atende tanto as consultas tipadas quanto o SQL explícito. Os adaptadores usam `toasty::sql::statement` quando precisam da quantidade de linhas afetadas e `toasty::sql::query` quando precisam ler linhas. `bind` passa cada valor ao driver. Campos opcionais, como a descrição da tarefa, recebem um tipo SQL explícito quando o valor pode ser `NULL`.
+`ListRow`, `TaskRow` e `UserRow` representam as colunas lidas. O derive
+`sqlx::FromRow` mapeia colunas para campos, e os métodos de conversão validam
+os newtypes ao reconstruir as entidades. A listagem de tarefas examina o
+resultado de um `LEFT JOIN` antes de converter as linhas.
 
 ## Estrutura SQL
 
@@ -21,7 +27,7 @@ O driver oficial do Turso atende tanto as consultas tipadas quanto o SQL explíc
 | `tasks` | `id TEXT`, `list_id TEXT`, `name TEXT`, `description TEXT` | ID é chave primária; só a descrição aceita `NULL`; lista é chave estrangeira. |
 | `users` | `id TEXT`, `name TEXT`, `email TEXT`, `password_hash TEXT` | ID é chave primária; email é único com `COLLATE NOCASE`; todos os campos são `NOT NULL`. |
 | `refresh_sessions` | `id TEXT`, `user_id TEXT`, `token_hash TEXT`, `expires_at INTEGER` | ID da sessão como chave primária; hash SHA-256 único; conta como chave estrangeira. |
-| `__toasty_migrations` | `id`, `name`, `applied_at` | Histórico mantido pelo migrador do Toasty. |
+| `_sqlx_migrations` | Inclui `version`, `description`, `installed_on`, `success` e `checksum` | Histórico e integridade das migrations aplicadas. |
 
 Os IDs são UUIDs produzidos pela aplicação e persistidos como texto, sem
 autoincremento. A chave estrangeira `tasks.list_id` referencia `lists.id` com
@@ -54,28 +60,26 @@ listagens usam `LIMIT` e `OFFSET`, buscando um item adicional para detectar
 
 ## Migrations
 
-Na primeira execução do projeto, aponte `DATABASE_PATH` para um banco vazio,
-como `api03-aula.db`. Use o mesmo arquivo nas próximas execuções para manter os
-dados. Cada API do curso tem seu próprio banco. A versão anterior da 03 tinha
-outro histórico, então use um arquivo novo também se já tiver rodado aquela versão.
+Ao começar do zero, use um arquivo vazio, como `api03-aula.db`. A
+[migration inicial](../migrations/0001_initial.sql) cria as tabelas, as chaves
+estrangeiras e os índices. `sqlx::migrate!()` incorpora a pasta `migrations/`
+ao binário. O servidor só começa a escutar depois que o migrador termina.
 
-A [migration inicial](../toasty/migrations/0001_initial.sql) cria usuários,
-listas com dono obrigatório, tarefas, sessões e os índices acima. O
-[histórico](../toasty/history.toml) registra o arquivo. A abertura do banco
-incorpora o conjunto ao binário via `toasty::embed_migrations!()` e o aplica
-antes de iniciar o Axum.
+A primeira abertura registra a versão aplicada em `_sqlx_migrations`. Nas
+próximas execuções, o SQLx confere o checksum e pula as versões já concluídas.
+Para evoluir o esquema, acrescente um novo arquivo SQL numerado e preserve os
+arquivos já aplicados. `build.rs` faz o Cargo detectar alterações na pasta de
+migrations. [Documentação de sqlx::migrate!](https://docs.rs/sqlx/0.8.6/sqlx/macro.migrate.html)
 
-O Toasty grava cada migration concluída em `__toasty_migrations`. Uma
-reinicialização pula as versões já registradas e preserva os dados. O
-driver Turso aplica cada migration em sua própria transação. Se uma falhar,
-a API interrompe o startup e as migrations anteriores já concluídas continuam
-registradas.
-
-Para evoluir o esquema, crie outro arquivo SQL, registre sua versão em
-`toasty/history.toml` e preserve os arquivos que já foram aplicados. Separe
-instruções distintas com o marcador `-- #[toasty::breakpoint]` usado no SQL
-inicial. Teste a criação de banco vazio e a reabertura com dados ao mexer no
-esquema. [Guia de migrations do Toasty](https://tokio-rs.github.io/toasty/nightly/guide/schema-management.html#embedding-migrations)
+Um arquivo compatível da API 03 anterior, com o mesmo esquema de usuários,
+listas, tarefas e sessões, pode ser reaproveitado. Pare a versão anterior e
+trabalhe com uma cópia do banco na primeira execução. A migration usa
+`IF NOT EXISTS` e verifica a presença das colunas esperadas. O histórico antigo
+é mantido, e o SQLx passa a registrar as próximas versões em sua própria
+tabela. Contas, recursos e sessões mantêm seus registros. Tokens existentes
+continuam sujeitos ao segredo e aos prazos originais. Para esquemas anteriores
+com colunas ausentes, a inicialização falha e a migration é revertida. Use um
+arquivo novo ou prepare uma conversão específica dos dados.
 
 ## Resultados das escritas
 
@@ -131,7 +135,7 @@ da lista fica a cargo do `ON DELETE CASCADE`, sem um loop de DELETEs na aplicaç
 ## Renovar uma sessão
 
 A renovação usa `UPDATE ... WHERE token_hash = ? AND expires_at > ? RETURNING ...`
-em uma transação de escrita. O hash antigo sai da tabela na mesma gravação que
+em uma transação iniciada com `BEGIN IMMEDIATE`. O hash antigo sai da tabela na mesma gravação que
 coloca o hash novo. A aplicação assina o JWT antes do commit, para preservar o
 refresh anterior se a emissão falhar. O prazo absoluto mantém o valor do login.
 
@@ -142,16 +146,12 @@ nos JWTs, assim o middleware sempre valida o mesmo tipo de vínculo no banco.
 
 ## Pool, escopos e erros
 
-Os repositórios compartilham um `toasty::Db`. `connect(&db)` obtém uma
-conexão com as chaves estrangeiras habilitadas e configura o prazo para
-bloqueios. As queries e transações usam a conexão emprestada e o Toasty
-gerencia a devolução ao pool. Veja o [guia do pool](database-pool.md).
+Os repositórios compartilham um `SqlitePool`. Consultas simples recebem
+`&SqlitePool` e o SQLx obtém e devolve a conexão. Uma sequência atômica usa
+uma transação e envia todas as instruções para a conexão que a transação
+mantém emprestada. Veja o [guia do pool](database-pool.md).
 
-Os adaptadores traduzem erros do driver e do pool para os erros dos contratos
-de cada feature. Causas originais são preservadas com `#[source]` e
-`Box<dyn std::error::Error + Send + Sync>`. Banco ocupado e certos erros de
-aquisição são classificados como indisponibilidade temporária; outras falhas,
-incluindo constraints inesperadas, chegam ao tratamento interno. A camada HTTP
-decide status e mensagem pública, sem expor detalhes SQL ao cliente.
-
-O driver oficial do Turso gerencia o cache de statements usado pelo Toasty.
+Os adaptadores preservam a causa original do `sqlx::Error`. Violações de
+constraints conservam uma categoria própria. `SQLITE_BUSY`, `SQLITE_LOCKED`
+e indisponibilidade do pool são tratados como falhas temporárias. A camada
+HTTP decide o status e a mensagem que o cliente recebe, sem expor detalhes SQL.

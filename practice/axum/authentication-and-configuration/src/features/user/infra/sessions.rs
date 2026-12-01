@@ -1,24 +1,20 @@
 use std::time::{SystemTime, SystemTimeError, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
+use sqlx::SqlitePool;
 use thiserror::Error;
-use toasty::{Db, schema::Load, sql};
-use toasty_core::driver::operation::TransactionMode;
 use uuid::Uuid;
 
-use crate::{
-    features::user::{
-        app::interfaces::user_repository::UserRepositoryError,
-        domain::user_id::UserId,
-        infra::jwt::{ACCESS_TOKEN_TTL_SECONDS, JwtIssuer, VerifiedToken},
-    },
-    infra::database::turso::connect,
+use crate::features::user::{
+    app::interfaces::user_repository::UserRepositoryError,
+    domain::user_id::UserId,
+    infra::jwt::{ACCESS_TOKEN_TTL_SECONDS, JwtIssuer, VerifiedToken},
 };
 
 const REFRESH_TOKEN_TTL_SECONDS: u64 = 7 * 24 * 60 * 60;
 
 pub struct Sessions {
-    pool: Db,
+    pool: SqlitePool,
     jwt: JwtIssuer,
 }
 
@@ -41,42 +37,37 @@ pub enum SessionError {
     Repository(#[from] UserRepositoryError),
 }
 
-impl From<toasty::Error> for SessionError {
-    fn from(error: toasty::Error) -> Self {
+impl From<sqlx::Error> for SessionError {
+    fn from(error: sqlx::Error) -> Self {
         UserRepositoryError::from(error).into()
     }
 }
 
 impl Sessions {
-    pub fn new(pool: Db, jwt: JwtIssuer) -> Self {
+    pub fn new(pool: SqlitePool, jwt: JwtIssuer) -> Self {
         Self { pool, jwt }
     }
 
     pub async fn start(&self, user_id: UserId) -> Result<SessionTokens, SessionError> {
-        let mut connection = connect(&self.pool).await?;
-        let mut transaction = connection
-            .transaction_builder()
-            .mode(TransactionMode::Immediate)
-            .begin()
-            .await?;
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let now = unix_seconds()?;
         let expires_at = now + REFRESH_TOKEN_TTL_SECONDS;
         let session_id = Uuid::new_v4();
         let tokens = self.issue(user_id, session_id, new_refresh_token(), now, expires_at)?;
 
-        sql::statement("DELETE FROM refresh_sessions WHERE expires_at <= ?1")
-            .bind(now)
-            .exec(&mut transaction)
+        sqlx::query("DELETE FROM refresh_sessions WHERE expires_at <= ?1")
+            .bind(now as i64)
+            .execute(&mut *transaction)
             .await?;
-        sql::statement(
+        sqlx::query(
             "INSERT INTO refresh_sessions (id, user_id, token_hash, expires_at)
              VALUES (?1, ?2, ?3, ?4)",
         )
         .bind(session_id.to_string())
         .bind(user_id.to_string())
         .bind(hash(&tokens.refresh_token))
-        .bind(expires_at)
-        .exec(&mut transaction)
+        .bind(expires_at as i64)
+        .execute(&mut *transaction)
         .await?;
         transaction.commit().await?;
         Ok(tokens)
@@ -87,32 +78,26 @@ impl Sessions {
             return Ok(None);
         }
 
-        let mut connection = connect(&self.pool).await?;
-        let mut transaction = connection
-            .transaction_builder()
-            .mode(TransactionMode::Immediate)
-            .begin()
-            .await?;
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let now = unix_seconds()?;
         let refresh_token = new_refresh_token();
 
-        let rows = sql::query(
+        let row = sqlx::query_as::<_, (String, String, i64)>(
             "UPDATE refresh_sessions SET token_hash = ?1
              WHERE token_hash = ?2 AND expires_at > ?3
              RETURNING id, user_id, expires_at",
         )
         .bind(hash(&refresh_token))
         .bind(hash(token))
-        .bind(now)
-        .exec(&mut transaction)
+        .bind(now as i64)
+        .fetch_optional(&mut *transaction)
         .await?;
 
         // O hash é único. A emissão deve funcionar antes de confirmar a rotação.
-        let Some(row) = rows.into_iter().next() else {
+        let Some((session_id, user_id, expires_at)) = row else {
             transaction.rollback().await?;
             return Ok(None);
         };
-        let (session_id, user_id, expires_at) = <(String, String, i64)>::load(row)?;
         let session_id = session_id
             .parse()
             .map_err(|error| UserRepositoryError::Persistence(Box::new(error)))?;
@@ -135,25 +120,24 @@ impl Sessions {
             return Ok(None);
         };
 
-        let mut connection = connect(&self.pool).await?;
-        let rows = sql::query(
+        let active = sqlx::query_scalar::<_, i64>(
             "SELECT 1 FROM refresh_sessions
              WHERE id = ?1 AND user_id = ?2 AND expires_at > unixepoch()",
         )
         .bind(token.session_id.to_string())
         .bind(token.user_id.to_string())
-        .exec(&mut connection)
-        .await?;
+        .fetch_optional(&self.pool)
+        .await?
+        .is_some();
 
-        Ok((!rows.is_empty()).then_some(token))
+        Ok(active.then_some(token))
     }
 
     pub async fn signout(&self, token: VerifiedToken) -> Result<(), UserRepositoryError> {
-        let mut connection = connect(&self.pool).await?;
-        sql::statement("DELETE FROM refresh_sessions WHERE id = ?1 AND user_id = ?2")
+        sqlx::query("DELETE FROM refresh_sessions WHERE id = ?1 AND user_id = ?2")
             .bind(token.session_id.to_string())
             .bind(token.user_id.to_string())
-            .exec(&mut connection)
+            .execute(&self.pool)
             .await?;
         Ok(())
     }

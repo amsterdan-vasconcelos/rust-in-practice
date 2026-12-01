@@ -7,9 +7,8 @@ use crate::{
         self,
         http::server::{self, ServerError},
     },
+    startup::StartupError,
 };
-
-use crate::startup::StartupError;
 
 pub fn run() -> Result<(), StartupError> {
     // O ambiente é carregado antes de criar as threads do runtime Tokio.
@@ -38,7 +37,7 @@ async fn serve(
     database: config::database::DatabaseConfig,
     http: config::http::HttpConfig,
 ) -> Result<(), StartupError> {
-    let pool = infra::database::turso::open_database(&database.path)
+    let pool = infra::database::sqlite::open_database(&database.path)
         .await
         .map_err(|source| StartupError::Database {
             path: database.path,

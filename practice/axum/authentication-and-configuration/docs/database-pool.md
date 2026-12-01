@@ -1,9 +1,8 @@
-# Pool de conexões do Toasty com Turso
+# Pool de conexões do SQLx com SQLite
 
-A API abre o driver oficial do Turso em um `toasty::Db` e compartilha esse
-valor entre os serviços de listas, tarefas e autenticação. Clonar o `Db`
-compartilha o mesmo pool. A inicialização aplica as migrations antes de abrir
-o servidor HTTP.
+A API abre um `SqlitePool` e compartilha esse valor com listas, tarefas e
+autenticação. Clonar o pool mantém um handle para o mesmo conjunto de conexões.
+As migrations são aplicadas antes de abrir o servidor HTTP.
 
 ## Limites
 
@@ -11,45 +10,41 @@ Os valores ficam em [config/database.rs](../src/config/database.rs).
 
 | Configuração | Valor |
 | --- | --- |
-| Conexões máximas | 5 |
-| Espera por vaga | 2 segundos |
-| Criação de uma conexão | 2 segundos |
-| Espera por bloqueio do banco (`busy_timeout`) | 2 segundos |
+| Conexões máximas para banco em arquivo | 5 |
+| Conexões para `:memory:` | 1 |
+| Aquisição de conexão (`acquire_timeout`) | 2 segundos |
+| Espera por bloqueio de escrita (`busy_timeout`) | 2 segundos |
 
-A espera por vaga e a espera por bloqueio do banco acontecem em etapas
-diferentes. Uma requisição que excede o prazo do pool ou encontra o banco
-ocupado recebe `503 service_unavailable`. As 32 vagas para requisições HTTP
-formam um limite separado.
+O prazo de aquisição inclui esperar por uma vaga e abrir ou validar uma conexão
+quando necessário. A espera por bloqueio acontece durante a execução no SQLite.
+Esgotar a aquisição ou encontrar o banco ocupado pode resultar em
+`503 service_unavailable`. O limite de 32 requisições HTTP é independente.
 
-## Empréstimo e transações
+## Conexões e transações
 
-`connect(&db)` empresta uma conexão com `Db::connection()` e aplica
-`PRAGMA foreign_keys = ON` e `PRAGMA busy_timeout` nesse empréstimo. Isso
-mantém as constraints e o `ON DELETE CASCADE` em todas as conexões usadas
-pela aplicação.
+`SqliteConnectOptions` habilita chaves estrangeiras e configura o
+`busy_timeout` ao abrir cada conexão. O banco em arquivo usa WAL, que permite
+leituras enquanto outra conexão está escrevendo. A API ainda respeita o limite
+de um escritor ativo por vez.
 
-Consultas tipadas e SQL explícito usam essa mesma conexão. Quando uma operação
-precisa de várias instruções atômicas, ela abre uma `Transaction` e executa as
-instruções dentro desse escopo. `commit().await` confirma a transação. Se o
-escopo terminar sem commit, o Toasty agenda o rollback antes de voltar a
-processar operações na conexão.
+Em `:memory:`, o esquema e os dados pertencem à conexão. O pool usa uma conexão
+e desativa a reciclagem por ociosidade e tempo de vida. Os testes que precisam
+de múltiplas conexões ou disputas de escrita usam arquivos temporários separados.
 
-O Toasty registra as migrations em `__toasty_migrations` e aplica cada versão
-em uma transação. Veja os detalhes e os casos
-cobertos nos [testes de persistência](persistence.md).
+Uma consulta simples pode usar o pool diretamente. Para operações atômicas,
+`begin()` empresta uma conexão até o fim da transação. `begin_with("BEGIN IMMEDIATE")`
+reserva a capacidade de escrita logo no início, como nas operações que
+abrem ou renovam uma sessão. `commit().await` confirma a transação. Quando a
+transação sai do escopo sem commit, o SQLx inicia o rollback. [Pool do SQLx](https://docs.rs/sqlx/0.8.6/sqlx/struct.Pool.html)
 
 ## Código e testes
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| [turso/connection.rs](../src/infra/database/turso/connection.rs) | Configura o pool, aplica migrations e prepara cada conexão emprestada. |
-| [sql.rs](../src/infra/database/turso/sql.rs) | Classifica falhas vindas do pool e do driver Turso. |
-| [turso/pool_tests/](../src/infra/database/turso/pool_tests) | Verifica limite, timeout, reutilização, integridade referencial e recuperação após cancelamento. |
+| [connection.rs](../src/infra/database/sqlite/connection.rs) | Configura as conexões, abre o pool e aplica as migrations. |
+| [sql.rs](../src/infra/database/sqlite/sql.rs) | Classifica erros do pool, bloqueios e violações de constraints. |
+| [pool_tests/](../src/infra/database/sqlite/pool_tests) | Verifica capacidade, timeout, reutilização, integridade referencial e recuperação após cancelamento. |
 
-Execute a partir de `authentication-and-configuration/`.
-
-```sh
-cargo fmt --check
-cargo test --all-targets
-cargo clippy --all-targets -- -D warnings
-```
+Na raiz da API, execute `cargo test --all-targets --locked`. O
+[guia de persistência](persistence.md) explica o esquema e a adoção de um
+banco existente.

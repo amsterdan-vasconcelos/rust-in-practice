@@ -69,8 +69,8 @@ src/features/<feature>/
     │   └── <operacao>.rs
     └── repositories/
         ├── mod.rs
-        └── turso/
-            ├── turso_<feature>_repository.rs
+        └── sqlite/
+            ├── sqlite_<feature>_repository.rs
             ├── <feature>_row.rs
             ├── error.rs
             ├── <operacao_sql>.rs
@@ -86,10 +86,10 @@ src/features/<feature>/
 | Camada | Responsabilidade | Evitar colocar aqui |
 | --- | --- | --- |
 | `domain` | Entidades, tipos válidos e regras de seus valores. | Status HTTP, queries e pool. |
-| `app/interfaces` | Contratos exigidos pelos casos de uso e resultados de persistência. | Implementações Turso ou detalhes do Axum. |
+| `app/interfaces` | Contratos exigidos pelos casos de uso e resultados de persistência. | Implementações SQLite ou detalhes do Axum. |
 | `app/usecases` | Decisões da operação, usando o contrato do repositório. | Parsing de JSON e montagem de respostas HTTP. |
 | `infra/http` | Entrada/saída HTTP, conversão em comando, handler, erros e OpenAPI. | SQL ou cópia das regras de domínio. |
-| `infra/repositories/turso` | Modelos de persistência, SQL, reconstrução de entidades e tradução dos erros do driver/pool. | Decidir o formato JSON de um erro. |
+| `infra/repositories/sqlite` | Modelos de persistência, SQL, reconstrução de entidades e tradução dos erros do driver/pool. | Decidir o formato JSON de um erro. |
 | `infra/services.rs` | Instanciar casos de uso com os repositórios concretos. | Regras de negócio. |
 
 As dependências apontam para dentro: o adaptador implementa o contrato de `app`;
@@ -110,14 +110,14 @@ fica em `infra/services.rs`. O parâmetro genérico `R: ListRepository` ou
 | Buscar por ID | `app/usecases/get_list.rs` | Não há operação de busca individual de tarefa. |
 | Atualizar/excluir | `update_list.rs`, `delete_list.rs` nos use cases | `update_task.rs`, `delete_task.rs` nos use cases |
 | Resposta HTTP | `infra/http/list_response.rs` | `infra/http/task_response.rs` |
-| Adaptador | `infra/repositories/turso/turso_list_repository.rs` | `infra/repositories/turso/turso_task_repository.rs` |
-| Reconstrução | `infra/repositories/turso/list_row.rs` | `infra/repositories/turso/task_row.rs` |
-| SQL de criação | `infra/repositories/turso/save_list.rs` | `infra/repositories/turso/save_task.rs` |
-| SQL de listagem | `infra/repositories/turso/find_lists.rs` | `infra/repositories/turso/find_tasks_by_list.rs` |
-| SQL de busca individual | `infra/repositories/turso/find_list.rs` | Não existe |
+| Adaptador | `infra/repositories/sqlite/sqlite_list_repository.rs` | `infra/repositories/sqlite/sqlite_task_repository.rs` |
+| Reconstrução | `infra/repositories/sqlite/list_row.rs` | `infra/repositories/sqlite/task_row.rs` |
+| SQL de criação | `infra/repositories/sqlite/save_list.rs` | `infra/repositories/sqlite/save_task.rs` |
+| SQL de listagem | `infra/repositories/sqlite/find_lists.rs` | `infra/repositories/sqlite/find_tasks_by_list.rs` |
+| SQL de busca individual | `infra/repositories/sqlite/find_list.rs` | Não existe |
 
 Os arquivos de atualização e exclusão também ficam separados no adaptador. O
-arquivo `turso_*_repository.rs` implementa o trait e delega cada operação ao
+arquivo `sqlite_*_repository.rs` implementa o trait e delega cada operação ao
 arquivo de SQL correspondente. Assim, a organização se repete sem concentrar
 todas as consultas num arquivo grande.
 
@@ -151,10 +151,9 @@ os sinais. Esses arquivos são infraestrutura de processo, não handlers HTTP.
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/infra/database/turso/connection.rs` | Abre o banco, constrói o pool e aplica migrations. |
-| `src/infra/database/turso/sql.rs` | Classificação de falhas de persistência. |
-| `toasty/history.toml` | Registro dos arquivos de migration incorporados ao binário. |
-| `toasty/migrations/0001_initial.sql` | Tabelas, chaves estrangeiras e índices da versão inicial. |
+| `src/infra/database/sqlite/connection.rs` | Abre o banco, constrói o pool e aplica migrations. |
+| `src/infra/database/sqlite/sql.rs` | Classificação de falhas de persistência. |
+| `migrations/0001_initial.sql` | Tabelas, chaves estrangeiras e índices da versão inicial. |
 | `src/shared/pagination.rs` | `Pagination`, `Page<T>` e validação independente do transporte e do banco. |
 
 O [guia de persistência](persistence.md) detalha esses mecanismos. O mapa dos
@@ -197,9 +196,9 @@ opaco não vazio, sem algoritmo criptográfico no domínio.
 `app/usecases/sign_up.rs` coordena o cadastro com comando já validado.
 `app/usecases/sign_in.rs` verifica as credenciais e devolve o `UserId`.
 `app/usecases/tests/mod.rs` reúne os testes e `support.rs` guarda os fakes.
-`infra/repositories/turso/` guarda e busca usuários. O adaptador Argon2 fica em
+`infra/repositories/sqlite/` guarda e busca usuários. O adaptador Argon2 fica em
 `infra/argon2_password_hasher/hasher.rs`, com os testes em `tests.rs`.
 `infra/services.rs` compõe cadastro e login. `infra/http/` contém cadastro, login, renovação e logout.
 `infra/jwt.rs` emite e valida tokens. `infra/sessions.rs` abre, renova, verifica e
-encerra sessões. Cada JWT autenticado identifica uma sessão ativa no Turso. O middleware de
+encerra sessões. Cada JWT autenticado identifica uma sessão ativa no SQLite. O middleware de
 `src/infra/http/authentication.rs` fica no grupo protegido em `src/app/router.rs`.

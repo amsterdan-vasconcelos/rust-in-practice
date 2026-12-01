@@ -4,7 +4,7 @@ use crate::{
         tests::support::{request, test_app, test_bearer},
     },
     config::http::HttpConfig,
-    infra::{database::turso::open_database, http::cors::CorsConfig},
+    infra::{database::sqlite::open_database, http::cors::CorsConfig},
 };
 
 use axum::http::header::{

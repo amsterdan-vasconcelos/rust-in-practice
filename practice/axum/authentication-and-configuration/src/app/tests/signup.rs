@@ -1,21 +1,23 @@
-use toasty::{Db, sql, stmt::Value};
+use sqlx::SqlitePool;
 
 use axum::{Router, http::StatusCode};
 use serde_json::json;
 
-use crate::app::tests::support::{json_body, request, test_app};
 use crate::{
-    app::router::build_app,
+    app::{
+        router::build_app,
+        tests::support::{json_body, request, test_app},
+    },
     config::http::HttpConfig,
     features::user::{
         app::interfaces::user_repository::UserRepository,
         domain::{user_email::UserEmail, user_id::UserId},
-        infra::repositories::turso::turso_user_repository::TursoUserRepository,
+        infra::repositories::sqlite::sqlite_user_repository::SqliteUserRepository,
     },
-    infra::database::turso::{connect, open_database},
+    infra::database::sqlite::open_database,
 };
 
-async fn signup_app() -> (Router, Db) {
+async fn signup_app() -> (Router, SqlitePool) {
     let pool = open_database(":memory:").await.unwrap();
     let app = build_app(pool.clone(), HttpConfig::default());
     (app, pool)
@@ -40,7 +42,7 @@ async fn signup_creates_user_and_returns_only_public_fields() {
         json!({"id": id.to_string(), "name": "Maria Silva", "email": "maria@example.com"})
     );
 
-    let repository = TursoUserRepository::new(pool);
+    let repository = SqliteUserRepository::new(pool);
     let email = UserEmail::try_from("maria@example.com".to_string()).unwrap();
     let saved = repository.find_by_email(&email).await.unwrap().unwrap();
 
@@ -99,12 +101,11 @@ async fn signup_rejects_invalid_inputs_without_creating_users() {
     assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(json_body(response).await["code"], "invalid_json");
 
-    let mut connection = connect(&pool).await.unwrap();
-    let rows = sql::query("SELECT COUNT(*) FROM users")
-        .exec(&mut connection)
+    let user_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+        .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(rows[0].as_record_unwrap()[0], Value::I64(0));
+    assert_eq!(user_count, 0);
 }
 
 #[tokio::test]

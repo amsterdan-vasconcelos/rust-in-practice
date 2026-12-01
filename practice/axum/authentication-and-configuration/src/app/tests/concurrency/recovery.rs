@@ -1,5 +1,7 @@
-use crate::app::tests::concurrency::support::{assert_overloaded, occupy_capacity};
-use crate::app::tests::support::{request, test_app};
+use crate::app::tests::{
+    concurrency::support::{assert_overloaded, occupy_capacity},
+    support::{request, test_app},
+};
 use axum::http::StatusCode;
 use std::time::Duration;
 
@@ -26,11 +28,12 @@ async fn success_and_validation_errors_do_not_leak_capacity() {
     );
 }
 
-#[tokio::test(start_paused = true)]
+#[tokio::test]
 async fn body_timeouts_release_all_request_slots() {
     let app = test_app().await;
     let handles = occupy_capacity(&app).await;
     assert_overloaded(&app).await;
+    tokio::time::pause();
     tokio::time::advance(Duration::from_secs(10)).await;
     for handle in handles {
         assert_eq!(
@@ -38,6 +41,7 @@ async fn body_timeouts_release_all_request_slots() {
             StatusCode::REQUEST_TIMEOUT
         );
     }
+    tokio::time::resume();
     assert_eq!(
         request(&app, "GET", "/lists", "").await.status(),
         StatusCode::OK

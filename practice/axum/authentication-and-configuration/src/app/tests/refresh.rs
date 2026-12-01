@@ -6,17 +6,19 @@ use std::{
 use axum::http::{StatusCode, header::CACHE_CONTROL};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use toasty::{schema::Load, sql};
+
 use tokio::sync::Barrier;
 
-use crate::app::tests::support::{
-    json_body, register_session, renew, request_with_authorization, test_app,
-};
 use crate::{
-    app::router::build_app,
+    app::{
+        router::build_app,
+        tests::support::{
+            json_body, register_session, renew, request_with_authorization, test_app,
+        },
+    },
     config::http::{HttpConfig, TEST_JWT_SECRET},
     features::user::infra::jwt::JwtIssuer,
-    infra::database::turso::{connect, open_database},
+    infra::database::sqlite::open_database,
 };
 
 #[tokio::test]
@@ -129,14 +131,11 @@ async fn persists_only_the_hash_and_keeps_the_original_session_deadline() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let mut connection = connect(&pool).await.unwrap();
     {
-        let rows = sql::query("SELECT token_hash FROM refresh_sessions")
-            .exec(&mut connection)
+        let stored_hash: String = sqlx::query_scalar("SELECT token_hash FROM refresh_sessions")
+            .fetch_one(&pool)
             .await
             .unwrap();
-        let row = rows.first().unwrap().as_record_unwrap();
-        let stored_hash = row[0].as_str().unwrap();
         assert_eq!(
             stored_hash,
             format!("{:x}", Sha256::digest(refresh.as_bytes()))
@@ -144,9 +143,9 @@ async fn persists_only_the_hash_and_keeps_the_original_session_deadline() {
         assert_ne!(stored_hash, refresh);
     }
     let deadline = now + 60;
-    sql::statement("UPDATE refresh_sessions SET expires_at = ?1")
-        .bind(deadline)
-        .exec(&mut connection)
+    sqlx::query("UPDATE refresh_sessions SET expires_at = ?1")
+        .bind(deadline as i64)
+        .execute(&pool)
         .await
         .unwrap();
 
@@ -161,12 +160,11 @@ async fn persists_only_the_hash_and_keeps_the_original_session_deadline() {
     assert_eq!(token.expires_at, deadline);
     assert_eq!(rotated["expires_in"], rotated["refresh_expires_in"]);
     {
-        let rows = sql::query("SELECT expires_at, token_hash FROM refresh_sessions")
-            .exec(&mut connection)
-            .await
-            .unwrap();
-        let row = rows.into_iter().next().unwrap();
-        let (expires_at, stored_hash) = <(i64, String)>::load(row).unwrap();
+        let (expires_at, stored_hash): (i64, String) =
+            sqlx::query_as("SELECT expires_at, token_hash FROM refresh_sessions")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
         assert_eq!(expires_at, deadline as i64);
         assert_eq!(
             stored_hash,
@@ -174,8 +172,8 @@ async fn persists_only_the_hash_and_keeps_the_original_session_deadline() {
         );
     }
 
-    sql::statement("UPDATE refresh_sessions SET expires_at = 0")
-        .exec(&mut connection)
+    sqlx::query("UPDATE refresh_sessions SET expires_at = 0")
+        .execute(&pool)
         .await
         .unwrap();
     assert_eq!(
@@ -200,14 +198,13 @@ async fn rolls_back_refresh_rotation_when_the_persisted_session_id_is_invalid() 
         .unwrap()
         .session_id
         .to_string();
-    let mut connection = connect(&pool).await.unwrap();
     let invalid_session_id = "sessao-invalida";
     let update_id = "UPDATE refresh_sessions SET id = ?1 WHERE id = ?2";
 
-    sql::statement(update_id)
+    sqlx::query(update_id)
         .bind(invalid_session_id)
         .bind(original_session_id.as_str())
-        .exec(&mut connection)
+        .execute(&pool)
         .await
         .unwrap();
 
@@ -216,21 +213,21 @@ async fn rolls_back_refresh_rotation_when_the_persisted_session_id_is_invalid() 
         StatusCode::INTERNAL_SERVER_ERROR
     );
 
-    let rows = sql::query("SELECT token_hash FROM refresh_sessions WHERE id = ?1")
-        .bind(invalid_session_id)
-        .exec(&mut connection)
-        .await
-        .unwrap();
-    let stored_hash = rows[0].as_record_unwrap()[0].as_str().unwrap();
+    let stored_hash: String =
+        sqlx::query_scalar("SELECT token_hash FROM refresh_sessions WHERE id = ?1")
+            .bind(invalid_session_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     assert_eq!(
         stored_hash,
         format!("{:x}", Sha256::digest(refresh.as_bytes()))
     );
 
-    sql::statement(update_id)
+    sqlx::query(update_id)
         .bind(original_session_id.as_str())
         .bind(invalid_session_id)
-        .exec(&mut connection)
+        .execute(&pool)
         .await
         .unwrap();
 

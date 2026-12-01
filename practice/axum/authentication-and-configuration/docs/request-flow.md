@@ -8,16 +8,16 @@
 código de saída. Startup carrega `.env`, lê e valida a configuração, instala os
 logs e cria o runtime Tokio. O carregamento do ambiente ocorre antes das threads.
 
-Dentro do runtime, `open_database()` abre o Turso local, cria o pool e aplica as
-migrations incorporadas por meio do Toasty. Em seguida, a aplicação monta o
+Dentro do runtime, `open_database()` abre o SQLite local, cria o pool e aplica as
+migrations incorporadas pelo SQLx. Em seguida, a aplicação monta o
 Router, registra os sinais e abre o listener TCP. Falhas interrompem essa sequência
 e chegam ao terminal com contexto e cadeia de causas, sem um panic de inicialização.
 
 `AppState` reúne os serviços de listas, tarefas e usuários e o adaptador de
-sessões, que assina tokens e consulta o Turso. Os serviços agrupam os casos de
-uso já montados com os repositórios Turso. `Arc` permite compartilhar os
+sessões, que assina tokens e consulta o SQLite. Os serviços agrupam os casos de
+uso já montados com os repositórios SQLite. `Arc` permite compartilhar os
 mesmos serviços entre requisições; cloná-lo não copia todas as entidades ou abre
-um novo banco. Clones de `toasty::Db` também compartilham o mesmo conjunto de vagas.
+um novo banco. Clones do `SqlitePool` também compartilham o mesmo conjunto de vagas.
 
 ## Entrada HTTP
 
@@ -58,9 +58,9 @@ sequenceDiagram
     participant E as ApiJson
     participant H as Handler
     participant U as CreateTask
-    participant R as TursoTaskRepository
-    participant P as Pool do Toasty
-    participant D as Turso
+    participant R as SqliteTaskRepository
+    participant P as SqlitePool
+    participant D as SQLite
     C->>A: POST /tasks com Bearer e JSON
     A->>A: Valida assinatura e expiração
     A->>D: Confirma que a sessão do sid está ativa
@@ -70,11 +70,10 @@ sequenceDiagram
     H->>U: execute(owner_id, command)
     U->>U: Gera TaskId e monta Task
     U->>R: save(owner_id, task)
-    R->>P: connection()
-    P-->>R: toasty::Connection
-    R->>D: INSERT condicionado ao dono da lista
-    D-->>R: Quantidade de registros inseridos
-    R->>R: Devolve a conexão ao sair do escopo
+    R->>P: query(...).execute(&pool)
+    P->>D: INSERT condicionado ao dono da lista
+    D-->>P: Quantidade de registros inseridos
+    P-->>R: SqliteQueryResult
     R-->>U: Created ou ListNotFound
     U-->>H: Task ou erro
     H-->>C: 201 com TaskResponse ou erro JSON

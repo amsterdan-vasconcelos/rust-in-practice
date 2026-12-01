@@ -1,4 +1,4 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::{
     app_state::AppState,
@@ -25,7 +25,7 @@ use utoipa::openapi::{
 };
 use utoipa_axum::router::OpenApiRouter;
 
-pub fn build_app(pool: Db, config: HttpConfig) -> Router {
+pub fn build_app(pool: SqlitePool, config: HttpConfig) -> Router {
     let jwt = JwtIssuer::new(config.jwt_secret.as_bytes());
 
     let state = AppState::new(pool, jwt);

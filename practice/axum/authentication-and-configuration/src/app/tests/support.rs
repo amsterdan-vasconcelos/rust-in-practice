@@ -4,7 +4,7 @@ use crate::{
     app::router::build_app,
     config::http::{HttpConfig, TEST_JWT_SECRET},
     features::user::{domain::user_id::test_user_id, infra::jwt::JwtIssuer},
-    infra::database::turso::test_support::{TEST_SESSION_ID, owned_test_database},
+    infra::database::sqlite::test_support::{TEST_SESSION_ID, owned_test_database},
 };
 use axum::{
     Router,

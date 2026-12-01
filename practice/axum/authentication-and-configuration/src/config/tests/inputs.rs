@@ -1,13 +1,13 @@
-use crate::config::{AppConfig, environment::Environment};
+use crate::{
+    app::router::build_app,
+    config::{AppConfig, environment::Environment, http::TEST_JWT_SECRET},
+    infra::database::sqlite::open_database,
+};
 use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
 use tower::ServiceExt;
-
-use crate::{
-    app::router::build_app, config::http::TEST_JWT_SECRET, infra::database::turso::open_database,
-};
 
 #[tokio::test]
 async fn configured_http_values_reach_the_application() {

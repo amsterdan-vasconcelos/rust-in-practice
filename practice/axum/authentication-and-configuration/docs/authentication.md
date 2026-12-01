@@ -18,11 +18,11 @@ A feature `user` segue a estrutura `domain → app → infra`.
    contra um hash fictício com os mesmos parâmetros Argon2id. Essa verificação
    diminui a diferença de tempo entre as duas falhas. O email desconhecido
    continua retornando credenciais inválidas. Teste esses fluxos com fakes
-   antes de conectar Turso e Argon2.
+   antes de conectar SQLite e Argon2.
 
 ## 2. Infraestrutura e emissão do JWT
 
-`UserServices` monta os casos de uso com o repositório Turso e o adaptador
+`UserServices` monta os casos de uso com o repositório SQLite e o adaptador
 Argon2. O hash Argon2id inclui um salt aleatório e é o valor persistido. As
 respostas HTTP de cadastro e login expõem apenas os campos de seus DTOs.
 
@@ -71,7 +71,7 @@ refresh token aleatório. O valor original só é enviado ao cliente.
 
 ## 5. Logout
 
-`POST /signout` usa o JWT de uma sessão ativa. Apagar a sessão no Turso
+`POST /signout` usa o JWT de uma sessão ativa. Apagar a sessão no SQLite
 invalida o refresh token e todos os JWTs ligados ao mesmo `sid`, inclusive após
 reiniciar a API com o mesmo banco. Outros logins da conta têm seus próprios IDs
 de sessão e continuam ativos.
@@ -81,7 +81,7 @@ JWTs sem `sid` recebem `401`. O login emite um JWT vinculado a uma sessão e o r
 ## Testes que acompanham a aula
 
 - Domínio e aplicação verificam validação, cadastro e login com fakes.
-- Adaptadores verificam Argon2, Turso, migrations e índices.
+- Adaptadores verificam Argon2, SQLite, migrations e índices.
 - O router verifica JWT inválido, expirado ou ausente, o token emitido no login,
   acesso entre duas contas, rotação concorrente, expiração da sessão, revogação
   persistente e contrato OpenAPI.

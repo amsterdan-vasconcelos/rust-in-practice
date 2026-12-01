@@ -1,11 +1,12 @@
-use crate::app::tests::hosts::support::{assert_rejected, host_request, send};
-use axum::http::StatusCode;
-
 use crate::{
-    app::router::build_app,
+    app::{
+        router::build_app,
+        tests::hosts::support::{assert_rejected, host_request, send},
+    },
     config::http::HttpConfig,
-    infra::{database::turso::open_database, http::hosts::HostsConfig},
+    infra::{database::sqlite::open_database, http::hosts::HostsConfig},
 };
+use axum::http::StatusCode;
 
 #[tokio::test]
 async fn configured_hosts_replace_defaults_independently_of_cors() {

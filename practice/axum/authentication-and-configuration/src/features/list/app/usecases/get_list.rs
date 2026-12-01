@@ -26,15 +26,17 @@ impl<R: ListRepository> GetList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::get_list::*;
-    use crate::features::{
-        list::{
-            app::usecases::test_repository::{
-                FailingListRepository, InMemoryListRepository, assert_persistence_source,
+    use crate::{
+        features::list::{
+            app::usecases::{
+                get_list::*,
+                test_repository::{
+                    FailingListRepository, InMemoryListRepository, assert_persistence_source,
+                },
             },
             domain::list_name::ListName,
         },
-        user::domain::user_id::test_user_id,
+        shared::test_support::test_user_id,
     };
 
     #[tokio::test]

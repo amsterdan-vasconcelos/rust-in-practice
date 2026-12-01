@@ -15,7 +15,7 @@ export const environmentChapters = {
   verify: { id: "confira-as-ferramentas", title: "4. Confira as ferramentas" },
 }
 
-export function EnvironmentSetup(props: { exercise: string }) {
+export function EnvironmentSetup(props: { exercise: string; rustRequirement?: string }) {
   return (
     <>
       <p>Antes de criar a API, prepare o terminal. O <strong>mise</strong> instala e seleciona versões das ferramentas. Escolha a instalação do seu sistema e depois avance para Rust e <code>xh</code>. Se você já usa o mise, pode ir direto para a instalação das ferramentas. <a href="https://mise.jdx.dev/installing-mise.html">Guia oficial de instalação do mise</a></p>
@@ -60,7 +60,7 @@ irm https://mise.run/powershell | iex
         <p>Confira que os comandos das próximas aulas funcionam diretamente no terminal. Se precisar, abra uma nova janela após a instalação.</p>
         <Code language="bash">{`rustc --version
 `}</Code>
-        <p>Use Rust 1.95 ou superior para a versão do Toasty usada nesta API.</p>
+        <p>{props.rustRequirement ?? "Use Rust 1.95 ou superior para a versão do Toasty usada nesta API."}</p>
         <Code language="bash">{`cargo --version
 `}</Code>
         <p>O Cargo deve mostrar sua versão. Você vai usá-lo para criar o projeto na próxima aula.</p>

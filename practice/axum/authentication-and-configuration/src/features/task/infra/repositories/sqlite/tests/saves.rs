@@ -1,18 +1,22 @@
-use crate::features::{
-    list::{
-        app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
-        domain::list_id::ListId,
-        infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
-    },
-    task::{
-        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
-        domain::{task::Task, task_id::TaskId, task_name::TaskName},
-        infra::repositories::sqlite::{
-            sqlite_task_repository::SqliteTaskRepository,
-            tests::support::{saved_task, test_database},
+use crate::{
+    features::{
+        list::{
+            app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+            domain::list_id::ListId,
+            infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
+        },
+        task::{
+            app::interfaces::task_repository::{
+                SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            },
+            domain::{task::Task, task_id::TaskId, task_name::TaskName},
+            infra::repositories::sqlite::{
+                sqlite_task_repository::SqliteTaskRepository,
+                tests::support::{saved_task, test_database},
+            },
         },
     },
-    user::domain::user_id::test_user_id,
+    shared::test_support::test_user_id,
 };
 
 #[tokio::test]

@@ -12,9 +12,9 @@ use crate::{
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
             infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
         },
-        user::domain::user_id::test_user_id,
     },
     infra::database::sqlite::test_support::owned_test_database,
+    shared::test_support::test_user_id,
 };
 
 use axum::Router;

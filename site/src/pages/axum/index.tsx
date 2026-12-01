@@ -4,6 +4,7 @@ import { ScrollRegion } from "../../components/ScrollRegion"
 import { usePageMetadata } from "../../usePageMetadata"
 import { courseTitle as api01Title, lessons as api01Lessons } from "./api_01/course"
 import { courseTitle as api02Title, lessons as api02Lessons } from "./api_02/course"
+import { courseTitle as api03Title, lessons as api03Lessons } from "./api_03/course"
 
 const apis = [
   {
@@ -20,8 +21,9 @@ const apis = [
   },
   {
     label: "API 03",
-    title: "Autenticação e configuração",
-    description: "Cadastre usuários, proteja as rotas com JWT e separe os dados por conta.",
+    title: api03Title,
+    description: "Cadastre usuários, autentique sessões com JWT e isole listas e tarefas por conta. Persista os dados com SQLx e SQLite.",
+    link: { href: api03Lessons[0].href, action: "Começar a API 03" },
   },
   {
     label: "API 04",

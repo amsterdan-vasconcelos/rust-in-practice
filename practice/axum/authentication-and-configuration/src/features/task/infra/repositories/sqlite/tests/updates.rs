@@ -1,5 +1,5 @@
-use crate::features::{
-    task::{
+use crate::{
+    features::task::{
         app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
@@ -9,7 +9,7 @@ use crate::features::{
             tests::support::{saved_task, test_database},
         },
     },
-    user::domain::user_id::test_user_id,
+    shared::test_support::test_user_id,
 };
 
 async fn check_update(description: Option<&str>) {

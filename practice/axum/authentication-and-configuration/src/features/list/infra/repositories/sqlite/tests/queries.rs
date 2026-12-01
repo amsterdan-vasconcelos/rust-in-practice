@@ -6,7 +6,7 @@ use crate::{
             sqlite_list_repository::SqliteListRepository, tests::support::test_database,
         },
     },
-    features::user::domain::user_id::{TEST_USER_ID, test_user_id},
+    shared::test_support::{TEST_USER_ID, test_user_id},
 };
 
 #[tokio::test]

@@ -28,15 +28,17 @@ impl<R: ListRepository> DeleteList<R> {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::list::app::usecases::delete_list::*;
-    use crate::features::{
-        list::{
-            app::usecases::test_repository::{
-                FailingListRepository, InMemoryListRepository, assert_persistence_source,
+    use crate::{
+        features::list::{
+            app::usecases::{
+                delete_list::*,
+                test_repository::{
+                    FailingListRepository, InMemoryListRepository, assert_persistence_source,
+                },
             },
             domain::{list::List, list_name::ListName},
         },
-        user::domain::user_id::test_user_id,
+        shared::test_support::test_user_id,
     };
 
     #[tokio::test]

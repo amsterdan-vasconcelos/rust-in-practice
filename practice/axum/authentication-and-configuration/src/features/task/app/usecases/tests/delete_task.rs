@@ -1,18 +1,19 @@
-use crate::features::task::app::usecases::tests::support::{
-    InMemoryTaskRepository, assert_persistence_source, task,
-};
 use crate::{
-    features::user::domain::user_id::test_user_id,
     features::{
         list::domain::list_id::ListId,
         task::{
-            app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
+            app::{
+                interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
+                usecases::{
+                    delete_task::DeleteTask,
+                    tests::support::{InMemoryTaskRepository, assert_persistence_source, task},
+                },
+            },
             domain::task_id::TaskId,
         },
     },
+    shared::test_support::test_user_id,
 };
-
-use crate::features::task::app::usecases::delete_task::DeleteTask;
 
 #[tokio::test]
 async fn deletes_only_requested_task_and_repeating_returns_not_found() {

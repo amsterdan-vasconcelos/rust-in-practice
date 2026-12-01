@@ -1,0 +1,808 @@
+import { Glossary } from "~/components/glossary/Glossary"
+import { Code } from "~/components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
+import { LessonLayout } from "~/components/lesson/LessonLayout"
+import { LessonPagination } from "~/components/lesson/LessonPagination"
+import { LessonReview } from "~/components/lesson/LessonReview"
+import { usePageMetadata } from "~/usePageMetadata"
+import { getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
+
+const objectives = [
+  "Compartilhar extratores e respostas de erro",
+  "Configurar logs, limites de carga e encerramento"
+]
+
+const chapters = [
+  { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
+  { id: "declare-os-modulos", title: "3. Declare os módulos" },
+  { id: "adapte-os-dados-da-requisicao", title: "4. Adapte os dados da requisição" },
+  { id: "controle-trabalho-e-acompanhe-requisicoes", title: "5. Controle trabalho e acompanhe requisições" },
+  { id: "controle-as-conexoes-do-servidor", title: "6. Controle as conexões do servidor" },
+  { id: "teste-limites-e-encerramento", title: "7. Teste limites e encerramento" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+] as const
+
+export default function Api03Lesson() {
+  const { lesson, total, pagination } = getLessonPage("http-foundation")
+  usePageMetadata(lesson.title + " · API 03 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout navigation={lessonGroups} outline={[objectivesSection, ...chapters]}>
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>Já temos a regra de sessão. Agora precisamos receber pedidos reais, ler os campos e enviar erros consistentes antes que cada feature escreva seus handlers.</p>
+          <Chapter {...chapters[0]}>
+            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <Subchapter title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
+name = "todo-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+argon2 = { version = "0.5.3", features = ["std"] }
+axum = "0.8.9"
+axum-server = "0.9.2"
+dotenvy = "0.15.7"
+jsonwebtoken = { version = "10.4.0", default-features = false, features = ["rust_crypto"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.10.9"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
+tower = { version = "0.5.3", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["cors", "timeout", "trace"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+url = "2.5.8"
+utoipa = "6"
+uuid = { version = "1.29.2", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["test-util"] }
+`}</Code>
+              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
+            </Subchapter>
+            <p>axum-server integra o listener ao router e expõe o Handle usado para controlar o encerramento.</p>
+            <p>No Tokio, net habilita TcpListener e signal permite observar Ctrl+C e sinais Unix.</p>
+            <p>A feature util inclui ServiceExt::oneshot, usado para chamar o router diretamente nos testes sem abrir porta.</p>
+            <p>trace fornece o middleware para observar requisições. As features cors e timeout continuam ativas.</p>
+            <p>Nos testes, test-util permite pausar e avançar o relógio do Tokio sem esperar pelo tempo de parede.</p>
+            <Glossary terms={["cargo", "cargo_features"]} />
+          </Chapter>
+          <Chapter {...chapters[1]}>
+            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/server/connections
+`}</Code>
+            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
+          </Chapter>
+          <Chapter {...chapters[2]}>
+            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <Subchapter title={<code>src/infra/mod.rs</code>}>
+              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
+pub mod http;
+pub mod shutdown;
+pub mod telemetry;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>database</code>, <code>http</code>, <code>shutdown</code>, <code>telemetry</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
+pub mod concurrency;
+pub mod cors;
+pub mod error;
+pub mod fallback;
+pub mod hosts;
+pub mod json;
+pub mod pagination;
+pub mod path;
+pub mod server;
+pub mod trace;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>authentication</code>, <code>concurrency</code>, <code>cors</code>, <code>error</code>, <code>fallback</code>, <code>hosts</code>, <code>json</code>, <code>pagination</code>, <code>path</code>, <code>server</code>, <code>trace</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
+mod error;
+mod serve;
+
+pub use crate::infra::http::server::error::ServerError;
+pub use crate::infra::http::server::serve::serve;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>connections</code>, <code>error</code>, <code>serve</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/mod.rs" checkpoint>{`mod limiter;
+
+pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>limiter</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[3]}>
+            <p>Os handlers vão compartilhar paginação, validação da entrada e erros de rota. Prepare as conversões antes de montar os handlers, assim cada feature só precisa declarar as próprias regras.</p>
+            <Subchapter title={<code>src/infra/http/json.rs</code>}>
+              <Code language="rust" path="src/infra/http/json.rs" checkpoint>{`use axum::{
+    Json,
+    extract::{FromRequest, Request},
+};
+use serde::de::DeserializeOwned;
+
+use crate::infra::http::error::ApiError;
+
+pub struct ApiJson<T: IntoCommand>(pub T::Command);
+
+pub trait IntoCommand {
+    type Command;
+
+    fn into_command(self) -> Result<Self::Command, ApiError>;
+}
+
+impl<S, T> FromRequest<S> for ApiJson<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned + IntoCommand,
+{
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let Json(value) = Json::<T>::from_request(request, state).await?;
+        Ok(Self(value.into_command()?))
+    }
+}
+`}</Code>
+              <p>ApiJson usa o extrator do Axum e depois converte o DTO em comando. Assim erros da forma do JSON e erros de regras do domínio podem ter resultados próprios.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/path.rs</code>}>
+              <Code language="rust" path="src/infra/http/path.rs" checkpoint>{`use std::str::FromStr;
+
+use axum::{
+    extract::{FromRequestParts, Path},
+    http::request::Parts,
+};
+
+use crate::infra::http::error::ApiError;
+
+/// Extrai e converte um único parâmetro de caminho.
+pub struct ApiPath<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for ApiPath<T>
+where
+    S: Send + Sync,
+    T: FromStr + Send,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Path(value) = Path::<String>::from_request_parts(parts, state).await?;
+        let value = value
+            .parse()
+            .map_err(|_| ApiError::BadRequest("parâmetro de caminho inválido".to_string()))?;
+        Ok(Self(value))
+    }
+}
+`}</Code>
+              <p>ApiPath extrai os parâmetros da rota e padroniza a resposta se não for possível interpretar o formato.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/pagination.rs</code>}>
+              <Code language="rust" path="src/infra/http/pagination.rs" checkpoint>{`use axum::extract::{FromRequestParts, Query};
+use axum::http::request::Parts;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    infra::http::error::ApiError,
+    shared::pagination::{Page, Pagination},
+};
+
+#[derive(Deserialize, utoipa::IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+pub struct PaginationQuery {
+    #[serde(default = "default_limit")]
+    #[param(minimum = 1, maximum = 100, default = 50)]
+    limit: u32,
+    #[serde(default)]
+    #[param(minimum = 0, maximum = 4294967295u64, default = 0)]
+    offset: u32,
+}
+
+fn default_limit() -> u32 {
+    Pagination::DEFAULT_LIMIT
+}
+
+pub struct ApiPagination(pub Pagination);
+
+impl<S: Send + Sync> FromRequestParts<S> for ApiPagination {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Query(query) = Query::<PaginationQuery>::from_request_parts(parts, state)
+            .await
+            .map_err(|error| ApiError::BadRequest(error.body_text()))?;
+        let pagination = Pagination::new(query.limit, query.offset)
+            .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+        Ok(Self(pagination))
+    }
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct PageResponse<T> {
+    items: Vec<T>,
+    pagination: PaginationResponse,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+struct PaginationResponse {
+    #[schema(minimum = 1, maximum = 100)]
+    limit: u32,
+    #[schema(minimum = 0, maximum = 4294967295u64)]
+    offset: u32,
+    has_more: bool,
+}
+
+impl<T> PageResponse<T> {
+    pub fn from_page<U>(page: Page<U>) -> Self
+    where
+        T: From<U>,
+    {
+        Self {
+            items: page.items.into_iter().map(T::from).collect(),
+            pagination: PaginationResponse {
+                limit: page.pagination.limit(),
+                offset: page.pagination.offset(),
+                has_more: page.has_more,
+            },
+        }
+    }
+}
+`}</Code>
+              <p>O extrator lê limit e offset, rejeita parâmetros desconhecidos ou repetidos e delega a validação numérica à paginação compartilhada.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/fallback.rs</code>}>
+              <Code language="rust" path="src/infra/http/fallback.rs" checkpoint>{`use crate::infra::http::error::ApiError;
+
+pub async fn not_found() -> ApiError {
+    ApiError::NotFound("rota não encontrada".to_string())
+}
+
+pub async fn method_not_allowed() -> ApiError {
+    ApiError::MethodNotAllowed
+}
+`}</Code>
+              <p>Um caminho inexistente e um método que a rota não oferece recebem erros diferentes no mesmo formato JSON.</p>
+            </Subchapter>
+            <Glossary terms={["extractors", "serde", "pagination", "into_response"]} />
+          </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>Um pedido lento deve ocupar recursos por um tempo limitado. Defina o limite de requisições ativas e o trace que registra rota, status e duração sem incluir credenciais. Prepare também a assinatura dos logs e o sinal que encerra o servidor.</p>
+            <Subchapter title={<code>src/infra/http/concurrency.rs</code>}>
+              <Code language="rust" path="src/infra/http/concurrency.rs" checkpoint>{`use std::sync::Arc;
+
+use axum::{
+    extract::{Request, State},
+    middleware::Next,
+    response::Response,
+};
+use tokio::sync::Semaphore;
+
+use crate::{config::http::MAX_REQUESTS, infra::http::error::ApiError};
+
+#[derive(Clone)]
+pub struct RequestLimit(Arc<Semaphore>);
+
+impl Default for RequestLimit {
+    fn default() -> Self {
+        Self(Arc::new(Semaphore::new(MAX_REQUESTS)))
+    }
+}
+
+pub async fn limit(
+    State(limit): State<RequestLimit>,
+    request: Request,
+    next: Next,
+) -> Result<Response, ApiError> {
+    let _permit = limit
+        .0
+        .try_acquire_owned()
+        .map_err(|_| ApiError::Overloaded)?;
+    Ok(next.run(request).await)
+}
+`}</Code>
+              <p>O semáforo limita o número de requisições em andamento. Sem vaga, o middleware devolve indisponibilidade e deixa o cliente tentar de novo.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/trace.rs</code>}>
+              <Code language="rust" path="src/infra/http/trace.rs" checkpoint>{`use std::time::Duration;
+
+use axum::{
+    body::Body,
+    extract::MatchedPath,
+    http::{Request, Response},
+};
+use tower_http::trace::{HttpMakeClassifier, TraceLayer};
+use tracing::Span;
+
+type RequestSpan = fn(&Request<Body>) -> Span;
+type ResponseLogger = fn(&Response<Body>, Duration, &Span);
+
+pub fn layer() -> TraceLayer<HttpMakeClassifier, RequestSpan, (), ResponseLogger> {
+    TraceLayer::new_for_http()
+        .make_span_with(request_span as RequestSpan)
+        .on_request(())
+        .on_response(log_response as ResponseLogger)
+}
+
+fn request_span(request: &Request<Body>) -> Span {
+    let path = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map(MatchedPath::as_str)
+        .unwrap_or("<unmatched>");
+
+    tracing::info_span!(
+        "http_request",
+        method = %request.method(),
+        path = %path,
+    )
+}
+
+fn log_response(response: &Response<Body>, latency: Duration, span: &Span) {
+    tracing::info!(
+        parent: span,
+        status = response.status().as_u16(),
+        latency_ms = latency.as_secs_f64() * 1_000.0,
+        "requisição concluída",
+    );
+}
+`}</Code>
+              <p>O trace registra o padrão da rota e o status. Isso permite identificar a operação no log sem anotar o UUID, cabeçalhos ou corpo de um cliente.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/telemetry.rs</code>}>
+              <Code language="rust" path="src/infra/telemetry.rs" checkpoint>{`use tracing_subscriber::EnvFilter;
+
+pub fn init(filter: EnvFilter) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        .try_init()
+}
+`}</Code>
+              <p>Este módulo fornece <code>init</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/shutdown.rs</code>}>
+              <Code language="rust" path="src/infra/shutdown.rs" checkpoint>{`use std::{future::Future, io};
+
+#[cfg(unix)]
+pub fn signal() -> io::Result<impl Future<Output = ()>> {
+    use tokio::signal::unix::{SignalKind, signal};
+
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut terminate = signal(SignalKind::terminate())?;
+
+    Ok(async move {
+        let signal = tokio::select! {
+            _ = interrupt.recv() => "SIGINT",
+            _ = terminate.recv() => "SIGTERM",
+        };
+
+        tracing::info!(
+            signal,
+            "encerramento solicitado; aguardando requisições em andamento"
+        );
+    })
+}
+
+#[cfg(windows)]
+pub fn signal() -> io::Result<impl Future<Output = ()>> {
+    let mut interrupt = tokio::signal::windows::ctrl_c()?;
+
+    Ok(async move {
+        interrupt.recv().await;
+        tracing::info!(
+            signal = "Ctrl+C",
+            "encerramento solicitado; aguardando requisições em andamento"
+        );
+    })
+}
+`}</Code>
+              <p>Este módulo fornece <code>signal</code>, <code>signal</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
+            </Subchapter>
+            <Glossary terms={["middleware", "tokio", "async"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
+            <p>O limite de requisições atua no router. Agora cuide da outra fronteira, o conjunto de conexões que o processo aceita. Monte o servidor depois que estiverem definidos os erros e o controle de vagas.</p>
+            <Subchapter title={<code>src/infra/http/server/error.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/error.rs" checkpoint>{`use crate::config::server::SHUTDOWN_TIMEOUT;
+use std::io;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ServerError {
+    #[error("falha ao executar o servidor HTTP")]
+    Io(#[source] io::Error),
+    #[error("o encerramento gracioso excedeu {} segundos; o servidor foi encerrado à força", SHUTDOWN_TIMEOUT.as_secs())]
+    ShutdownTimeout,
+}
+`}</Code>
+              <p>Converta erros da dependência em erros desta camada. Observe a variante escolhida no match e o que fica disponível na causa, no status ou na mensagem de saída.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/connections/limiter.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/limiter.rs" checkpoint>{`use std::{
+    future::{Ready, ready},
+    io::{self, IoSlice},
+    pin::Pin,
+    sync::Arc,
+    task::{Context, Poll},
+};
+
+use axum_server::accept::Accept;
+use tokio::{
+    io::{AsyncRead, AsyncWrite, ReadBuf},
+    net::TcpStream,
+    sync::{OwnedSemaphorePermit, Semaphore},
+};
+
+use crate::config::server::MAX_CONNECTIONS;
+
+#[derive(Clone)]
+pub(in crate::infra::http::server) struct ConnectionLimit(pub(super) Arc<Semaphore>);
+
+impl Default for ConnectionLimit {
+    fn default() -> Self {
+        Self(Arc::new(Semaphore::new(MAX_CONNECTIONS)))
+    }
+}
+
+impl<S> Accept<TcpStream, S> for ConnectionLimit {
+    type Stream = LimitedConnection;
+    type Service = S;
+    type Future = Ready<io::Result<(Self::Stream, S)>>;
+
+    fn accept(&self, stream: TcpStream, service: S) -> Self::Future {
+        ready(
+            self.0
+                .clone()
+                .try_acquire_owned()
+                .map(|permit| {
+                    (
+                        LimitedConnection {
+                            stream,
+                            _permit: permit,
+                        },
+                        service,
+                    )
+                })
+                .map_err(|_| {
+                    io::Error::new(
+                        io::ErrorKind::ConnectionRefused,
+                        "limite de conexões atingido",
+                    )
+                }),
+        )
+    }
+}
+
+// A permissão acompanha o socket até seu fechamento, inclusive durante keep-alive.
+pub(in crate::infra::http::server) struct LimitedConnection {
+    stream: TcpStream,
+    _permit: OwnedSemaphorePermit,
+}
+
+impl AsyncRead for LimitedConnection {
+    fn poll_read(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffer: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().stream).poll_read(cx, buffer)
+    }
+}
+
+impl AsyncWrite for LimitedConnection {
+    fn poll_write(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffer: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().stream).poll_write(cx, buffer)
+    }
+
+    // O limitador deve preservar a escrita vetorizada do socket: ela permite
+    // enviar vários buffers (como cabeçalhos e corpo) sem juntá-los antes.
+    fn is_write_vectored(&self) -> bool {
+        self.stream.is_write_vectored()
+    }
+
+    fn poll_write_vectored(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffers: &[IoSlice<'_>],
+    ) -> Poll<io::Result<usize>> {
+        Pin::new(&mut self.get_mut().stream).poll_write_vectored(cx, buffers)
+    }
+
+    fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().stream).poll_flush(cx)
+    }
+
+    fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.get_mut().stream).poll_shutdown(cx)
+    }
+}
+`}</Code>
+              <p>Este arquivo reúne os tipos e a lógica usados pelos próximos blocos do capítulo. Observe os dados que entram e o resultado que os módulos ao redor podem usar.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/serve.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/serve.rs" checkpoint>{`use std::{future::Future, net::SocketAddr};
+
+use axum::Router;
+use axum_server::{Handle, Server};
+use tokio::{net::TcpListener, time::sleep};
+
+use crate::{
+    config::server::{HEADER_READ_TIMEOUT, SHUTDOWN_TIMEOUT},
+    infra::http::server::{ServerError, connections::ConnectionLimit},
+};
+
+pub async fn serve(
+    listener: TcpListener,
+    app: Router,
+    signal: impl Future<Output = ()> + Send + 'static,
+) -> Result<(), ServerError> {
+    let handle = Handle::new();
+    let server = build_server(listener)
+        .handle(handle.clone())
+        .serve(app.into_make_service());
+    let deadline = async {
+        signal.await;
+        handle.graceful_shutdown(None);
+        sleep(SHUTDOWN_TIMEOUT).await;
+    };
+
+    tokio::select! {
+        biased;
+        result = server => result.map_err(ServerError::Io),
+        () = deadline => {
+            handle.shutdown();
+            tracing::error!("prazo de encerramento gracioso esgotado; forçando encerramento");
+            Err(ServerError::ShutdownTimeout)
+        }
+    }
+}
+
+fn build_server(listener: TcpListener) -> Server<SocketAddr, ConnectionLimit> {
+    // Evita a detecção de protocolo antes de iniciar o prazo dos cabeçalhos.
+    let mut server = Server::from_listener(listener)
+        .acceptor(ConnectionLimit::default())
+        .http1_only();
+    server
+        .http_builder()
+        .http1()
+        .header_read_timeout(HEADER_READ_TIMEOUT);
+    server
+}
+`}</Code>
+              <p>Este módulo fornece <code>serve</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
+            </Subchapter>
+            <Glossary terms={["tcp_listener", "async", "tokio", "error_source"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
+            <p>Use conexões locais e um relógio de teste para conferir vagas e prazos. Assim dá para acionar o encerramento sem esperar o tempo inteiro em cada execução.</p>
+            <Subchapter title={<code>src/infra/http/server/connections/tests.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/tests.rs" checkpoint>{`use std::io::IoSlice;
+
+use axum_server::accept::Accept;
+use tokio::{
+    io::{AsyncReadExt, AsyncWrite, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+};
+
+use crate::{config::server::MAX_CONNECTIONS, infra::http::server::connections::ConnectionLimit};
+
+#[tokio::test]
+async fn preserves_vectored_writes_and_sends_buffers_in_order() {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a porta deveria abrir");
+    let address = listener.local_addr().expect("o endereço deveria existir");
+    let mut client = TcpStream::connect(address)
+        .await
+        .expect("o cliente deveria conectar");
+    let (socket, _) = listener.accept().await.expect("o socket deveria chegar");
+    let limit = ConnectionLimit::default();
+    let (mut connection, ()) = limit
+        .accept(socket, ())
+        .await
+        .expect("deveria haver capacidade");
+
+    assert!(connection.is_write_vectored());
+    let mut buffers = [IoSlice::new(b"cabecalhos\\r\\n\\r\\n"), IoSlice::new(b"corpo")];
+    let mut remaining = buffers.as_mut_slice();
+    while !remaining.is_empty() {
+        let written = connection
+            .write_vectored(remaining)
+            .await
+            .expect("a escrita vetorizada deveria funcionar");
+        assert!(written > 0, "a escrita deveria progredir");
+        IoSlice::advance_slices(&mut remaining, written);
+    }
+    connection
+        .shutdown()
+        .await
+        .expect("a escrita deveria encerrar");
+
+    let mut received = Vec::new();
+    client
+        .read_to_end(&mut received)
+        .await
+        .expect("o cliente deveria receber todos os buffers");
+    assert_eq!(received, b"cabecalhos\\r\\n\\r\\ncorpo");
+    drop(connection);
+    assert_eq!(limit.0.available_permits(), MAX_CONNECTIONS);
+}
+
+#[tokio::test]
+async fn clones_share_64_slots_and_dropping_a_socket_releases_capacity() {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a porta deveria abrir");
+    let address = listener.local_addr().expect("o endereço deveria existir");
+    let limit = ConnectionLimit::default();
+    let mut clients = Vec::new();
+    let mut connections = Vec::new();
+
+    for _ in 0..64 {
+        clients.push(
+            TcpStream::connect(address)
+                .await
+                .expect("o cliente deveria conectar"),
+        );
+        let (socket, _) = listener.accept().await.expect("o socket deveria chegar");
+        let (connection, ()) = limit
+            .clone()
+            .accept(socket, ())
+            .await
+            .expect("deveria haver capacidade");
+        connections.push(connection);
+    }
+    let _extra = TcpStream::connect(address)
+        .await
+        .expect("o cliente deveria conectar");
+    let (socket, _) = listener.accept().await.expect("o socket deveria chegar");
+    assert!(limit.clone().accept(socket, ()).await.is_err());
+
+    drop(connections.pop().expect("deveria existir uma conexão"));
+    let _replacement = TcpStream::connect(address)
+        .await
+        .expect("o cliente deveria conectar");
+    let (socket, _) = listener.accept().await.expect("o socket deveria chegar");
+    let (replacement, ()) = limit
+        .accept(socket, ())
+        .await
+        .expect("a vaga deveria ser liberada");
+    connections.push(replacement);
+    drop(connections);
+    assert_eq!(limit.0.available_permits(), 64);
+}
+`}</Code>
+              <p>Este arquivo verifica 2 cenários, entre eles <code>preserves_vectored_writes_and_sends_buffers_in_order</code>, <code>clones_share_64_slots_and_dropping_a_socket_releases_capacity</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/tests.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/tests.rs" checkpoint>{`use crate::infra::http::server::{ServerError, serve};
+use axum::{Router, http::StatusCode, routing::get};
+use std::{future::pending, io::Write, net::TcpStream, sync::Arc, time::Duration};
+use tokio::{
+    net::TcpListener,
+    sync::{Notify, oneshot},
+    time::Instant,
+};
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_deadline_starts_at_signal_and_expires_after_15_seconds() {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a porta deveria abrir");
+    let address = listener
+        .local_addr()
+        .expect("o endereço deveria estar disponível");
+    let started = Arc::new(Notify::new());
+    let handler_started = started.clone();
+    let app = Router::new().route(
+        "/slow",
+        get(move || {
+            let started = handler_started.clone();
+            async move {
+                started.notify_one();
+                pending::<StatusCode>().await
+            }
+        }),
+    );
+    let (sender, receiver) = oneshot::channel();
+    let server = tokio::spawn(serve(listener, app, async move {
+        receiver.await.expect("o sinal deveria ser enviado");
+    }));
+    let mut client = TcpStream::connect(address).expect("a conexão deveria abrir");
+    client
+        .write_all(b"GET /slow HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+        .expect("a requisição deveria ser enviada");
+    started.notified().await;
+
+    tokio::time::advance(Duration::from_secs(60)).await;
+    assert!(
+        !server.is_finished(),
+        "o prazo não deve começar antes do sinal"
+    );
+    let signaled_at = Instant::now();
+    sender.send(()).expect("o sinal deveria chegar ao servidor");
+    tokio::task::yield_now().await;
+    tokio::time::advance(Duration::from_secs(14)).await;
+    assert!(!server.is_finished());
+    tokio::time::advance(Duration::from_secs(1)).await;
+
+    let result = server.await.expect("a tarefa do servidor deveria terminar");
+    assert!(matches!(result, Err(ServerError::ShutdownTimeout)));
+    assert_eq!(signaled_at.elapsed(), Duration::from_secs(15));
+}
+`}</Code>
+              <p>O teste <code>shutdown_deadline_starts_at_signal_and_expires_after_15_seconds</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
+            </Subchapter>
+            <Glossary terms={["tests", "tokio", "tcp_listener"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>Ao terminar esta aula, o total esperado é de 151 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <Glossary terms={["tests", "cargo_commands"]} />
+          </Chapter>
+          <Chapter {...chapters[8]}>
+            <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
+            <Code language="text">{`authentication-and-configuration/
+└── Cargo.toml
+src/infra/
+├── mod.rs
+├── shutdown.rs
+└── telemetry.rs
+src/infra/http/
+├── concurrency.rs
+├── fallback.rs
+├── json.rs
+├── mod.rs
+├── pagination.rs
+├── path.rs
+└── trace.rs
+src/infra/http/server/
+├── error.rs
+├── mod.rs
+├── serve.rs
+└── tests.rs
+src/infra/http/server/connections/
+├── limiter.rs
+├── mod.rs
+└── tests.rs
+`}</Code>
+          </Chapter>
+          <Chapter {...chapters[9]}>
+            <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
+            <LessonReview questions={reviews[lesson.id]} />
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

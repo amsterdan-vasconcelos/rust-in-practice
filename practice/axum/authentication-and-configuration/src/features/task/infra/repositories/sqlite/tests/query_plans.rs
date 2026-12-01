@@ -2,7 +2,7 @@ use crate::{
     features::task::infra::repositories::sqlite::{
         find_tasks_by_list::SQL, tests::support::test_database,
     },
-    features::user::domain::user_id::TEST_USER_ID,
+    shared::test_support::TEST_USER_ID,
 };
 
 #[tokio::test]

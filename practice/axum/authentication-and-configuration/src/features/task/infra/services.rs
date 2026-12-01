@@ -37,9 +37,9 @@ mod tests {
                 app::usecases::create_task::CreateTaskCommand, domain::task_name::TaskName,
                 infra::services::*,
             },
-            user::domain::user_id::test_user_id,
         },
         infra::database::sqlite::test_support::owned_test_database,
+        shared::test_support::test_user_id,
     };
 
     #[tokio::test]

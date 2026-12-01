@@ -1,9 +1,7 @@
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-use crate::{
-    features::user::domain::user_id::TEST_USER_ID, infra::database::sqlite::open_database,
-};
+use crate::{infra::database::sqlite::open_database, shared::test_support::TEST_USER_ID};
 
 pub const TEST_SESSION_ID: Uuid = Uuid::from_u128(0x22222222_2222_4222_8222_222222222222);
 

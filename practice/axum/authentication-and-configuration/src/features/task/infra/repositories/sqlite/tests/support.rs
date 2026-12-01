@@ -1,7 +1,6 @@
 use sqlx::SqlitePool;
 
 use crate::{
-    features::user::domain::user_id::test_user_id,
     features::{
         list::{
             app::interfaces::list_repository::ListRepository,
@@ -16,6 +15,7 @@ use crate::{
             infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
         },
     },
+    shared::test_support::test_user_id,
 };
 
 pub use crate::infra::database::sqlite::test_support::owned_test_database as test_database;

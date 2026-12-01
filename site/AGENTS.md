@@ -113,3 +113,7 @@ Use essa definição no corpo e no índice.
 ### Verificação de checkpoints da API 01
 
 Marque com `checkpoint` apenas a última versão completa de cada arquivo alterado na aula. Use `path` literal relativo à raiz da API e um template literal sem interpolação. Ao mudar os checkpoints, confira `expectedTests` em `course.ts` e rode `python3 scripts/check-api-01-lessons.py` dentro de `site/`. Mantenha o baseline alinhado ao projeto de referência quando o código da API mudar. [Verificador de checkpoints](scripts/check-api-01-lessons.py)
+
+### Verificação de checkpoints da API 03
+
+Marque com `checkpoint` a última versão completa de cada arquivo editado na aula. Mantenha `path` literal e o conteúdo em um template literal sem interpolação. Depois de alterar os exemplos, execute `node scripts/check-api-03-lessons.mjs` em `site/` para reconstruir o curso em um diretório temporário. Confira a contagem de testes em `course.ts` e sinalize os casos exclusivos de Unix. A etapa final usa o `Cargo.lock` da API 03 de referência e passa pelo Clippy com os lints padrão.

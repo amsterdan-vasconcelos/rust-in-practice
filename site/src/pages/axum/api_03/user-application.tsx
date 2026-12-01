@@ -1,0 +1,734 @@
+import { Glossary } from "~/components/glossary/Glossary"
+import { Code } from "~/components/lesson/Code"
+import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
+import { LessonLayout } from "~/components/lesson/LessonLayout"
+import { LessonPagination } from "~/components/lesson/LessonPagination"
+import { LessonReview } from "~/components/lesson/LessonReview"
+import { usePageMetadata } from "~/usePageMetadata"
+import { getLessonPage, lessonGroups } from "./course"
+import { reviews } from "./reviews"
+
+const objectives = [
+  "Separar persistência de verificação de senha com traits",
+  "Testar cadastro e login com dublês"
+]
+
+const chapters = [
+  { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
+  { id: "declare-os-modulos", title: "3. Declare os módulos" },
+  { id: "separe-os-contratos-da-aplicacao", title: "4. Separe os contratos da aplicação" },
+  { id: "implemente-cadastro-e-login", title: "5. Implemente cadastro e login" },
+  { id: "teste-as-decisoes-sem-sqlite", title: "6. Teste as decisões sem SQLite" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
+] as const
+
+export default function Api03Lesson() {
+  const { lesson, total, pagination } = getLessonPage("user-application")
+  usePageMetadata(lesson.title + " · API 03 · Rust em Prática", objectives.join(". ") + ".")
+
+  return (
+    <LessonLayout navigation={lessonGroups} outline={[objectivesSection, ...chapters]}>
+      <Lesson>
+        <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
+        <LessonDescription items={objectives} />
+        <LessonBody>
+          <p>Já sabemos o que é uma conta válida. Agora vamos decidir quando procurar um usuário, quando transformar a senha em hash e que resultado devolver quando as credenciais falham.</p>
+          <Chapter {...chapters[0]}>
+            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <Subchapter title={<code>Cargo.toml</code>}>
+              <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
+name = "todo-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+uuid = { version = "1.29.2", features = ["v4"] }
+`}</Code>
+              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
+            </Subchapter>
+            <p>macros habilita #[tokio::test] e rt-multi-thread disponibiliza o runtime multithread e os recursos de execução usados neste projeto.</p>
+            <Glossary terms={["cargo", "cargo_features"]} />
+          </Chapter>
+          <Chapter {...chapters[1]}>
+            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
+            <Code language="bash">{`mkdir -p src/features/user/app/interfaces
+mkdir -p src/features/user/app/usecases/tests
+`}</Code>
+            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
+          </Chapter>
+          <Chapter {...chapters[2]}>
+            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <Subchapter title={<code>src/features/user/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/mod.rs" checkpoint>{`pub mod app;
+pub mod domain;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>interfaces</code>, <code>usecases</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/interfaces/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/interfaces/mod.rs" checkpoint>{`pub mod password_hasher;
+pub mod user_repository;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>password_hasher</code>, <code>user_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/mod.rs" checkpoint>{`pub mod sign_in;
+pub mod sign_up;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>sign_in</code>, <code>sign_up</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/tests/mod.rs" checkpoint>{`mod sign_in;
+mod sign_up;
+mod support;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>sign_in</code>, <code>sign_up</code>, <code>support</code>.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[3]}>
+            <p>Cadastro e login precisam consultar contas e trabalhar com senhas. Declare primeiro as operações que esses serviços precisam para que os casos de uso possam depender das traits.</p>
+            <Subchapter title={<code>src/features/user/app/interfaces/password_hasher.rs</code>}>
+              <Code language="rust" path="src/features/user/app/interfaces/password_hasher.rs" checkpoint>{`use thiserror::Error;
+
+use crate::features::user::domain::{
+    user_password::UserPassword, user_password_hash::UserPasswordHash,
+};
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PasswordVerification {
+    Matches,
+    DoesNotMatch,
+}
+
+#[derive(Debug, Error)]
+pub enum PasswordHasherError {
+    #[error("não foi possível gerar o hash da senha")]
+    Hash(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    #[error("não foi possível verificar a senha")]
+    Verify(#[source] Box<dyn std::error::Error + Send + Sync>),
+}
+
+pub trait PasswordHasher {
+    async fn hash(&self, password: &UserPassword) -> Result<UserPasswordHash, PasswordHasherError>;
+
+    async fn verify(
+        &self,
+        password: &UserPassword,
+        stored_hash: &UserPasswordHash,
+    ) -> Result<PasswordVerification, PasswordHasherError>;
+}
+`}</Code>
+              <p>Hash e verify são operações distintas. O enum PasswordVerification separa senha incorreta de falha técnica. A aplicação pode responder de forma diferente a cada resultado.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/interfaces/user_repository.rs</code>}>
+              <Code language="rust" path="src/features/user/app/interfaces/user_repository.rs" checkpoint>{`use crate::features::user::domain::{user::User, user_email::UserEmail};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum UserRepositoryError {
+    #[error("o repositório de usuários está temporariamente ocupado")]
+    Busy(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    #[error("uma restrição de persistência foi violada")]
+    ConstraintViolation(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    #[error("não foi possível acessar o repositório de usuários")]
+    Persistence(#[source] Box<dyn std::error::Error + Send + Sync>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SaveUserOutcome {
+    Created,
+    EmailAlreadyExists,
+}
+
+pub trait UserRepository {
+    async fn save(&self, user: &User) -> Result<SaveUserOutcome, UserRepositoryError>;
+    async fn find_by_email(&self, email: &UserEmail) -> Result<Option<User>, UserRepositoryError>;
+}
+`}</Code>
+              <p>O contrato devolve um User quando encontra o e-mail, None quando ele está ausente e erro quando a consulta falha. Salvar também distingue duplicata de indisponibilidade.</p>
+            </Subchapter>
+            <Glossary terms={["trait", "async", "result"]} />
+          </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>Agora temos nomes para as operações externas. Use-os para escrever as duas decisões. O cadastro trata o conflito de e-mail, e o login usa uma resposta de credenciais inválidas para conta ausente ou senha incorreta.</p>
+            <Subchapter title={<code>src/features/user/app/usecases/sign_up.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/sign_up.rs" checkpoint>{`use thiserror::Error;
+
+use crate::features::user::{
+    app::interfaces::{
+        password_hasher::{PasswordHasher, PasswordHasherError},
+        user_repository::{SaveUserOutcome, UserRepository, UserRepositoryError},
+    },
+    domain::{
+        user::User, user_email::UserEmail, user_id::UserId, user_name::UserName,
+        user_password::UserPassword,
+    },
+};
+
+pub struct SignUpCommand {
+    pub name: UserName,
+    pub email: UserEmail,
+    pub password: UserPassword,
+}
+
+#[derive(Debug, Error)]
+pub enum SignUpError {
+    #[error("email já cadastrado")]
+    EmailAlreadyExists,
+
+    #[error(transparent)]
+    PasswordHasher(#[from] PasswordHasherError),
+
+    #[error(transparent)]
+    UserRepository(#[from] UserRepositoryError),
+}
+
+pub struct SignUp<R, H> {
+    repository: R,
+    password_hasher: H,
+}
+
+impl<R: UserRepository, H: PasswordHasher> SignUp<R, H> {
+    pub fn new(repository: R, password_hasher: H) -> Self {
+        Self {
+            repository,
+            password_hasher,
+        }
+    }
+
+    pub async fn execute(&self, command: SignUpCommand) -> Result<User, SignUpError> {
+        let password_hash = self.password_hasher.hash(&command.password).await?;
+
+        let user = User {
+            id: UserId::new(),
+            name: command.name,
+            email: command.email,
+            password_hash,
+        };
+
+        match self.repository.save(&user).await? {
+            SaveUserOutcome::Created => Ok(user),
+            SaveUserOutcome::EmailAlreadyExists => Err(SignUpError::EmailAlreadyExists),
+        }
+    }
+}
+`}</Code>
+              <p>O cadastro cria um ID, pede um hash e passa ao repositório a entidade que será persistida. O erro de unicidade vira um resultado que a camada HTTP consegue traduzir.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/sign_in.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/sign_in.rs" checkpoint>{`use thiserror::Error;
+
+use crate::features::user::{
+    app::interfaces::{
+        password_hasher::{PasswordHasher, PasswordHasherError, PasswordVerification},
+        user_repository::{UserRepository, UserRepositoryError},
+    },
+    domain::{
+        user_email::UserEmail, user_id::UserId, user_password::UserPassword,
+        user_password_hash::UserPasswordHash,
+    },
+};
+
+pub struct SignInCommand {
+    pub email: UserEmail,
+    pub password: UserPassword,
+}
+
+#[derive(Debug, Error)]
+pub enum SignInError {
+    #[error("email ou senha inválidos")]
+    InvalidCredentials,
+
+    #[error(transparent)]
+    UserRepository(#[from] UserRepositoryError),
+
+    #[error(transparent)]
+    PasswordHasher(#[from] PasswordHasherError),
+}
+
+pub struct SignIn<R, H> {
+    repository: R,
+    password_hasher: H,
+    fallback_hash: UserPasswordHash,
+}
+
+impl<R: UserRepository, H: PasswordHasher> SignIn<R, H> {
+    pub fn new(repository: R, password_hasher: H, fallback_hash: UserPasswordHash) -> Self {
+        Self {
+            repository,
+            password_hasher,
+            fallback_hash,
+        }
+    }
+
+    pub async fn execute(&self, command: SignInCommand) -> Result<UserId, SignInError> {
+        let user = self.repository.find_by_email(&command.email).await?;
+        // Verifique a senha também quando o email não estiver cadastrado.
+        let hash = user
+            .as_ref()
+            .map_or(&self.fallback_hash, |user| &user.password_hash);
+        let verification = self.password_hasher.verify(&command.password, hash).await?;
+
+        match (user, verification) {
+            (Some(user), PasswordVerification::Matches) => Ok(user.id),
+            _ => Err(SignInError::InvalidCredentials),
+        }
+    }
+}
+`}</Code>
+              <p>as_ref permite escolher entre o hash encontrado e o hash de apoio sem consumir a conta. O match só aceita a combinação de uma conta existente com PasswordVerification::Matches. Uma falha do adaptador segue como erro técnico.</p>
+            </Subchapter>
+            <Glossary terms={["generics", "enum_match", "question_mark"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
+            <p>Prepare primeiro o repositório e o verificador em memória. Assim o teste pode provocar uma duplicata ou uma senha incorreta e observar a resposta do caso de uso.</p>
+            <Subchapter title={<code>src/features/user/app/usecases/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
+
+use crate::features::user::{
+    app::{
+        interfaces::{
+            password_hasher::{PasswordHasher, PasswordHasherError, PasswordVerification},
+            user_repository::{SaveUserOutcome, UserRepository, UserRepositoryError},
+        },
+        usecases::sign_up::SignUpCommand,
+    },
+    domain::{
+        user::User, user_email::UserEmail, user_name::UserName, user_password::UserPassword,
+        user_password_hash::UserPasswordHash,
+    },
+};
+
+pub const TEST_HASH: &str = "hash-falso-usado-apenas-nos-testes";
+
+#[derive(Clone, Default)]
+pub struct InMemoryUserRepository {
+    pub users: Arc<Mutex<Vec<User>>>,
+    pub unavailable: bool,
+}
+
+impl UserRepository for InMemoryUserRepository {
+    async fn save(&self, user: &User) -> Result<SaveUserOutcome, UserRepositoryError> {
+        if self.unavailable {
+            return Err(UserRepositoryError::Persistence(Box::new(
+                std::io::Error::other("falha simulada no repositório"),
+            )));
+        }
+
+        let mut users = self.users.lock().unwrap();
+
+        if users.iter().any(|saved| saved.email == user.email) {
+            return Ok(SaveUserOutcome::EmailAlreadyExists);
+        }
+
+        users.push(user.clone());
+
+        Ok(SaveUserOutcome::Created)
+    }
+
+    async fn find_by_email(&self, email: &UserEmail) -> Result<Option<User>, UserRepositoryError> {
+        if self.unavailable {
+            return Err(UserRepositoryError::Persistence(Box::new(
+                std::io::Error::other("falha simulada no repositório"),
+            )));
+        }
+
+        let users = self.users.lock().unwrap();
+
+        Ok(users.iter().find(|user| &user.email == email).cloned())
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct FakePasswordHasher {
+    pub passwords: Arc<Mutex<Vec<String>>>,
+    pub fail: bool,
+}
+
+impl PasswordHasher for FakePasswordHasher {
+    async fn hash(&self, password: &UserPassword) -> Result<UserPasswordHash, PasswordHasherError> {
+        self.passwords
+            .lock()
+            .unwrap()
+            .push(password.as_str().to_string());
+
+        if self.fail {
+            return Err(PasswordHasherError::Hash(Box::new(std::io::Error::other(
+                "falha simulada no hash",
+            ))));
+        }
+
+        Ok(UserPasswordHash::try_from(TEST_HASH.to_string())
+            .expect("o hash falso de teste deveria ser não vazio"))
+    }
+
+    async fn verify(
+        &self,
+        _password: &UserPassword,
+        _stored_hash: &UserPasswordHash,
+    ) -> Result<PasswordVerification, PasswordHasherError> {
+        Err(PasswordHasherError::Verify(Box::new(
+            std::io::Error::other("este fake só gera hashes de teste"),
+        )))
+    }
+}
+
+pub fn command(email: &str, password: &str) -> SignUpCommand {
+    SignUpCommand {
+        name: UserName::try_from("  Maria Silva  ".to_string()).unwrap(),
+        email: UserEmail::try_from(email.to_string()).unwrap(),
+        password: UserPassword::try_from(password.to_string())
+            .expect("a senha do comando de teste deveria ser válida"),
+    }
+}
+
+pub fn assert_original_source(error: &dyn std::error::Error, message: &str) {
+    let source = error.source().expect("a causa deveria ser preservada");
+
+    let source = source
+        .downcast_ref::<std::io::Error>()
+        .expect("a causa deveria preservar seu tipo original");
+
+    assert_eq!(source.to_string(), message);
+}
+`}</Code>
+              <p>O repositório e o hasher falsos guardam as chamadas para inspeção. Armazene cada coleção atrás de Arc&lt;Mutex&lt;...&gt;&gt; para que o teste possa ler o que aconteceu depois de passar os adaptadores ao caso de uso. O hash fictício serve apenas às verificações desta aula.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/tests/sign_in.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/tests/sign_in.rs" checkpoint>{`use std::sync::{Arc, Mutex};
+
+use crate::features::user::{
+    app::{
+        interfaces::{
+            password_hasher::{PasswordHasher, PasswordHasherError, PasswordVerification},
+            user_repository::{SaveUserOutcome, UserRepository, UserRepositoryError},
+        },
+        usecases::{
+            sign_in::{SignIn, SignInCommand, SignInError},
+            tests::support::{
+                FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source,
+            },
+        },
+    },
+    domain::{
+        user::User, user_email::UserEmail, user_id::UserId, user_name::UserName,
+        user_password::UserPassword, user_password_hash::UserPasswordHash,
+    },
+};
+
+const EMAIL: &str = "maria@example.com";
+const PASSWORD: &str = "  senha-de-teste  ";
+const FALLBACK_HASH: &str = "hash-ficticio-para-email-desconhecido";
+
+#[derive(Clone, Default)]
+struct FakePasswordVerifier {
+    verified_hashes: Arc<Mutex<Vec<String>>>,
+}
+
+impl PasswordHasher for FakePasswordVerifier {
+    async fn hash(&self, _: &UserPassword) -> Result<UserPasswordHash, PasswordHasherError> {
+        panic!("o login deveria chamar verify")
+    }
+
+    async fn verify(
+        &self,
+        password: &UserPassword,
+        stored_hash: &UserPasswordHash,
+    ) -> Result<PasswordVerification, PasswordHasherError> {
+        self.verified_hashes
+            .lock()
+            .unwrap()
+            .push(stored_hash.as_str().to_string());
+
+        Ok(if password.as_str() == PASSWORD {
+            PasswordVerification::Matches
+        } else {
+            PasswordVerification::DoesNotMatch
+        })
+    }
+}
+
+fn fallback_hash() -> UserPasswordHash {
+    UserPasswordHash::try_from(FALLBACK_HASH.to_string()).unwrap()
+}
+
+fn command(email: &str, password: &str) -> SignInCommand {
+    SignInCommand {
+        email: UserEmail::try_from(email.to_string()).unwrap(),
+        password: UserPassword::try_from(password.to_string()).unwrap(),
+    }
+}
+
+async fn repository_with_user() -> (InMemoryUserRepository, UserId) {
+    let repository = InMemoryUserRepository::default();
+    let user = User {
+        id: UserId::new(),
+        name: UserName::try_from("Maria Silva".to_string()).unwrap(),
+        email: UserEmail::try_from(EMAIL.to_string()).unwrap(),
+        password_hash: UserPasswordHash::try_from(TEST_HASH.to_string()).unwrap(),
+    };
+
+    assert_eq!(
+        repository.save(&user).await.unwrap(),
+        SaveUserOutcome::Created
+    );
+
+    (repository, user.id)
+}
+
+#[tokio::test]
+async fn returns_user_id_for_valid_credentials() {
+    let (repository, user_id) = repository_with_user().await;
+    let verifier = FakePasswordVerifier::default();
+    let sign_in = SignIn::new(repository, verifier.clone(), fallback_hash());
+
+    let id = sign_in
+        .execute(command("  MARIA@EXAMPLE.COM  ", PASSWORD))
+        .await
+        .unwrap();
+
+    assert_eq!(id, user_id);
+    assert_eq!(*verifier.verified_hashes.lock().unwrap(), [TEST_HASH]);
+}
+
+#[tokio::test]
+async fn rejects_wrong_password() {
+    let (repository, _) = repository_with_user().await;
+    let verifier = FakePasswordVerifier::default();
+    let sign_in = SignIn::new(repository, verifier.clone(), fallback_hash());
+
+    let error = sign_in
+        .execute(command(EMAIL, "senha-de-teste"))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, SignInError::InvalidCredentials));
+    assert_eq!(*verifier.verified_hashes.lock().unwrap(), [TEST_HASH]);
+}
+
+#[tokio::test]
+async fn rejects_unknown_email() {
+    let (repository, _) = repository_with_user().await;
+    let verifier = FakePasswordVerifier::default();
+    let sign_in = SignIn::new(repository, verifier.clone(), fallback_hash());
+
+    // A senha coincide com a aceita pelo fake, mas o email não existe.
+    let error = sign_in
+        .execute(command("outra@example.com", PASSWORD))
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, SignInError::InvalidCredentials));
+    assert_eq!(*verifier.verified_hashes.lock().unwrap(), [FALLBACK_HASH]);
+}
+
+#[tokio::test]
+async fn preserves_repository_failure() {
+    let repository = InMemoryUserRepository {
+        unavailable: true,
+        ..Default::default()
+    };
+    let sign_in = SignIn::new(repository, FakePasswordVerifier::default(), fallback_hash());
+
+    let error = sign_in.execute(command(EMAIL, PASSWORD)).await.unwrap_err();
+    let SignInError::UserRepository(error @ UserRepositoryError::Persistence(_)) = error else {
+        panic!("a falha deveria vir do repositório");
+    };
+
+    assert_original_source(&error, "falha simulada no repositório");
+}
+
+#[tokio::test]
+async fn preserves_verification_failure() {
+    let (repository, _) = repository_with_user().await;
+    let sign_in = SignIn::new(repository, FakePasswordHasher::default(), fallback_hash());
+
+    let error = sign_in.execute(command(EMAIL, PASSWORD)).await.unwrap_err();
+    let SignInError::PasswordHasher(error @ PasswordHasherError::Verify(_)) = error else {
+        panic!("a falha deveria vir do verificador");
+    };
+
+    assert_original_source(&error, "este fake só gera hashes de teste");
+}
+`}</Code>
+              <p>Este arquivo verifica 5 cenários, entre eles <code>returns_user_id_for_valid_credentials</code>, <code>rejects_wrong_password</code>, <code>rejects_unknown_email</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/tests/sign_up.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/tests/sign_up.rs" checkpoint>{`use crate::features::user::app::usecases::{
+    sign_up::{SignUp, SignUpError},
+    tests::support::{
+        FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source, command,
+    },
+};
+
+#[tokio::test]
+async fn creates_user_saving_hash_and_preserving_password_spaces() {
+    let repository = InMemoryUserRepository::default();
+    let hasher = FakePasswordHasher::default();
+
+    let usecase = SignUp::new(repository.clone(), hasher.clone());
+    let password = "  senha-de-teste  ";
+
+    let user = usecase
+        .execute(command("  Maria@Example.COM  ", password))
+        .await
+        .expect("o cadastro deveria funcionar");
+
+    assert_eq!(user.name.as_str(), "Maria Silva");
+    assert_eq!(user.email.as_str(), "maria@example.com");
+    assert_eq!(user.password_hash.as_str(), TEST_HASH);
+    assert_ne!(user.password_hash.as_str(), password);
+
+    assert_eq!(
+        *hasher.passwords.lock().unwrap(),
+        vec![password.to_string()]
+    );
+
+    let users = repository.users.lock().unwrap();
+
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].id, user.id);
+    assert_eq!(users[0].name, user.name);
+    assert_eq!(users[0].email, user.email);
+    assert_eq!(users[0].password_hash.as_str(), TEST_HASH);
+}
+
+#[tokio::test]
+async fn duplicate_email_preserves_existing_user() {
+    let repository = InMemoryUserRepository::default();
+
+    let usecase = SignUp::new(repository.clone(), FakePasswordHasher::default());
+
+    let first = usecase
+        .execute(command("maria@example.com", "primeira-senha"))
+        .await
+        .expect("o primeiro cadastro deveria funcionar");
+
+    let mut duplicate = command("  MARIA@EXAMPLE.COM  ", "segunda-senha");
+    duplicate.name = "Outra pessoa".to_string().try_into().unwrap();
+
+    let result = usecase.execute(duplicate).await;
+
+    assert!(matches!(result, Err(SignUpError::EmailAlreadyExists)));
+
+    let users = repository.users.lock().unwrap();
+
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].id, first.id);
+    assert_eq!(users[0].name, first.name);
+    assert_eq!(users[0].email, first.email);
+    assert_eq!(
+        users[0].password_hash.as_str(),
+        first.password_hash.as_str()
+    );
+}
+
+#[tokio::test]
+async fn hashing_failure_does_not_save_user_and_preserves_source() {
+    let repository = InMemoryUserRepository::default();
+
+    let hasher = FakePasswordHasher {
+        fail: true,
+        ..Default::default()
+    };
+
+    let usecase = SignUp::new(repository.clone(), hasher);
+
+    let error = usecase
+        .execute(command("maria@example.com", "senha-de-teste"))
+        .await
+        .err()
+        .expect("o hash deveria falhar");
+
+    let SignUpError::PasswordHasher(error) = error else {
+        panic!("a falha deveria vir do componente de hash");
+    };
+
+    assert_original_source(&error, "falha simulada no hash");
+    assert!(repository.users.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn repository_failure_is_not_reported_as_duplicate_email() {
+    let repository = InMemoryUserRepository {
+        unavailable: true,
+        ..Default::default()
+    };
+
+    let usecase = SignUp::new(repository.clone(), FakePasswordHasher::default());
+
+    let error = usecase
+        .execute(command("maria@example.com", "senha-de-teste"))
+        .await
+        .err()
+        .expect("a persistência deveria falhar");
+
+    let SignUpError::UserRepository(error) = error else {
+        panic!("a falha deveria vir do repositório");
+    };
+
+    assert_original_source(&error, "falha simulada no repositório");
+    assert!(repository.users.lock().unwrap().is_empty());
+}
+`}</Code>
+              <p>Este arquivo verifica 4 cenários, entre eles <code>creates_user_saving_hash_and_preserving_password_spaces</code>, <code>duplicate_email_preserves_existing_user</code>, <code>hashing_failure_does_not_save_user_and_preserves_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+            </Subchapter>
+            <Glossary terms={["test_double", "cfg_test", "tests", "mutex"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
+            <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>Ao terminar esta aula, o total esperado é de 24 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <Glossary terms={["tests", "cargo_commands"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
+            <Code language="text">{`authentication-and-configuration/
+└── Cargo.toml
+src/features/user/
+└── mod.rs
+src/features/user/app/
+└── mod.rs
+src/features/user/app/interfaces/
+├── mod.rs
+├── password_hasher.rs
+└── user_repository.rs
+src/features/user/app/usecases/
+├── mod.rs
+├── sign_in.rs
+└── sign_up.rs
+src/features/user/app/usecases/tests/
+├── mod.rs
+├── sign_in.rs
+├── sign_up.rs
+└── support.rs
+`}</Code>
+          </Chapter>
+          <Chapter {...chapters[8]}>
+            <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
+            <LessonReview questions={reviews[lesson.id]} />
+          </Chapter>
+        </LessonBody>
+      </Lesson>
+      <LessonPagination {...pagination} />
+    </LessonLayout>
+  )
+}

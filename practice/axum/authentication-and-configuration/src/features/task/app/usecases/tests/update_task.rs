@@ -1,18 +1,19 @@
-use crate::features::task::app::usecases::tests::support::{
-    InMemoryTaskRepository, assert_persistence_source, task,
-};
 use crate::{
-    features::user::domain::user_id::test_user_id,
     features::{
         list::domain::list_id::ListId,
         task::{
-            app::interfaces::task_repository::TaskRepository,
+            app::{
+                interfaces::task_repository::TaskRepository,
+                usecases::{
+                    tests::support::{InMemoryTaskRepository, assert_persistence_source, task},
+                    update_task::{UpdateTask, UpdateTaskCommand},
+                },
+            },
             domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
         },
     },
+    shared::test_support::test_user_id,
 };
-
-use crate::features::task::app::usecases::update_task::{UpdateTask, UpdateTaskCommand};
 
 #[tokio::test]
 async fn updates_only_requested_task_and_preserves_identity() {

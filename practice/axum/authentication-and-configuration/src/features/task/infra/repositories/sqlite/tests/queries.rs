@@ -1,23 +1,27 @@
-use crate::features::{
-    list::{
-        app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
-        domain::{list::List, list_id::ListId, list_name::ListName},
-        infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
-    },
-    task::{
-        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
-        domain::{
-            task::Task,
-            task_description::{TaskDescription, TaskDescriptionError},
-            task_id::TaskId,
-            task_name::TaskName,
+use crate::{
+    features::{
+        list::{
+            app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
+            domain::{list::List, list_id::ListId, list_name::ListName},
+            infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
         },
-        infra::repositories::sqlite::{
-            sqlite_task_repository::SqliteTaskRepository,
-            tests::support::{saved_task, test_database},
+        task::{
+            app::interfaces::task_repository::{
+                SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            },
+            domain::{
+                task::Task,
+                task_description::{TaskDescription, TaskDescriptionError},
+                task_id::TaskId,
+                task_name::TaskName,
+            },
+            infra::repositories::sqlite::{
+                sqlite_task_repository::SqliteTaskRepository,
+                tests::support::{saved_task, test_database},
+            },
         },
     },
-    user::domain::user_id::test_user_id,
+    shared::test_support::test_user_id,
 };
 
 async fn check_description_roundtrip(description: Option<&str>) {

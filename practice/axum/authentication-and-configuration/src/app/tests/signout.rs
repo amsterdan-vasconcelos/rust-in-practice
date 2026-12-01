@@ -14,8 +14,8 @@ use crate::{
         },
     },
     config::http::{HttpConfig, TEST_JWT_SECRET},
-    features::user::domain::user_id::TEST_USER_ID,
     infra::database::sqlite::open_database,
+    shared::test_support::TEST_USER_ID,
 };
 
 #[tokio::test]

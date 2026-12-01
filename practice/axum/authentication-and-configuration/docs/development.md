@@ -126,6 +126,10 @@ Os testes do Router se dividem por assunto: `lists`, `tasks`, `pagination`,
 `request_logs`, `availability` e `fallbacks`. Dentro dos assuntos maiores,
 subarquivos separam criação, listagem, atualização, exclusão e schemas.
 
+O módulo `src/shared/test_support.rs` guarda o ID compartilhado pelos testes
+de aplicação, persistência e HTTP. A fixture grava esse ID no SQLite, e os
+testes de autenticação usam o mesmo valor no token da conta de teste.
+
 Os helpers ficam em `support.rs` ou `support/`. O fake de listas está em
 `app/usecases/test_repository.rs`, habilitado somente em testes, e usa
 `Mutex<Vec<List>>`. O banco de produção não usa esse fake. As tarefas têm também testes próprios de aplicação, sem banco, em

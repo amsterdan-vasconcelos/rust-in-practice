@@ -5,17 +5,28 @@ import { SiteLayout } from "./components/SiteLayout";
 import { NotFound } from "./pages/NotFound";
 import { breadcrumbs as api01Breadcrumbs, coursePath as api01Path, lessons as api01Lessons } from "./pages/axum/api_01/course";
 import { breadcrumbs as api02Breadcrumbs, coursePath as api02Path, lessons as api02Lessons } from "./pages/axum/api_02/course";
+import { breadcrumbs as api03Breadcrumbs, coursePath as api03Path, lessons as api03Lessons } from "./pages/axum/api_03/course";
 import { courseBreadcrumbs as traitsBreadcrumbs, lessons as traitLessons, coursePath as traitsPath, getLessonBreadcrumbs as getTraitsLessonBreadcrumbs } from "./pages/traits/manifest";
 import "./styles.css";
 
-const lessonCourses = [
-    { lessons: api01Lessons, breadcrumbs: api01Breadcrumbs },
-    { lessons: api02Lessons, breadcrumbs: api02Breadcrumbs },
+const axumCourses = [
+    {
+        path: api01Path, index: () => import("./pages/axum/api_01/index"),
+        lessons: api01Lessons, breadcrumbs: api01Breadcrumbs,
+    },
+    {
+        path: api02Path, index: () => import("./pages/axum/api_02/index"),
+        lessons: api02Lessons, breadcrumbs: api02Breadcrumbs,
+    },
+    {
+        path: api03Path, index: () => import("./pages/axum/api_03/index"),
+        lessons: api03Lessons, breadcrumbs: api03Breadcrumbs,
+    },
 ];
 
 const lessonBreadcrumbs = new Map(
     [
-        ...lessonCourses.flatMap(({ lessons, breadcrumbs }) => lessons.map(({ href }) => [href, breadcrumbs] as const)),
+        ...axumCourses.flatMap(({ lessons, breadcrumbs }) => lessons.map(({ href }) => [href, breadcrumbs] as const)),
         [traitsPath, traitsBreadcrumbs] as const,
         ...traitLessons.map(({ href, title }) => [href, getTraitsLessonBreadcrumbs(title)] as const),
     ],
@@ -30,38 +41,23 @@ const Router = createRouter({
         { path: "/axum", component: lazy(() => import("./pages/axum/index")) },
         { path: traitsPath, component: TraitsCourse },
         ...traitLessons.map(({ href }) => ({ path: href, component: TraitsCourse })),
-        {
-            path: api01Path,
-            component: lazy(() => import("./pages/axum/api_01/index")),
-        },
-        {
-            path: api02Path,
-            component: lazy(() => import("./pages/axum/api_02/index")),
-        },
-        ...lessonCourses.flatMap(({ lessons }) => lessons.map((lesson) => ({
-            path: lesson.href,
-            component: lazy(lesson.load),
-        }))),
-        {
-            path: `${api01Path}/*unknown`,
-            component: () => (
-                <NotFound
-                    title="Aula não encontrada"
-                    href={api01Lessons[0].href}
-                    action="Ir para a primeira aula"
-                />
-            ),
-        },
-        {
-            path: `${api02Path}/*unknown`,
-            component: () => (
-                <NotFound
-                    title="Aula não encontrada"
-                    href={api02Lessons[0].href}
-                    action="Ir para a primeira aula"
-                />
-            ),
-        },
+        ...axumCourses.flatMap(({ path, index, lessons }) => [
+            { path, component: lazy(index) },
+            ...lessons.map((lesson) => ({
+                path: lesson.href,
+                component: lazy(lesson.load),
+            })),
+            {
+                path: path + "/*unknown",
+                component: () => (
+                    <NotFound
+                        title="Aula não encontrada"
+                        href={lessons[0].href}
+                        action="Ir para a primeira aula"
+                    />
+                ),
+            },
+        ]),
         {
             path: "*404",
             component: () => (

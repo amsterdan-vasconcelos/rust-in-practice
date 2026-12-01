@@ -1,12 +1,12 @@
-use crate::features::{
-    list::{
+use crate::{
+    features::list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
         domain::{list::List, list_id::ListId, list_name::ListName},
         infra::repositories::sqlite::{
             sqlite_list_repository::SqliteListRepository, tests::support::test_database,
         },
     },
-    user::domain::user_id::test_user_id,
+    shared::test_support::test_user_id,
 };
 
 #[tokio::test]

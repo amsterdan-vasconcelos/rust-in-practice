@@ -1,6 +1,6 @@
 # Rust em Prática
 
-Site em SolidJS 2.0 com SSR para cursos de Rust. O catálogo está em `/`. O curso Traits em prática começa em `/traits-em-pratica` e reúne 10 aulas. A página `/axum/` apresenta as quatro APIs do curso. As trilhas disponíveis começam em `/api-de-tarefas/setup` e `/listas-e-tarefas/setup`. Os endereços `/api-de-tarefas/` e `/listas-e-tarefas/` redirecionam para a primeira aula de cada trilha.
+Site em SolidJS 2.0 com SSR para cursos de Rust. O catálogo está em `/`. O curso Traits em prática começa em `/traits-em-pratica` e reúne 10 aulas. A página `/axum/` apresenta as quatro APIs do curso. As trilhas disponíveis começam em `/api-de-tarefas/setup`, `/listas-e-tarefas/setup` e `/autenticacao-e-configuracao/setup`. Os endereços dos cursos redirecionam para a primeira aula.
 
 Com Node.js 22.18 ou superior e pnpm, execute dentro de `site/`.
 
@@ -63,6 +63,8 @@ Use `<Code language="rust">` para um exemplo. Passe também `path` quando o cód
 O [glossário compartilhado](src/components/glossary/terms/) tem um arquivo TSX por termo. Quando houver termos a explicar, coloque um único `<Glossary terms={["clone", "debug", "trait"]} />` como último filho direto de `Chapter`. As definições e os exemplos devem servir a vários cursos.
 
 Os projetos práticos em Rust são as referências executáveis. Com as dependências do site instaladas, rode `python3 scripts/check-api-01-lessons.py` dentro de `site/` para reconstruir e testar os checkpoints da API 01. A API 02 mantém as etapas de referência e o verificador de reconstrução em sua documentação. [Guias da API 01](../practice/axum/tasks-api/docs/README.md) · [Guias da API 02](../practice/axum/lists-and-tasks/docs/README.md)
+
+A API 03 reconstrói o projeto a partir dos blocos das aulas com `node scripts/check-api-03-lessons.mjs` em `site/`. Use `--until <slug>` para verificar até uma aula específica. [Projeto prático da API 03](../practice/axum/authentication-and-configuration/README.md)
 
 ## Imagem da Home
 

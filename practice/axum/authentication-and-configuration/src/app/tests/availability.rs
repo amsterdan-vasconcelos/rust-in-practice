@@ -7,9 +7,9 @@ use crate::{
     features::{
         list::app::interfaces::list_repository::ListRepositoryError,
         task::app::interfaces::task_repository::TaskRepositoryError,
-        user::domain::user_id::TEST_USER_ID,
     },
     infra::{database::sqlite::test_support::owned_test_database_at, http::error::ApiError},
+    shared::test_support::TEST_USER_ID,
 };
 
 use axum::response::IntoResponse;

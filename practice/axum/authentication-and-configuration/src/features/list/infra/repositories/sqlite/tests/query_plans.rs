@@ -1,6 +1,6 @@
 use crate::{
     features::list::infra::repositories::sqlite::{find_lists::SQL, tests::support::test_database},
-    features::user::domain::user_id::TEST_USER_ID,
+    shared::test_support::TEST_USER_ID,
 };
 
 #[tokio::test]

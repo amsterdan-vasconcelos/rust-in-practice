@@ -13,6 +13,11 @@
       "source": "/listas-e-tarefas",
       "destination": "/listas-e-tarefas/setup",
       "permanent": false
+    },
+    {
+      "source": "/autenticacao-e-configuracao",
+      "destination": "/autenticacao-e-configuracao/setup",
+      "permanent": false
     }
   ]
 }

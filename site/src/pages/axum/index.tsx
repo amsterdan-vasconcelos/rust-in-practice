@@ -1,5 +1,5 @@
 import { Breadcrumb } from "../../components/Breadcrumb"
-import { CatalogCards } from "../../components/CatalogCards"
+import { CatalogCards, type CatalogItem } from "../../components/CatalogCards"
 import { ScrollRegion } from "../../components/ScrollRegion"
 import { usePageMetadata } from "../../usePageMetadata"
 import { courseTitle as api01Title, lessons as api01Lessons } from "./api_01/course"
@@ -8,29 +8,33 @@ import { courseTitle as api03Title, lessons as api03Lessons } from "./api_03/cou
 
 const apis = [
   {
+    status: "available",
     label: "API 01",
     title: api01Title,
     description: "Crie, liste, atualize e exclua tarefas com Axum, SQLx e SQLite local. Escreva os testes enquanto constrói cada camada.",
     link: { href: api01Lessons[0].href, action: "Começar a API 01" },
   },
   {
+    status: "available",
     label: "API 02",
     title: api02Title,
     description: "Organize tarefas em listas, modele valores com newtypes e pagine as consultas.",
     link: { href: api02Lessons[0].href, action: "Começar a API 02" },
   },
   {
+    status: "available",
     label: "API 03",
     title: api03Title,
     description: "Cadastre usuários, autentique sessões com JWT e isole listas e tarefas por conta. Persista os dados com SQLx e SQLite.",
     link: { href: api03Lessons[0].href, action: "Começar a API 03" },
   },
   {
+    status: "coming-soon",
     label: "API 04",
     title: "Desempenho do banco",
     description: "Use benchmarks para medir os custos das conexões e das operações no Turso.",
   },
-]
+] satisfies readonly CatalogItem[]
 
 const breadcrumbs = [
   { label: "Início", href: "/" },

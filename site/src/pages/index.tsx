@@ -1,28 +1,32 @@
 import { Button } from "~/components/ui/button"
-import { CatalogCards } from "../components/CatalogCards"
+import { CatalogCards, type CatalogItem } from "../components/CatalogCards"
 import { coursePath as traitsPath, courseTitle as traitsTitle } from "./traits/manifest"
 import { usePageMetadata } from "../usePageMetadata"
 
 const courses = [
   {
+    status: "coming-soon",
     title: "Aprendendo Rust",
     description: "Estude os fundamentos da linguagem acompanhando o Rust Book, com exemplos para praticar cada conceito.",
   },
   {
+    status: "available",
     title: "Aprendendo Axum",
     description: "Construa APIs em Rust, das primeiras regras de negócio até rotas com banco de dados e autenticação.",
     link: { href: "/axum/", action: "Abrir curso de Axum" },
   },
   {
+    status: "available",
     title: traitsTitle,
     description: "Estude contratos e composição em 10 aulas, com exemplos de Rust aplicados a backends.",
     link: { href: traitsPath, action: "Abrir curso de traits" },
   },
   {
+    status: "coming-soon",
     title: "Aprendendo GPUI",
     description: "Crie interfaces gráficas em Rust e aprenda a montar telas, organizar componentes e lidar com interações.",
   },
-]
+] satisfies readonly CatalogItem[]
 
 export default function Home() {
   usePageMetadata(

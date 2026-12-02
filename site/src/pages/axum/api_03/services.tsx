@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -33,9 +34,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Cada caso de uso já pode usar o repositório real. Vamos centralizar a montagem antes de escrever os handlers. Assim o HTTP vai chamar serviços prontos, com o mesmo pool de conexões.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Onde os casos de uso ganham dependências reais</p>
+            <ol class="grid gap-1">
+              <li>Crie adaptadores a partir do pool.</li>
+              <li>Entregue a cada caso de uso os contratos de que ele precisa.</li>
+              <li>Use os serviços para conferir a integração entre camadas.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Comece pela feature de usuários. Registre <code>services</code> no módulo de infraestrutura para ligar cadastro e login aos adaptadores no próximo capítulo.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>argon2_password_hasher</code>, <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
 pub mod repositories;
 pub mod services;
@@ -47,6 +57,7 @@ pub mod services;
           <Chapter {...chapters[1]}>
             <p>Os dois casos usam o mesmo repositório e o mesmo algoritmo. O teste comprova que o hash produzido no cadastro é recuperado na consulta e verificado no login.</p>
             <Subchapter title={<code>src/features/user/infra/services.rs</code>}>
+              <p>O caso de uso já depende de um contrato. Ligue-o ao adaptador concreto num ponto de montagem que poderá ser compartilhado com os handlers.</p>
               <Code language="rust" path="src/features/user/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::user::{
@@ -181,17 +192,25 @@ mod tests {
 `}</Code>
               <p>Este arquivo verifica 2 cenários, entre eles <code>creates_user_and_persists_a_verifiable_hash</code>, <code>signs_in_with_the_password_saved_by_sign_up</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="rust" title="Siga o cadastro e o login pelo mesmo banco">{`// Trecho das asserções: compare a conta retornada e a que o banco guardou.
+assert_eq!(saved.id, created.id);
+assert_eq!(saved.password_hash.as_str(), created.password_hash.as_str());
+assert!(saved.password_hash.as_str().starts_with("$argon2id$"));
+`}</CodeExample>
+            <p>A montagem injeta o repositório SQLite e o adaptador Argon2id. Cada caso de uso continua dependendo dos contratos definidos na aplicação.</p>
             <Glossary terms={["trait", "clone", "argon2id", "tests"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Comece pelo serviço de listas, que o teste de tarefas usa para criar uma lista real. Passe o pool aos serviços e confira se eles observam os mesmos dados.</p>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
 pub mod services;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/services.rs</code>}>
+              <p>O caso de uso já depende de um contrato. Ligue-o ao adaptador concreto num ponto de montagem que poderá ser compartilhado com os handlers.</p>
               <Code language="rust" path="src/features/list/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::list::{
@@ -256,12 +275,14 @@ mod tests {
               <p>O teste <code>creates_and_persists_a_list_through_services</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
 pub mod services;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/services.rs</code>}>
+              <p>O caso de uso já depende de um contrato. Ligue-o ao adaptador concreto num ponto de montagem que poderá ser compartilhado com os handlers.</p>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
@@ -347,6 +368,10 @@ mod tests {
 `}</Code>
               <p>O teste <code>create_and_list_services_share_the_same_database</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que é compartilhado entre os serviços">{`pool SQLite → adaptador de listas → casos de uso de listas
+           → adaptador de tarefas → casos de uso de tarefas
+`}</CodeExample>
+            <p>Clonar um handle do pool dá acesso ao mesmo conjunto de conexões. Cada adaptador lida com seus tipos e consultas.</p>
             <Glossary terms={["sqlx", "connection_pool", "clone", "tests"]} />
           </Chapter>
           <Chapter {...chapters[3]}>

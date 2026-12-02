@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -20,11 +21,12 @@ const chapters = [
   { id: "separe-os-contratos-da-aplicacao", title: "4. Separe os contratos da aplicação" },
   { id: "prepare-os-modulos-dos-casos-de-uso", title: "5. Prepare a pasta e os módulos dos casos de uso" },
   { id: "implemente-cadastro-e-login", title: "6. Implemente cadastro e login" },
-  { id: "declare-os-modulos-de-teste", title: "7. Prepare a pasta e os módulos de teste" },
-  { id: "teste-as-decisoes-sem-sqlite", title: "8. Teste as decisões sem SQLite" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
+  { id: "verifique-as-credenciais", title: "7. Verifique as credenciais no login" },
+  { id: "declare-os-modulos-de-teste", title: "8. Prepare a pasta e os módulos de teste" },
+  { id: "teste-as-decisoes-sem-sqlite", title: "9. Teste as decisões sem SQLite" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "10. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "11. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -38,9 +40,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Já sabemos o que é uma conta válida. Agora vamos decidir quando procurar um usuário, quando transformar a senha em hash e que resultado devolver quando as credenciais falham.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Uma decisão por trás de cada contrato</p>
+            <ol class="grid gap-1">
+              <li>Defina o que o cadastro e o login precisam do repositório.</li>
+              <li>Use o contrato de senha para calcular e verificar hashes.</li>
+              <li>Simule os resultados em memória antes de ligar os adaptadores.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -51,9 +62,8 @@ thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 uuid = { version = "1.29.2", features = ["v4"] }
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>macros habilita #[tokio::test] e rt-multi-thread disponibiliza o runtime multithread e os recursos de execução usados neste projeto.</p>
+            <p>Acrescentamos <code>tokio</code> para executar casos de uso assíncronos nos testes. <code>macros</code> disponibiliza <code>#[tokio::test]</code>, e <code>rt-multi-thread</code> habilita o runtime multithread que o projeto usa.</p>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
@@ -65,17 +75,20 @@ uuid = { version = "1.29.2", features = ["v4"] }
           <Chapter {...chapters[2]}>
             <p>A pasta das interfaces está pronta. Declare os módulos da feature até o arquivo do contrato.</p>
             <Subchapter title={<code>src/features/user/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/app/mod.rs">{`pub mod interfaces;
 `}</Code>
               <p>Por enquanto, declare somente <code>interfaces</code>. O próximo capítulo preenche o contrato.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/interfaces/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>password_hasher</code>, <code>user_repository</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/app/interfaces/mod.rs" checkpoint>{`pub mod password_hasher;
 pub mod user_repository;
 `}</Code>
@@ -86,6 +99,7 @@ pub mod user_repository;
           <Chapter {...chapters[3]}>
             <p>Cadastro e login precisam consultar contas e trabalhar com senhas. Declare primeiro as operações que esses serviços precisam para que os casos de uso possam depender das traits.</p>
             <Subchapter title={<code>src/features/user/app/interfaces/password_hasher.rs</code>}>
+              <p>Separe o cálculo e a verificação de senha das decisões do cadastro e do login. O contrato precisa distinguir credencial recusada de falha técnica.</p>
               <Code language="rust" path="src/features/user/app/interfaces/password_hasher.rs" checkpoint>{`use thiserror::Error;
 
 use crate::features::user::domain::{
@@ -120,6 +134,7 @@ pub trait PasswordHasher {
               <p>Hash e verify são operações distintas. O enum PasswordVerification separa senha incorreta de falha técnica. A aplicação pode responder de forma diferente a cada resultado.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/interfaces/user_repository.rs</code>}>
+              <p>O caso de uso precisa pedir operações de persistência sem conhecer o banco. Defina as entradas, os resultados de negócio e as falhas que essa fronteira consegue representar.</p>
               <Code language="rust" path="src/features/user/app/interfaces/user_repository.rs" checkpoint>{`use crate::features::user::domain::{user::User, user_email::UserEmail};
 use thiserror::Error;
 
@@ -148,22 +163,29 @@ pub trait UserRepository {
 `}</Code>
               <p>O contrato devolve um User quando encontra o e-mail, None quando ele está ausente e erro quando a consulta falha. Salvar também distingue duplicata de indisponibilidade.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que cada contrato fornece ao login">{`find_by_email(email)     → conta encontrada ou ausência
+verify(senha, hash)      → coincide, não coincide ou falha técnica
+`}</CodeExample>
+            <p>Ao separar os contratos, o cadastro e o login conseguem tomar decisões sem depender de como os dados são guardados ou de como o hash é calculado.</p>
             <Glossary terms={["trait", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>O contrato da aplicação já está definido. Agora crie a pasta dos casos de uso e ligue os módulos ao restante da feature.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/user/app/usecases
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/user/app/usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>, <code>usecases</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
               <p>Substitua <code>app/mod.rs</code> pela versão cumulativa, que mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>sign_in</code>, <code>sign_up</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/app/usecases/mod.rs">{`pub mod sign_in;
 pub mod sign_up;
 `}</Code>
@@ -174,6 +196,7 @@ pub mod sign_up;
           <Chapter {...chapters[5]}>
             <p>Com o contrato pronto, implemente as operações. Cada caso de uso recebe as dependências pelas traits que você acabou de declarar.</p>
             <Subchapter title={<code>src/features/user/app/usecases/sign_up.rs</code>}>
+              <p>O cadastro valida o fluxo sem depender de HTTP. Ele precisa calcular o hash e pedir ao repositório que confirme a criação da conta.</p>
               <Code language="rust" path="src/features/user/app/usecases/sign_up.rs" checkpoint>{`use thiserror::Error;
 
 use crate::features::user::{
@@ -237,7 +260,17 @@ impl<R: UserRepository, H: PasswordHasher> SignUp<R, H> {
 `}</Code>
               <p>O cadastro cria um ID, pede um hash e passa ao repositório a entidade que será persistida. O erro de unicidade vira um resultado que a camada HTTP consegue traduzir.</p>
             </Subchapter>
+            <CodeExample language="text" title="Siga a mesma entrada em dois cadastros">{`Cadastro de lia@example.com   → repositório confirma inserção
+Cadastro de LIA@EXAMPLE.COM   → mesmo e-mail normalizado
+Repositório detecta duplicata → caso de uso informa conflito
+`}</CodeExample>
+            <p>O domínio normaliza o e-mail. A garantia de unicidade vem do repositório, que devolve o resultado da tentativa de gravar.</p>
+            <Glossary terms={["async", "trait", "result"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
+            <p>O cadastro já monta uma conta nova. Agora siga uma conta existente desde a consulta por e-mail até a verificação da senha.</p>
             <Subchapter title={<code>src/features/user/app/usecases/sign_in.rs</code>}>
+              <p>O login precisa combinar uma busca por e-mail com uma verificação de senha. A decisão é do caso de uso, enquanto os adaptadores fazem o trabalho de consulta e de hash.</p>
               <Code language="rust" path="src/features/user/app/usecases/sign_in.rs" checkpoint>{`use thiserror::Error;
 
 use crate::features::user::{
@@ -299,29 +332,36 @@ impl<R: UserRepository, H: PasswordHasher> SignIn<R, H> {
 }
 `}</Code>
               <p>Em um <code>Option</code>, <code>map_or(padrão, função)</code> devolve o primeiro argumento quando encontra <code>None</code>. Quando recebe <code>Some(valor)</code>, passa o valor para a função e devolve o resultado. Nos dois casos, você recebe o resultado diretamente. Neste exemplo, ele é um número.</p>
-              <Code language="rust">{`assert_eq!(Some("Rust").map_or(0, str::len), 4);
+              <CodeExample language="rust" title="Como map_or escolhe entre Some e None">{`assert_eq!(Some("Rust").map_or(0, str::len), 4);
 assert_eq!(None::<&str>.map_or(0, str::len), 0);
-`}</Code>
+`}</CodeExample>
               <p>No login, quando a consulta dá certo, o <code>await?</code> deixa um <code>Option&lt;User&gt;</code> em <code>user</code>. O <code>as_ref()</code> cria um <code>Option&lt;&amp;User&gt;</code>, que deixa o valor original disponível para o <code>match</code> final. Se a conta existir, a closure <code>|user| &amp;user.password_hash</code> recebe uma referência à conta e devolve uma referência ao hash. Se a conta estiver ausente, o padrão é <code>&amp;self.fallback_hash</code>. Este <code>match</code> faz a mesma escolha.</p>
-              <Code language="rust">{`let hash = match user.as_ref() {
+              <CodeExample language="rust" title="O match equivalente que escolhe o hash">{`let hash = match user.as_ref() {
     Some(user) => &user.password_hash,
     None => &self.fallback_hash,
 };
-`}</Code>
+`}</CodeExample>
               <p><code>fallback_hash</code> é o hash de uma senha fictícia. Ao <a href={getLessonPage("services").lesson.href}>montar os serviços</a>, <code>UserServices::new</code> vai chamar <code>Argon2PasswordHasher::fallback_hash()</code> e passar o resultado como terceiro argumento de <code>SignIn::new</code>. O adaptador de <a href={getLessonPage("password-hashing").lesson.href}>Argon2id</a> fornece um hash já gerado com os mesmos parâmetros usados no cadastro. Nos testes desta aula, você vai fornecer um valor de apoio ao verificador em memória.</p>
               <p>Imagine uma senha errada para um e-mail cadastrado e a mesma senha para um e-mail ausente. Ambos recebem a mensagem “email ou senha inválidos”. Se a segunda tentativa pulasse o Argon2id, ela poderia responder bem mais rápido e dar uma pista de que o e-mail nunca foi cadastrado. O hash fictício permite executar a verificação nos dois casos e reduzir essa diferença de tempo.</p>
               <p>Depois da verificação, o login só devolve o ID quando há uma conta em <code>Some(user)</code> e a senha confere. Mesmo que a senha coincida com a fictícia, <code>None</code> cai em <code>InvalidCredentials</code>. Se o verificador falhar, o <code>?</code> propaga o erro técnico.</p>
             </Subchapter>
+            <CodeExample language="text" title="E-mail ausente e senha incorreta">{`Conta encontrada, senha não confere → verifica o hash daquela conta
+Conta ausente                         → verifica o hash de reserva
+Resultado nos dois casos              → credenciais inválidas
+`}</CodeExample>
+            <p>O hash de reserva mantém o trabalho de verificação mesmo quando a consulta não encontra conta. A resposta pública também segue o mesmo caminho de credenciais inválidas.</p>
             <Glossary terms={["generics", "enum_match", "question_mark", "option", "as_ref", "closures", "map_or", "argon2id"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Os casos de uso já estão implementados. Ligue agora o módulo de testes e seus arquivos de apoio.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/user/app/usecases/tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/user/app/usecases/tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
+              <p>Registre <code>sign_in</code>, <code>sign_up</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/user/app/usecases/mod.rs" checkpoint>{`pub mod sign_in;
 pub mod sign_up;
 
@@ -331,6 +371,7 @@ mod tests;
               <p>Substitua o arquivo pela versão cumulativa. <code>#[cfg(test)]</code> inclui o módulo <code>tests</code> quando você executa <code>cargo test</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/usecases/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>sign_in</code>, <code>sign_up</code>, <code>support</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/app/usecases/tests/mod.rs" checkpoint>{`mod sign_in;
 mod sign_up;
 mod support;
@@ -339,9 +380,10 @@ mod support;
             </Subchapter>
             <Glossary terms={["modules", "cfg_test"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Prepare primeiro o repositório e o verificador em memória. Assim o teste pode provocar uma duplicata ou uma senha incorreta e observar a resposta do caso de uso.</p>
             <Subchapter title={<code>src/features/user/app/usecases/tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/features/user/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::features::user::{
@@ -454,6 +496,7 @@ pub fn assert_original_source(error: &dyn std::error::Error, message: &str) {
               <p>O repositório e o hasher falsos guardam as chamadas para inspeção. Armazene cada coleção atrás de Arc&lt;Mutex&lt;...&gt;&gt; para que o teste possa ler o que aconteceu depois de passar os adaptadores ao caso de uso. O hash fictício serve apenas às verificações desta aula.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/usecases/tests/sign_in.rs</code>}>
+              <p>Confira o fluxo de <code>sign_in</code> a partir de entradas controladas. Compare o retorno com os registros que ficaram guardados.</p>
               <Code language="rust" path="src/features/user/app/usecases/tests/sign_in.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::features::user::{
@@ -613,6 +656,7 @@ async fn preserves_verification_failure() {
               <p>Este arquivo verifica 5 cenários, entre eles <code>returns_user_id_for_valid_credentials</code>, <code>rejects_wrong_password</code>, <code>rejects_unknown_email</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/usecases/tests/sign_up.rs</code>}>
+              <p>Confira o fluxo de <code>sign_up</code> a partir de entradas controladas. Compare o retorno com os registros que ficaram guardados.</p>
               <Code language="rust" path="src/features/user/app/usecases/tests/sign_up.rs" checkpoint>{`use crate::features::user::app::usecases::{
     sign_up::{SignUp, SignUpError},
     tests::support::{
@@ -732,16 +776,19 @@ async fn repository_failure_is_not_reported_as_duplicate_email() {
 `}</Code>
               <p>Este arquivo verifica 4 cenários, entre eles <code>creates_user_saving_hash_and_preserving_password_spaces</code>, <code>duplicate_email_preserves_existing_user</code>, <code>hashing_failure_does_not_save_user_and_preserves_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que observar no teste do login">{`Monte a conta → simule a verificação → chame execute → confira o resultado
+`}</CodeExample>
+            <p>O dublê controla o resultado do repositório e do verificador. Isso permite conferir as decisões do caso de uso de forma independente.</p>
             <Glossary terms={["test_double", "cfg_test", "tests", "mutex"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 24 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 └── Cargo.toml
@@ -764,7 +811,7 @@ src/features/user/app/usecases/tests/
 └── support.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[11]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

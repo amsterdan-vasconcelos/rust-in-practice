@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -21,9 +22,10 @@ const chapters = [
   { id: "filtre-a-escrita-e-monte-o-adaptador", title: "5. Filtre a escrita e monte o adaptador" },
   { id: "prepare-os-modulos-de-teste", title: "6. Prepare a pasta e os módulos de teste" },
   { id: "confira-as-operacoes-e-os-indices", title: "7. Confira as operações e os índices" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  { id: "teste-escrita-e-plano-de-listas", title: "8. Teste as escritas e o índice de listas" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -37,6 +39,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>No SQLite, um UUID identifica a lista. Agora vamos conferir o dono na mesma consulta que lê, altera ou exclui o registro.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Onde a consulta aplica o dono da lista</p>
+            <ol class="grid gap-1">
+              <li>Converta as linhas sem abrir mão das validações do domínio.</li>
+              <li>Use o proprietário no SQL de leitura e escrita.</li>
+              <li>Verifique os dados e o plano de consulta.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na raiz do projeto, crie a pasta que vai receber o adaptador SQLite da feature.</p>
             <Code language="bash">{`mkdir -p src/features/list/infra/repositories/sqlite
@@ -46,6 +56,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/list/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>, <code>infra</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 pub mod infra;
@@ -53,16 +64,19 @@ pub mod infra;
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>, <code>infra</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>repositories</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>repositories</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>sqlite</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/repositories/mod.rs" checkpoint>{`pub mod sqlite;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>delete_list</code>, <code>error</code>, <code>find_list</code>, <code>find_lists</code>, <code>list_row</code>, <code>save_list</code>, <code>update_list</code>, <code>sqlite_list_repository</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/mod.rs">{`mod delete_list;
 mod error;
 mod find_list;
@@ -80,6 +94,7 @@ pub mod sqlite_list_repository;
           <Chapter {...chapters[2]}>
             <p>Prepare a conversão que as operações vão usar quando o banco falhar. Depois defina o modelo de persistência com o ID do proprietário.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/error.rs</code>}>
+              <p>Os casos de uso esperam erros do contrato. Converta as falhas do SQL antes de usar o operador de propagação nas operações do repositório.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/error.rs" checkpoint>{`use crate::{
     features::list::app::interfaces::list_repository::ListRepositoryError,
     infra::database::sqlite::sql::{QueryFailure, classify},
@@ -98,6 +113,7 @@ impl From<sqlx::Error> for ListRepositoryError {
               <p>O adaptador converte o erro do SQLx no erro de persistência da camada de aplicação de lista. Por isso uma query pode usar ? depois do await e manter a causa disponível.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/list_row.rs</code>}>
+              <p>O SQLite devolve os campos em tipos compatíveis com suas colunas. Crie um tipo de leitura que possa transformar a linha em valores válidos do domínio.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/list_row.rs" checkpoint>{`use crate::features::list::{
     app::interfaces::list_repository::ListRepositoryError,
     domain::{list::List, list_id::ListId, list_name::ListName},
@@ -123,11 +139,15 @@ impl ListRow {
 `}</Code>
               <p>FromRow lê as colunas do SQLite e constrói a representação de lista. Em seguida, o método de conversão valida os campos com os tipos de domínio. Assim um registro antigo ou corrompido pode produzir um erro controlado.</p>
             </Subchapter>
+            <CodeExample language="text" title="Do registro ao tipo da aplicação">{`list_row.owner_id (texto) → parse::<UserId>() → List.owner_id
+`}</CodeExample>
+            <p>A linha só vira uma entidade depois de interpretar seus campos. Assim uma inconsistência de escrita no banco aparece como erro de persistência.</p>
             <Glossary terms={["error_source", "sqlx", "fallible_conversion"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>A criação grava a identidade da lista. Nas buscas, aplique o filtro de propriedade antes de ordenar por nome e ID ou de pular registros da página.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/save_list.rs</code>}>
+              <p>Na gravação, os campos recebidos da aplicação precisam chegar ao banco em parâmetros. Observe como o repositório devolve o resultado da escrita.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/save_list.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::{
@@ -153,6 +173,7 @@ pub async fn save_list(
               <p>A função recebe o usuário e o valor da lista. Junto de id e name, grava owner_id para permitir que as próximas operações filtrem pela mesma conta.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/find_list.rs</code>}>
+              <p>A leitura começa pelas condições da consulta. Em seguida, acompanhe como o código distingue uma linha retornada, uma lista de resultados e uma falha de persistência.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/find_list.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::{
@@ -181,7 +202,11 @@ pub async fn find_list(
 `}</Code>
               <p>A busca combina o ID da lista e o do proprietário. Se um dos dois não corresponder, o contrato recebe ausência.</p>
             </Subchapter>
+            <CodeExample language="sql" title="O filtro de uma busca por ID">{`WHERE id = ?1 AND owner_id = ?2
+`}</CodeExample>
+            <p>O primeiro parâmetro escolhe a lista e o segundo exige o dono. Mesmo um ID válido deixa de produzir uma linha quando a identidade é de outra conta.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/find_lists.rs</code>}>
+              <p>A leitura começa pelas condições da consulta. Em seguida, acompanhe como o código distingue uma linha retornada, uma lista de resultados e uma falha de persistência.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/find_lists.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -220,6 +245,7 @@ pub async fn find_lists(
           <Chapter {...chapters[4]}>
             <p>Leve o proprietário até o WHERE de UPDATE e DELETE. Só conecte o repositório aos casos de uso depois que todas as operações estiverem prontas.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/update_list.rs</code>}>
+              <p>Uma alteração precisa encontrar um registro que a conta pode usar e devolver o resultado da escrita. Observe como os valores de entrada chegam até essa decisão.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/update_list.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -253,6 +279,7 @@ pub async fn update_list(
               <p>O filtro verifica quem pode renomear a lista na mesma operação que altera o nome. O retorno distingue o registro alterado do recurso ausente ou inacessível.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/delete_list.rs</code>}>
+              <p>A exclusão precisa aplicar o filtro de acesso e confirmar se algum registro foi removido. Esse resultado vai informar a operação que chamou o código.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/delete_list.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -284,6 +311,7 @@ pub async fn delete_list(
               <p>DELETE usa id e owner_id. A conexão com chaves estrangeiras habilitadas faz o banco excluir as tarefas ligadas à lista removida.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs</code>}>
+              <p>As operações SQL já estão separadas em funções. Monte o adaptador que guarda o pool e encaminha cada método do contrato à função apropriada.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -352,16 +380,22 @@ impl ListRepository for SqliteListRepository {
 `}</Code>
               <p>Esta estrutura guarda o SqlitePool compartilhável. A implementação da trait distribui cada método para a função que contém a operação do banco. O caso de uso pode continuar dependendo só do contrato.</p>
             </Subchapter>
+            <CodeExample language="text" title="Como o SQL confirma uma alteração">{`Lista acessível ao dono → escrita afeta uma linha
+Lista ausente ou fora da conta → escrita afeta zero linhas
+`}</CodeExample>
+            <p>A checagem do dono e a alteração acontecem no mesmo comando. O repositório usa as linhas afetadas para escolher o resultado do contrato.</p>
             <Glossary terms={["sql_returning", "foreign_key", "sql_parameters", "trait"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>Com as consultas e o adaptador prontos, prepare os arquivos usados para testar o banco real.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/list/infra/repositories/sqlite/tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/list/infra/repositories/sqlite/tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/mod.rs</code>}>
+              <p>Registre <code>delete_list</code>, <code>error</code>, <code>find_list</code>, <code>find_lists</code>, <code>list_row</code>, <code>save_list</code>, <code>update_list</code>, <code>sqlite_list_repository</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_list;
 mod error;
 mod find_list;
@@ -378,6 +412,7 @@ mod tests;
               <p>Substitua o arquivo pela versão cumulativa com <code>#[cfg(test)]</code> e o módulo <code>tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>deletes</code>, <code>queries</code>, <code>query_plans</code>, <code>saves</code>, <code>support</code>, <code>updates</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
 mod query_plans;
@@ -392,11 +427,13 @@ mod updates;
           <Chapter {...chapters[6]}>
             <p>Com o repositório montado, teste o retorno de cada operação. Os planos verificam se o banco consegue percorrer os índices que acompanham o filtro e a ordem.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/support.rs" checkpoint>{`pub use crate::infra::database::sqlite::test_support::owned_test_database as test_database;
 `}</Code>
               <p>As funções de apoio preparam os dados e permitem controlar o resultado do teste. Crie este arquivo antes dos cenários que vão reutilizá-lo.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/deletes.rs</code>}>
+              <p>Confira o que acontece com o registro escolhido e com os registros que precisam sobreviver à exclusão.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/deletes.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{DeleteListOutcome, ListRepository},
@@ -467,6 +504,7 @@ async fn delete_returns_not_found_for_missing_id() {
               <p>Este arquivo verifica 2 cenários, entre eles <code>deletes_existing_list</code>, <code>delete_returns_not_found_for_missing_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/queries.rs</code>}>
+              <p>Monte linhas conhecidas para conferir quais voltam da consulta. Inclua casos sem resultado e dados que precisam ficar fora do filtro.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/queries.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -575,7 +613,12 @@ async fn returns_none_for_missing_id() {
 `}</Code>
               <p>Este arquivo verifica 5 cenários, entre eles <code>finds_saved_lists</code>, <code>rejects_invalid_data_from_database</code>, <code>finds_list_by_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <Glossary terms={["tests", "user_authorization"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>A leitura já mostrou quais listas estão visíveis. Agora confira o que fica gravado depois de salvar ou atualizar e como o SQLite acha a próxima página.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/saves.rs</code>}>
+              <p>Acione a escrita e confira os dados gravados. Os casos de erro devem provar que uma entrada recusada não substitui o que já existia.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/saves.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -638,6 +681,7 @@ async fn rejects_a_duplicate_list_id() {
               <p>Este arquivo verifica 2 cenários, entre eles <code>saves_a_list_in_sqlite</code>, <code>rejects_a_duplicate_list_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/updates.rs</code>}>
+              <p>Compare os valores antes e depois da atualização. Assim fica visível que só a operação autorizada altera o campo esperado.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/updates.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, UpdateListOutcome},
@@ -711,6 +755,7 @@ async fn update_returns_not_found_for_missing_id() {
               <p>Este arquivo verifica 2 cenários, entre eles <code>updates_list_name</code>, <code>update_returns_not_found_for_missing_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/query_plans.rs</code>}>
+              <p>Os resultados corretos também podem vir de um plano mais caro. Confira qual índice o SQLite escolhe para a consulta e se há ordenação extra.</p>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/query_plans.rs" checkpoint>{`use crate::{
     features::list::infra::repositories::sqlite::{find_lists::SQL, tests::support::test_database},
     shared::test_support::TEST_USER_ID,
@@ -739,16 +784,21 @@ async fn listing_uses_its_composite_index() {
 `}</Code>
               <p>EXPLAIN QUERY PLAN pede ao SQLite um resumo da estratégia. Os testes verificam o índice que cobre o filtro e a ordenação da página. A ausência de uma ordenação temporária indica que o banco conseguiu devolver as linhas na ordem do índice.</p>
             </Subchapter>
+            <CodeExample language="text" title="Leitura de um plano de consulta">{`Filtro: owner_id
+Ordem: name, id
+Índice esperado: lists_owner_name_id_idx
+`}</CodeExample>
+            <p><code>EXPLAIN QUERY PLAN</code> mostra a estratégia que o SQLite escolheu. O teste procura o índice e verifica que não apareceu uma operação separada de ordenação.</p>
             <Glossary terms={["memory_db", "sql_index", "foreign_key", "tests"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 123 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/list/
 └── mod.rs
@@ -776,7 +826,7 @@ src/features/list/infra/repositories/sqlite/tests/
 └── updates.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

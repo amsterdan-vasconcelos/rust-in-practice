@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -38,6 +39,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Podemos autenticar Lia. Agora ela precisa criar e consultar suas próprias listas. O ponto decisivo é obter o proprietário do contexto autenticado e passar esse valor adiante.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">A sessão chega ao CRUD de listas</p>
+            <ol class="grid gap-1">
+              <li>Use DTOs para separar o JSON do domínio.</li>
+              <li>Passe o dono autenticado a cada operação.</li>
+              <li>Confira o contrato com e sem token.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na raiz do projeto, prepare a pasta dos DTOs, dos handlers e das rotas da feature.</p>
             <Code language="bash">{`mkdir -p src/features/list/infra/http
@@ -47,6 +56,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>http</code>, <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod http;
 pub mod repositories;
 pub mod services;
@@ -54,6 +64,7 @@ pub mod services;
               <p>Esta declaração faz o Rust carregar <code>http</code>, <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>, <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>list_response</code>, <code>update_list</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/http/mod.rs">{`mod error;
 
 pub mod create_list;
@@ -70,6 +81,7 @@ pub mod update_list;
           <Chapter {...chapters[2]}>
             <p>Transforme as listas em dados de resposta e trate erros de aplicação com os códigos HTTP correspondentes. O contrato do cliente precisa mostrar a lista sem depender do modelo interno do SQLite.</p>
             <Subchapter title={<code>src/features/list/infra/http/list_response.rs</code>}>
+              <p>O JSON da API precisa ter um formato conhecido pelos clientes. Projete uma resposta com os campos públicos e a conversão a partir dos tipos usados internamente.</p>
               <Code language="rust" path="src/features/list/infra/http/list_response.rs" checkpoint>{`use serde::Serialize;
 
 use crate::features::list::domain::list::List;
@@ -94,6 +106,7 @@ impl From<List> for ListResponse {
               <p>Converta os dados do domínio em campos usados no JSON. Serialize gera o corpo e ToSchema descreve sua estrutura no OpenAPI.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/error.rs</code>}>
+              <p>Dê às falhas que vêm da aplicação um significado HTTP. Assim o status e o corpo seguem o mesmo formato nas rotas desta feature.</p>
               <Code language="rust" path="src/features/list/infra/http/error.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::ListRepositoryError, domain::list_name::ListNameError,
@@ -118,11 +131,15 @@ impl From<ListRepositoryError> for ApiError {
 `}</Code>
               <p>Converta erros da dependência em erros desta camada. Observe a variante escolhida no match e o que fica disponível na causa, no status ou na mensagem de saída.</p>
             </Subchapter>
+            <CodeExample language="text" title="A entidade e o JSON têm tarefas diferentes">{`List no domínio → ListResponse → JSON para o cliente
+`}</CodeExample>
+            <p>A conversão para o DTO controla a forma do ID e do nome na resposta. O contrato do repositório segue recebendo tipos do domínio.</p>
             <Glossary terms={["dto", "serde", "into_response", "openapi"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Comece pela criação e pelas consultas. Depois conecte alterações e exclusões. Repare que cada operação recebe o usuário do middleware, inclusive quando o ID do recurso vem na URL.</p>
             <Subchapter title={<code>src/features/list/infra/http/create_list.rs</code>}>
+              <p>A requisição traz os dados de criação. Converta o corpo para os tipos esperados pelo caso de uso e escolha a resposta quando o recurso for criado.</p>
               <Code language="rust" path="src/features/list/infra/http/create_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
     features::list::{domain::list_name::ListName, infra::http::list_response::ListResponse},
@@ -198,7 +215,13 @@ mod tests {
 `}</Code>
               <p>O teste <code>validates_list_name_during_extraction</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
+            <CodeExample language="text" title="O dono vem da sessão">{`POST /lists com name=Estudos
+Sessão verificada identifica Lia
+CreateList grava Estudos com owner_id de Lia
+`}</CodeExample>
+            <p>O cliente escolhe o nome. A camada de autenticação fornece a identidade usada pelo handler.</p>
             <Subchapter title={<code>src/features/list/infra/http/get_list.rs</code>}>
+              <p>O cliente usa um ID no caminho para pedir um recurso. O handler deve combinar esse parâmetro com a conta autenticada.</p>
               <Code language="rust" path="src/features/list/infra/http/get_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
     features::list::{domain::list_id::ListId, infra::http::list_response::ListResponse},
@@ -244,6 +267,7 @@ pub async fn get_list(
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/list_lists.rs</code>}>
+              <p>Nesta rota, os parâmetros de consulta controlam a página. Entregue ao caso de uso o limite, o deslocamento e a identidade autenticada.</p>
               <Code language="rust" path="src/features/list/infra/http/list_lists.rs" checkpoint>{`use crate::{
     app_state::AppState,
     features::list::infra::http::list_response::ListResponse,
@@ -283,6 +307,7 @@ pub async fn list_lists(
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/update_list.rs</code>}>
+              <p>A atualização recebe o ID no caminho e os campos novos no corpo. O handler precisa interpretar essas duas partes antes de chamar a aplicação.</p>
               <Code language="rust" path="src/features/list/infra/http/update_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
     features::list::{
@@ -354,6 +379,7 @@ pub async fn update_list(
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/delete_list.rs</code>}>
+              <p>O handler que exclui recebe o ID e a identidade autenticada. Converta o resultado da aplicação em uma resposta sem corpo ou no erro correspondente.</p>
               <Code language="rust" path="src/features/list/infra/http/delete_list.rs" checkpoint>{`use crate::{
     app_state::AppState,
     features::list::{
@@ -403,6 +429,7 @@ pub async fn delete_list(
           <Chapter {...chapters[4]}>
             <p>Agora que os handlers existem, reúna as rotas da feature e acrescente-as ao grupo que exige Bearer. Mantenha cadastro e login no grupo público.</p>
             <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>, <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>list_response</code>, <code>routes</code>, <code>update_list</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`mod error;
 
 pub mod create_list;
@@ -416,6 +443,7 @@ pub mod update_list;
               <p>Substitua o arquivo pela versão cumulativa com <code>routes</code>, mantendo as declarações dos handlers.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/routes.rs</code>}>
+              <p>Agrupe as rotas da feature antes de ligá-las ao router principal. A associação entre método, caminho e handler ficará explícita neste ponto.</p>
               <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -436,6 +464,7 @@ pub fn router() -> OpenApiRouter<AppState> {
               <p>Agrupe os handlers declarados na feature. A macro routes registra a operação na rota e inclui sua descrição no OpenAPI.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/router.rs</code>}>
+              <p>O router junta as rotas e as camadas que cada grupo usa. Acompanhe de onde vem o estado e em que ponto uma rota passa a exigir autenticação.</p>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -560,16 +589,22 @@ async fn health() -> &'static str {
 `}</Code>
               <p>O router une rotas públicas e protegidas e aplica require_user só no grupo protegido. ServiceBuilder compõe trace, host, CORS, controle de carga, prazo e tamanho do corpo. As rotas e suas anotações também formam o documento OpenAPI.</p>
             </Subchapter>
+            <CodeExample language="text" title="A coleção e o recurso individual">{`GET /lists?limit=2&offset=0 → página da conta
+GET /lists/{id}              → uma lista acessível à conta
+`}</CodeExample>
+            <p>As duas rotas dependem de autenticação e entram em casos de uso diferentes. Só a primeira precisa interpretar a paginação.</p>
             <Glossary terms={["router", "middleware", "jwt", "openapi"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>As rotas da feature já estão ligadas ao router principal. Agora acrescente os módulos que vão testar essa integração.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/app/tests/lists
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/app/tests/lists</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>lists</code>, <code>signin</code>, <code>signup</code>, <code>support</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod lists;
 mod signin;
 mod signup;
@@ -578,6 +613,7 @@ mod support;
               <p>Substitua <code>app/tests/mod.rs</code> pela versão cumulativa, que inclui <code>lists</code> junto dos testes anteriores.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>creation</code>, <code>deletes</code>, <code>listing</code>, <code>schemas</code>, <code>updates</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/app/tests/lists/mod.rs" checkpoint>{`mod creation;
 mod deletes;
 mod listing;
@@ -591,6 +627,7 @@ mod updates;
           <Chapter {...chapters[6]}>
             <p>Os testes montam uma conta e uma sessão de apoio. Depois enviam as requisições reais ao router e verificam o código e o corpo de cada operação.</p>
             <Subchapter title={<code>src/app/tests/lists/creation.rs</code>}>
+              <p>Exercite a criação pelo mesmo ponto de entrada da API. Confira como o identificador e os campos aparecem na resposta.</p>
               <Code language="rust" path="src/app/tests/lists/creation.rs" checkpoint>{`use crate::app::tests::support::{default_page, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;
@@ -627,6 +664,7 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
               <p>Este arquivo verifica 2 cenários, entre eles <code>creates_list_with_trimmed_name_and_uuid</code>, <code>invalid_requests_return_json_errors_without_creating_lists</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
+              <p>Confira o que acontece com o registro escolhido e com os registros que precisam sobreviver à exclusão.</p>
               <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{json_body, request, test_app};
 use axum::{body::to_bytes, http::StatusCode};
 #[tokio::test]
@@ -663,6 +701,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
               <p>Esta versão testa a exclusão da lista e os pedidos posteriores ao mesmo ID. O teste HTTP de cascata vem depois de implementarmos as rotas de tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/listing.rs</code>}>
+              <p>Prepare dados que tornem possível distinguir uma página correta de uma coleção vazia ou de registros da conta errada.</p>
               <Code language="rust" path="src/app/tests/lists/listing.rs" checkpoint>{`use crate::app::tests::support::{default_page, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;
@@ -695,6 +734,7 @@ async fn returns_created_list_by_id() {
               <p>Este arquivo verifica 2 cenários, entre eles <code>returns_empty_when_no_lists_exist</code>, <code>returns_created_list_by_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/schemas.rs</code>}>
+              <p>Os clientes podem depender do OpenAPI. Confira que os campos e restrições documentados correspondem ao que as rotas realmente aceitam e devolvem.</p>
               <Code language="rust" path="src/app/tests/lists/schemas.rs" checkpoint>{`use crate::app::tests::support::{json_body, request, test_app};
 use axum::http::StatusCode;
 #[tokio::test]
@@ -734,6 +774,7 @@ async fn openapi_includes_all_list_operations() {
               <p>O teste <code>openapi_includes_all_list_operations</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/lists/updates.rs</code>}>
+              <p>Compare os valores antes e depois da atualização. Assim fica visível que só a operação autorizada altera o campo esperado.</p>
               <Code language="rust" path="src/app/tests/lists/updates.rs" checkpoint>{`use crate::app::tests::support::{default_page, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;
@@ -762,6 +803,9 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
 `}</Code>
               <p>O teste <code>updates_list_and_exposes_updated_name_in_listing</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
+            <CodeExample language="text" title="O teste verifica o ciclo inteiro da lista">{`criar → guardar ID da resposta → consultar → atualizar ou excluir → consultar de novo
+`}</CodeExample>
+            <p>O ID veio da própria API. Cada chamada posterior confirma o contrato e o efeito que a operação anterior deixou.</p>
             <Glossary terms={["http_tests", "json", "pagination"]} />
           </Chapter>
           <Chapter {...chapters[7]}>

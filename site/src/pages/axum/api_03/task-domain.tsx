@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -34,6 +35,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Uma tarefa pertence a uma lista. Quando as consultas chegarem ao banco, vamos usar a lista para descobrir a quem pertence a tarefa. Por agora, o domínio só precisa representar esse vínculo.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">A tarefa tem identidade e tem lista</p>
+            <ol class="grid gap-1">
+              <li>Separe TaskId dos IDs de usuário e lista.</li>
+              <li>Valide nome e descrição com seus próprios tipos.</li>
+              <li>Guarde o ListId que liga a tarefa ao proprietário.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
             <Code language="bash">{`mkdir -p src/features/task/domain
@@ -43,6 +52,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>list</code>, <code>task</code>, <code>user</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod list;
 pub mod task;
 pub mod user;
@@ -50,11 +60,13 @@ pub mod user;
               <p>Esta declaração faz o Rust carregar <code>list</code>, <code>task</code>, <code>user</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>domain</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod domain;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>task</code>, <code>task_description</code>, <code>task_id</code>, <code>task_name</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
 pub mod task_description;
 pub mod task_id;
@@ -67,6 +79,7 @@ pub mod task_name;
           <Chapter {...chapters[2]}>
             <p>Crie ID, nome e descrição antes da entidade. Preserve a descrição como a pessoa digitou, pois espaços e quebras de linha fazem parte do texto.</p>
             <Subchapter title={<code>src/features/task/domain/task_id.rs</code>}>
+              <p>Mantenha a identidade num tipo próprio. Assim o compilador pode distinguir os IDs, embora todos usem UUID por baixo.</p>
               <Code language="rust" path="src/features/task/domain/task_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
 
 use uuid::Uuid;
@@ -121,6 +134,7 @@ mod tests {
               <p>Este arquivo verifica 2 cenários, entre eles <code>parses_and_formats_a_uuid_without_changing_its_identity</code>, <code>rejects_invalid_uuid</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/task_name.rs</code>}>
+              <p>Receba o nome como um valor já validado nas próximas camadas. O construtor é o lugar em que aplicamos a limpeza e conferimos os limites.</p>
               <Code language="rust" path="src/features/task/domain/task_name.rs" checkpoint>{`use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,6 +220,7 @@ mod tests {
               <p>Este arquivo verifica 3 cenários, entre eles <code>trims_name_and_preserves_internal_spaces</code>, <code>rejects_empty_and_whitespace_only_names</code>, <code>enforces_unicode_length_after_trimming</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
+              <p>Prepare um tipo para a descrição quando ela existir. A escolha entre informar ou omitir esse valor pertence à estrutura que vai usá-lo.</p>
               <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -278,11 +293,20 @@ mod tests {
 `}</Code>
               <p>Este arquivo verifica 3 cenários, entre eles <code>preserves_description_formatting</code>, <code>accepts_empty_and_whitespace_only_descriptions</code>, <code>enforces_unicode_length_without_trimming</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="rust" title="Quando o texto vira um campo válido">{`let name = TaskName::try_from("  Ler o capítulo  ".to_string()).unwrap();
+assert_eq!(name.as_str(), "Ler o capítulo");
+assert!(matches!(
+    TaskName::try_from("  ".to_string()),
+    Err(TaskNameError::Empty)
+));
+`}</CodeExample>
+            <p>Nome e descrição têm regras próprias. Uma descrição ausente pode ser representada por <code>None</code> na entidade.</p>
             <Glossary terms={["uuid", "option", "domain_validation", "newtype", "thiserror"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Com os valores validados, reúna os campos. O ListId liga a tarefa à lista e o Option distingue a presença da descrição.</p>
             <Subchapter title={<code>src/features/task/domain/task.rs</code>}>
+              <p>Reúna os valores validados que formam a tarefa. Essa estrutura vai circular entre o caso de uso e o repositório.</p>
               <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
     task::domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
@@ -299,6 +323,9 @@ pub struct Task {
               <p><code>ListId</code> liga a tarefa à lista. <code>Option&lt;TaskDescription&gt;</code> representa o estado da tarefa já criada. <code>None</code> significa que ela está sem descrição. <code>Some</code> guarda o texto, inclusive quando ele é vazio.</p>
               <p>Quando atualizarmos uma tarefa, o pedido poderá significar manter, apagar ou substituir a descrição. Vamos representar essas três instruções em um tipo próprio do comando. A entidade guarda o resultado da alteração.</p>
             </Subchapter>
+            <CodeExample language="text" title="O vínculo que o repositório vai seguir">{`TaskId → tarefa → ListId → lista → UserId do proprietário
+`}</CodeExample>
+            <p>A tarefa guarda o ID da lista. A autorização vai consultar a propriedade da lista que a contém.</p>
             <Glossary terms={["option", "ownership"]} />
           </Chapter>
           <Chapter {...chapters[4]}>

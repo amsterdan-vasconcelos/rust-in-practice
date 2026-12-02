@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -22,9 +23,10 @@ const chapters = [
   { id: "prepare-o-pool-e-a-migracao-transacional", title: "6. Prepare o pool e a migração transacional" },
   { id: "teste-a-migracao-e-prepare-as-fixtures", title: "7. Teste a migração e prepare as fixtures" },
   { id: "teste-o-emprestimo-de-conexoes", title: "8. Teste o empréstimo de conexões" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
+  { id: "teste-a-recuperacao-do-pool", title: "9. Confira a recuperação e o reuso do pool" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "10. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "11. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -38,9 +40,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Quando Lia cria uma lista, ela precisa encontrá-la depois de reiniciar a API. Vamos guardar contas, listas, tarefas e sessões em um arquivo SQLite e usar SQLx para conversar com ele.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Do arquivo vazio ao pool pronto</p>
+            <ol class="grid gap-1">
+              <li>Escreva o esquema e os vínculos das tabelas.</li>
+              <li>Valide o esquema anterior e execute a migração numa transação.</li>
+              <li>Confira como emprestar e devolver conexões.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -65,11 +76,12 @@ uuid = { version = "1.29.2", features = ["v4"] }
 [dev-dependencies]
 tempfile = "3.27.0"
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>Desative as features padrão para selecionar só o necessário. sqlite ativa o driver do SQLite, runtime-tokio integra os prazos e as tarefas do pool ao Tokio, macros libera derives como FromRow e a macro migrate!, e migrate habilita a execução e o histórico das migrações.</p>
-            <p>No Tokio, time disponibiliza prazos para os testes e sync oferece canais assíncronos como oneshot.</p>
-            <p>Nos testes, tempfile cria bases em diretórios isolados e os remove ao final.</p>
+            <ul>
+              <li><code>sqlx</code> fala com o banco. Com <code>default-features = false</code>, selecionamos só o que a API usa. <code>sqlite</code> habilita o driver e <code>runtime-tokio</code> integra o pool ao runtime da API.</li>
+              <li><code>macros</code> disponibiliza o derive <code>FromRow</code> e a macro <code>migrate!</code>. <code>migrate</code> habilita a execução e o histórico das migrações.</li>
+              <li>Nos testes, <code>tempfile</code> prepara diretórios isolados. As features <code>time</code> e <code>sync</code> de <code>tokio</code> permitem medir prazos e coordenar tarefas, por exemplo com <code>oneshot</code>.</li>
+            </ul>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
@@ -78,6 +90,7 @@ tempfile = "3.27.0"
 `}</Code>
             <p>No PowerShell, use <code>New-Item -ItemType Directory -Force migrations</code>.</p>
             <Subchapter title={<code>migrations/0001_initial.sql</code>}>
+              <p>O banco precisa representar os vínculos que o domínio já conhece. Crie as tabelas e peça ao SQLite para aplicar as chaves estrangeiras.</p>
               <Code language="sql" path="migrations/0001_initial.sql" checkpoint>{`-- Também aceita bancos SQLite com o mesmo esquema da API já aplicado.
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY NOT NULL,
@@ -123,15 +136,22 @@ SELECT id, user_id, token_hash, expires_at FROM refresh_sessions LIMIT 0;
               <p>Leia de cima para baixo. users existe antes de lists, e lists existe antes de tasks. As sessões também apontam para users. ON DELETE CASCADE em tasks garante que elas acompanhem a exclusão de sua lista. O índice de listas começa por owner_id, depois vem a mesma ordem name e id usada nas páginas.</p>
             </Subchapter>
             <Subchapter title={<code>.gitattributes</code>}>
+              <p>O SQL embutido precisa manter os mesmos finais de linha nos ambientes usados no curso. Fixe a regra no Git.</p>
               <Code language="text" path=".gitattributes" checkpoint>{`/migrations/*.sql text eol=lf
 `}</Code>
               <p>Mantenha o SQL com finais de linha LF em todos os sistemas. Isso preserva o checksum que o SQLx usa para identificar a migração aplicada.</p>
             </Subchapter>
+            <CodeExample language="text" title="Vínculos que o SQLite aplica">{`users.id ← lists.owner_id
+lists.id ← tasks.list_id
+users.id ← refresh_sessions.user_id
+`}</CodeExample>
+            <p>Cada seta aponta para a linha que precisa existir. Ao excluir uma lista, a ação <code>ON DELETE CASCADE</code> remove as tarefas ligadas a ela.</p>
             <Glossary terms={["database_migration", "sql_schema", "foreign_key", "sql_index"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Com o SQL escrito, informe ao Cargo quando ele precisa recompilar o binário. Daqui a pouco a conexão vai incorporar a migração com <code>sqlx::migrate!</code>.</p>
             <Subchapter title={<code>build.rs</code>}>
+              <p>A migração será embutida no binário. Avise o Cargo de que editar o SQL deve disparar uma nova compilação.</p>
               <Code language="rust" path="build.rs" checkpoint>{`fn main() {
     println!("cargo:rerun-if-changed=migrations");
 }
@@ -146,17 +166,20 @@ SELECT id, user_id, token_hash, expires_at FROM refresh_sessions LIMIT 0;
 `}</Code>
             <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/database/sqlite</code>.</p>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>database</code>, <code>http</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 pub mod http;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>database</code>, <code>http</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>sqlite</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/database/mod.rs" checkpoint>{`pub mod sqlite;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>connection</code>, <code>legacy_schema</code>, <code>sql</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
 mod legacy_schema;
 
@@ -171,6 +194,7 @@ pub use crate::infra::database::sqlite::connection::{DatabaseError, open_databas
           <Chapter {...chapters[4]}>
             <p>Mesmo uma query correta pode encontrar outro escritor, perder a vaga no pool ou violar uma restrição. Prepare a classificação comum antes de escrever os adaptadores que vão usá-la.</p>
             <Subchapter title={<code>src/infra/database/sqlite/sql.rs</code>}>
+              <p>Os repositórios precisam reconhecer bloqueios temporários e violações de restrição. Centralize a classificação dos erros SQL.</p>
               <Code language="rust" path="src/infra/database/sqlite/sql.rs" checkpoint>{`pub enum QueryFailure {
     Busy,
     Constraint,
@@ -198,11 +222,17 @@ pub fn classify(error: &sqlx::Error) -> QueryFailure {
 `}</Code>
               <p>classify diferencia disputa por conexão ou escrita, violação de constraint e falha genérica. Isso permite que cada repositório traduza a mesma causa para um erro do seu contrato.</p>
             </Subchapter>
+            <CodeExample language="text" title="Separe as causas de uma falha de consulta">{`Pool sem conexão até o prazo → Busy
+Chave estrangeira violada     → Constraint
+Outra falha de acesso         → Persistence
+`}</CodeExample>
+            <p>Essa classificação permite que os adaptadores tratem ocupação temporária, violação de dados e falha inesperada de maneiras diferentes.</p>
             <Glossary terms={["sqlx", "connection_pool", "error_source"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>O arquivo SQLite pode ser aberto mais de uma vez. Antes da migração, confira se um arquivo sem histórico tem esquema compatível. Em seguida, defina como o pool abre as conexões e como a inicialização agrupa a validação e a migração.</p>
             <Subchapter title={<code>src/infra/database/sqlite/legacy_schema.rs</code>}>
+              <p>Um arquivo de banco existente pode ter uma tabela incompatível. Confira o esquema antes de aceitar a base como ponto de partida para a migração.</p>
               <Code language="rust" path="src/infra/database/sqlite/legacy_schema.rs" checkpoint>{`use sqlx::SqliteConnection;
 
 use crate::infra::database::sqlite::DatabaseError;
@@ -273,6 +303,7 @@ fn normalized_sql(sql: &str) -> String {
               <p>Se o histórico do SQLx já registra a versão inicial, o migrador confere o histórico. Sem histórico, compare o esquema existente com as definições iniciais. Um arquivo vazio pode ser criado normalmente. Um arquivo incompatível falha antes de receber alterações.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/connection.rs</code>}>
+              <p>A aplicação precisa de um pool já ligado a um esquema pronto. Abra as conexões e mantenha validação e migração na mesma transação.</p>
               <Code language="rust" path="src/infra/database/sqlite/connection.rs" checkpoint>{`use std::{
     path::{self, Path},
     time::Duration,
@@ -373,11 +404,18 @@ pub async fn open_pool(path: &str, size: u32, wait: Duration) -> sqlx::Result<Sq
 `}</Code>
               <p>open_pool usa SqliteConnectOptions e separa dois prazos. busy_timeout é quanto o SQLite espera por um bloqueio de escrita. acquire_timeout é quanto o SQLx espera por uma conexão. Em arquivo, WAL permite sobrepor leitores a um escritor, mas ainda há um escritor por vez. Em memória, uma única conexão sem expiração mantém o esquema vivo. Ao abrir o banco, BEGIN IMMEDIATE reserva a escrita antes de validar o esquema e rodar as migrações. Assim duas partidas concorrentes não tentam aplicar a mesma migração ao mesmo tempo. commit confirma a validação e a migração juntas. Se uma etapa falhar, a transação sai sem confirmar.</p>
             </Subchapter>
+            <CodeExample language="text" title="Uma transação protege a validação e a migração">{`BEGIN IMMEDIATE
+  validar esquema e histórico no mesmo banco
+  aplicar as migrações pendentes
+COMMIT
+`}</CodeExample>
+            <p>O SQLite coordena os escritores com seu bloqueio de escrita. Abrir a transação antes de validar impede que outro processo mude o esquema entre a conferência e a migração.</p>
             <Glossary terms={["connection_pool", "database_migration", "sqlite_wal", "sql_transaction", "memory_db", "sqlx"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
             <p>Antes de montar os repositórios, confira se um banco novo nasce com os vínculos corretos e se reabrir um arquivo preserva seu conteúdo. Depois prepare uma base em memória com uma conta e uma sessão válidas para os próximos testes.</p>
             <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <p>Registre <code>connection</code>, <code>legacy_schema</code>, <code>sql</code>, <code>tests</code>, <code>test_support</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
 mod legacy_schema;
 
@@ -394,6 +432,7 @@ pub mod test_support;
               <p>Substitua o arquivo para incluir os testes de migração e as fixtures compartilhadas.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/test_support.rs</code>}>
+              <p>Prepare um banco independente com as linhas que os testes seguintes precisam encontrar. Assim os vínculos já existem antes de testar cada operação.</p>
               <Code language="rust" path="src/infra/database/sqlite/test_support.rs" checkpoint>{`use sqlx::SqlitePool;
 use uuid::Uuid;
 
@@ -433,6 +472,7 @@ pub async fn owned_test_database_at(path: &str) -> SqlitePool {
               <p>owned_test_database aplica a migração e cria uma conta e uma sessão de teste. A conta usa o mesmo TEST_USER_ID do módulo compartilhado. Os testes que precisam de owner_id partem de uma conta válida e usam um banco independente.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/tests.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/infra/database/sqlite/tests.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/infra/database/sqlite/tests.rs" checkpoint>{`use std::time::Instant;
 
 use crate::{
@@ -672,11 +712,13 @@ async fn waiting_write_returns_busy_after_timeout() {
           <Chapter {...chapters[7]}>
             <p>Agora que a migração funciona, ocupe todas as conexões e observe o que acontece com o próximo pedido. Confira também se abandonar uma transação devolve a vaga e libera o bloqueio de escrita.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/infra/database/sqlite/pool_tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/infra/database/sqlite/pool_tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <p>Registre <code>connection</code>, <code>legacy_schema</code>, <code>sql</code>, <code>pool_tests</code>, <code>tests</code>, <code>test_support</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/infra/database/sqlite/mod.rs" checkpoint>{`mod connection;
 mod legacy_schema;
 
@@ -696,6 +738,7 @@ pub mod test_support;
               <p>Substitua o arquivo pela versão cumulativa que acrescenta <code>pool_tests</code> aos módulos de teste.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>capacity</code>, <code>recovery</code>, <code>reuse</code>, <code>support</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/mod.rs" checkpoint>{`mod capacity;
 mod recovery;
 mod reuse;
@@ -704,6 +747,7 @@ mod support;
               <p>Esta declaração faz o Rust carregar <code>capacity</code>, <code>recovery</code>, <code>reuse</code>, <code>support</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/support.rs" checkpoint>{`use std::time::Duration;
 
 use sqlx::SqlitePool;
@@ -726,6 +770,7 @@ pub async fn count_entries(pool: &SqlitePool) -> i64 {
               <p>As funções de apoio preparam os dados e permitem controlar o resultado do teste. Crie este arquivo antes dos cenários que vão reutilizá-lo.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/capacity.rs</code>}>
+              <p>Ocupe as vagas previstas e tente uma operação adicional. Assim o cenário chega de fato ao limite que pretende testar.</p>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/capacity.rs" checkpoint>{`use std::time::{Duration, Instant};
 
 use crate::infra::database::sqlite::{connection::open_pool, pool_tests::support::memory_pool};
@@ -788,7 +833,12 @@ async fn cancelled_waiter_does_not_lose_capacity() {
 `}</Code>
               <p>Preencha o pool e peça uma conexão pelo clone do handle. Ele usa as mesmas vagas. A segunda parte cancela uma espera e verifica que a vaga volta a ser utilizável depois da devolução.</p>
             </Subchapter>
+            <Glossary terms={["connection_pool", "tests", "tokio"]} />
+          </Chapter>
+          <Chapter {...chapters[8]}>
+            <p>Agora que vimos a espera por uma vaga, vamos conferir o que acontece quando uma transação é abandonada e outra operação precisa reutilizar a conexão.</p>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/recovery.rs</code>}>
+              <p>Provoque uma falha enquanto há uma vaga emprestada. Observe se a capacidade volta a ficar disponível depois que a operação termina.</p>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/recovery.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::infra::database::sqlite::pool_tests::support::{count_entries, memory_pool};
@@ -856,6 +906,7 @@ async fn cancelling_a_transaction_rolls_back_and_restores_capacity() {
               <p>Mantenha uma transação de escrita em andamento. Ao descartá-la ou cancelar a tarefa, o pool precisa recuperar a conexão e o SQLite deve desfazer a escrita pendente.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/reuse.rs</code>}>
+              <p>O caminho seguinte deve receber uma conexão utilizável depois que a primeira é devolvida. Verifique o estado encontrado pela nova operação.</p>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/reuse.rs" checkpoint>{`use crate::infra::database::sqlite::pool_tests::support::memory_pool;
 
 #[tokio::test]
@@ -915,16 +966,19 @@ async fn keeps_foreign_keys_enabled_when_reusing_a_connection() {
 `}</Code>
               <p>A primeira verificação reaproveita a conexão depois de um sucesso e de um erro de SQL. A segunda tenta quebrar uma chave estrangeira para confirmar que a proteção continua ativa na conexão reutilizada.</p>
             </Subchapter>
+            <CodeExample language="text" title="O ciclo de uma vaga do pool">{`acquire → executar consulta → descartar a conexão emprestada → nova aquisição
+`}</CodeExample>
+            <p>O teste precisa observar tanto a espera sem vaga quanto a recuperação. Um resultado de timeout, por si só, não prova que a vaga foi devolvida.</p>
             <Glossary terms={["connection_pool", "sql_transaction", "async", "tests"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 103 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 ├── .gitattributes
@@ -951,7 +1005,7 @@ src/infra/database/sqlite/pool_tests/
 └── support.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[11]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -21,9 +22,10 @@ const chapters = [
   { id: "atualize-e-exclua-so-quando-a-lista-for-da-conta", title: "5. Atualize e exclua só quando a lista for da conta" },
   { id: "prepare-os-modulos-de-teste", title: "6. Prepare a pasta e os módulos de teste" },
   { id: "reproduza-os-cenarios-no-sqlite", title: "7. Reproduza os cenários no SQLite" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  { id: "teste-gravacao-e-indice-de-tarefas", title: "8. Teste a gravação e o índice de tarefas" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -37,6 +39,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>A tarefa conhece sua lista. Logo, para saber se Rui tem acesso à tarefa, a consulta precisa olhar para o dono da lista. Vamos fazer essa verificação no SQL usado pela própria operação.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Autorize pela lista no mesmo SQL</p>
+            <ol class="grid gap-1">
+              <li>Converta a linha em Task e preserve ausência de descrição.</li>
+              <li>Escreva e leia dentro do conjunto de listas acessíveis.</li>
+              <li>Confira atualização, exclusão e índices no banco.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na raiz do projeto, crie a pasta que vai receber o adaptador SQLite da feature.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/repositories/sqlite
@@ -46,6 +56,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>, <code>infra</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 pub mod infra;
@@ -53,16 +64,19 @@ pub mod infra;
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>, <code>infra</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>repositories</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>repositories</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>sqlite</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/repositories/mod.rs" checkpoint>{`pub mod sqlite;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>delete_task</code>, <code>error</code>, <code>find_tasks_by_list</code>, <code>save_task</code>, <code>task_row</code>, <code>update_task</code>, <code>sqlite_task_repository</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs">{`mod delete_task;
 mod error;
 mod find_tasks_by_list;
@@ -79,6 +93,7 @@ pub mod sqlite_task_repository;
           <Chapter {...chapters[2]}>
             <p>Comece pelos arquivos que cada query precisa importar. Converta os registros para valores do domínio antes de expor a resposta ao caso de uso.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/error.rs</code>}>
+              <p>Os casos de uso esperam erros do contrato. Converta as falhas do SQL antes de usar o operador de propagação nas operações do repositório.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/error.rs" checkpoint>{`use crate::{
     features::task::app::interfaces::task_repository::TaskRepositoryError,
     infra::database::sqlite::sql::{QueryFailure, classify},
@@ -97,6 +112,7 @@ impl From<sqlx::Error> for TaskRepositoryError {
               <p>O adaptador converte o erro do SQLx no erro de persistência da camada de aplicação de tarefa. Por isso uma query pode usar ? depois do await e manter a causa disponível.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/task_row.rs</code>}>
+              <p>O SQLite devolve os campos em tipos compatíveis com suas colunas. Crie um tipo de leitura que possa transformar a linha em valores válidos do domínio.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/task_row.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
     task::{
@@ -144,11 +160,16 @@ impl TaskRow {
 `}</Code>
               <p>FromRow lê as colunas do SQLite e constrói a representação de tarefa. Em seguida, o método de conversão valida os campos com os tipos de domínio. Assim um registro antigo ou corrompido pode produzir um erro controlado.</p>
             </Subchapter>
+            <CodeExample language="text" title="A descrição atravessa duas representações">{`NULL no SQLite → None na linha → None na Task
+Texto no SQLite → Some(texto) → Some(TaskDescription validada)
+`}</CodeExample>
+            <p>O mapeamento valida uma descrição quando ela existe. A ausência de descrição continua sendo um valor normal.</p>
             <Glossary terms={["sqlx", "fallible_conversion", "error_source"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Na criação, faça a lista participar da condição de inserção. Na consulta, separe lista invisível de lista visível com página vazia. A mesma instrução observa os dois lados do relacionamento.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/save_task.rs</code>}>
+              <p>Na gravação, os campos recebidos da aplicação precisam chegar ao banco em parâmetros. Observe como o repositório devolve o resultado da escrita.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/save_task.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -192,6 +213,7 @@ pub async fn save_task(
               <p>A inserção depende de o SELECT encontrar a lista daquela conta. Se a condição falhar, nenhuma tarefa é criada. Assim o vínculo só nasce para uma lista visível ao usuário.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/find_tasks_by_list.rs</code>}>
+              <p>A leitura começa pelas condições da consulta. Em seguida, acompanhe como o código distingue uma linha retornada, uma lista de resultados e uma falha de persistência.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/find_tasks_by_list.rs" checkpoint>{`use sqlx::{FromRow, Row, SqlitePool};
 
 use crate::{
@@ -248,11 +270,17 @@ pub async fn find_tasks_by_list(
 `}</Code>
               <p>Imagine uma lista de Lia com duas tarefas e a página seguinte já vazia. A subconsulta pega até limit + 1 tarefas daquele list_id, em ordem de nome e, em caso de empate, ID. Os parâmetros ?2 e ?3 controlam a página. O SELECT externo parte de lists e exige que a lista ?1 seja de quem fez a requisição (?4). O LEFT JOIN conserva a lista mesmo sem resultado na subconsulta. Com zero linhas, a lista está invisível para a conta e o retorno é None. Quando a lista fica visível mas a página está vazia, o id da tarefa vem nulo e o retorno é Some com um vetor vazio. Quando há tarefas, FromRow lê cada linha, into_task valida os campos e collect para no primeiro erro. O ORDER BY externo mantém a mesma ordem na resposta da instrução.</p>
             </Subchapter>
+            <CodeExample language="text" title="Como distinguir lista vazia de lista inacessível">{`Lista do usuário + tarefas → linhas de tarefas
+Lista do usuário sem tarefas → lista existe, página vazia
+Lista de outra conta → lista inacessível
+`}</CodeExample>
+            <p>Se a consulta devolvesse só uma coleção de tarefas, os dois últimos casos ficariam indistinguíveis. A operação também indica a existência de uma lista acessível.</p>
             <Glossary terms={["sql_parameters", "foreign_key", "sql_index", "pagination", "user_authorization"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>A escrita também precisa repetir a verificação da lista. Se a conversão após UPDATE falhar, o código deve sair com erro antes de confirmar o novo estado.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/update_task.rs</code>}>
+              <p>Uma alteração precisa encontrar um registro que a conta pode usar e devolver o resultado da escrita. Observe como os valores de entrada chegam até essa decisão.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/update_task.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -304,7 +332,12 @@ pub async fn update_task(
               <p>O <code>match</code> transforma <code>DescriptionChange</code> em dois parâmetros. O primeiro diz se a descrição vai mudar. Quando ele é <code>false</code>, o <code>ELSE description</code> mantém o valor da própria linha. Quando é <code>true</code>, o <code>THEN ?3</code> grava <code>NULL</code> para <code>Clear</code> ou o texto para <code>Set</code>. A decisão acontece no mesmo <code>UPDATE</code> que troca o nome e verifica o proprietário com <code>EXISTS</code>.</p>
               <p><code>RETURNING</code> lê a linha atualizada na mesma instrução. <code>fetch_optional</code> retorna <code>None</code> quando o filtro não encontra uma tarefa da conta. Com uma linha, <code>map(TaskRow::into_task)</code> tenta reconstruir a entidade e <code>transpose()</code> move o erro para fora do <code>Option</code>. Se essa conversão falhar, <code>?</code> sai antes do <code>commit</code>. O rollback preserva o nome e a descrição anteriores.</p>
             </Subchapter>
+            <CodeExample language="sql" title="A decisão da atualização vista pelo repositório">{`SET name = ?1,
+    description = CASE WHEN ?2 THEN ?3 ELSE description END
+`}</CodeExample>
+            <p>A variável <code>?2</code> decide se a descrição deve mudar. Se for falsa, <code>ELSE description</code> preserva o valor. Se for verdadeira, <code>?3</code> carrega o texto de <code>Set</code> ou o <code>NULL</code> de <code>Clear</code>. O filtro de proprietário se aplica a todos os casos.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/delete_task.rs</code>}>
+              <p>A exclusão precisa aplicar o filtro de acesso e confirmar se algum registro foi removido. Esse resultado vai informar a operação que chamou o código.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/delete_task.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -341,6 +374,7 @@ pub async fn delete_task(
               <p>A exclusão aplica a condição de propriedade da lista na mesma instrução. A quantidade de linhas afetadas informa se o repositório devolve Deleted ou NotFound.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs</code>}>
+              <p>As operações SQL já estão separadas em funções. Monte o adaptador que guarda o pool e encaminha cada método do contrato à função apropriada.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -416,11 +450,13 @@ impl TaskRepository for SqliteTaskRepository {
           <Chapter {...chapters[5]}>
             <p>Com as consultas e o adaptador prontos, prepare os arquivos usados para testar o banco real.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/task/infra/repositories/sqlite/tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/task/infra/repositories/sqlite/tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
+              <p>Registre <code>delete_task</code>, <code>error</code>, <code>find_tasks_by_list</code>, <code>save_task</code>, <code>task_row</code>, <code>update_task</code>, <code>sqlite_task_repository</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_task;
 mod error;
 mod find_tasks_by_list;
@@ -436,6 +472,7 @@ mod tests;
               <p>Substitua o arquivo pela versão cumulativa com <code>#[cfg(test)]</code> e o módulo <code>tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>deletes</code>, <code>queries</code>, <code>query_plans</code>, <code>saves</code>, <code>support</code>, <code>updates</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
 mod query_plans;
@@ -450,6 +487,7 @@ mod updates;
           <Chapter {...chapters[6]}>
             <p>Agora que as queries estão prontas, teste lista vazia, busca e escrita, ordenação e rollback. Use esses testes para conferir o comportamento antes de expor as rotas.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/support.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -499,6 +537,7 @@ pub async fn saved_task(description: Option<&str>) -> (SqlitePool, Task) {
               <p>As funções de apoio preparam os dados e permitem controlar o resultado do teste. Crie este arquivo antes dos cenários que vão reutilizá-lo.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/deletes.rs</code>}>
+              <p>Confira o que acontece com o registro escolhido e com os registros que precisam sobreviver à exclusão.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/deletes.rs" checkpoint>{`use crate::{
     features::{
         list::{
@@ -599,6 +638,7 @@ async fn deleting_list_cascades_to_tasks() {
               <p>Este arquivo verifica 3 cenários, entre eles <code>deletes_only_requested_task_and_keeps_list</code>, <code>missing_task_returns_not_found</code>, <code>deleting_list_cascades_to_tasks</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/queries.rs</code>}>
+              <p>Monte linhas conhecidas para conferir quais voltam da consulta. Inclua casos sem resultado e dados que precisam ficar fora do filtro.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/queries.rs" checkpoint>{`use crate::{
     features::{
         list::{
@@ -795,7 +835,12 @@ async fn rejects_stored_description_above_domain_limit() {
 `}</Code>
               <p>Este arquivo verifica 8 cenários, entre eles <code>reads_description</code>, <code>reads_absent_description</code>, <code>excludes_tasks_from_other_lists</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <Glossary terms={["tests", "user_authorization", "foreign_key"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>Os primeiros testes conferiram exclusão e consulta. Prepare agora cenários que tentam gravar e alterar tarefas, e compare os dados deixados no SQLite.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/saves.rs</code>}>
+              <p>Acione a escrita e confira os dados gravados. Os casos de erro devem provar que uma entrada recusada não substitui o que já existia.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/saves.rs" checkpoint>{`use crate::{
     features::{
         list::{
@@ -952,6 +997,7 @@ async fn check_saved_description(description: Option<&str>) {
               <p>Este arquivo verifica 6 cenários, entre eles <code>saving_duplicate_task_remains_a_constraint_error</code>, <code>creating_task_after_list_deletion_returns_list_not_found</code>, <code>foreign_key_still_rejects_direct_insert_without_list</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/updates.rs</code>}>
+              <p>Compare os valores antes e depois da atualização. Assim fica visível que só a operação autorizada altera o campo esperado.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/updates.rs" checkpoint>{`use crate::{
     features::task::{
         app::interfaces::task_repository::{
@@ -1090,6 +1136,7 @@ async fn rolls_back_update_when_the_task_cannot_be_reconstructed() {
               <p>A suíte verifica as três instruções de descrição na tarefa devolvida e numa nova consulta ao SQLite. O teste de rollback tenta trocar o nome e apagar a descrição de uma tarefa que não pode ser reconstruída. A consulta final confirma que os dois valores originais ficaram no banco.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/query_plans.rs</code>}>
+              <p>Os resultados corretos também podem vir de um plano mais caro. Confira qual índice o SQLite escolhe para a consulta e se há ordenação extra.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/query_plans.rs" checkpoint>{`use crate::{
     features::task::infra::repositories::sqlite::{
         find_tasks_by_list::SQL, tests::support::test_database,
@@ -1120,16 +1167,19 @@ async fn listing_uses_its_composite_index() {
 `}</Code>
               <p>EXPLAIN QUERY PLAN mostra se a etapa interna encontra as tarefas com o índice esperado em vez de percorrer toda a tabela. Este teste cobre a estratégia da consulta. Os testes de queries verificam separadamente quais dados ela retorna.</p>
             </Subchapter>
+            <CodeExample language="text" title="Índice da listagem de tarefas">{`Lista selecionada por list_id → ordem por name e id → índice tasks_list_name_id_idx
+`}</CodeExample>
+            <p>O teste lê o plano escolhido para conferir se o índice atende ao caminho da consulta. Os testes de resultado verificam separadamente a propriedade e a ordem dos registros.</p>
             <Glossary terms={["memory_db", "tests", "sql_index", "sql_transaction"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 146 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/task/
 └── mod.rs
@@ -1156,7 +1206,7 @@ src/features/task/infra/repositories/sqlite/tests/
 └── updates.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

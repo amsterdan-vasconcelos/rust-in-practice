@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -40,6 +41,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Receber o UUID de uma lista diz qual recurso a pessoa quer. Ainda precisamos saber qual conta está pedindo a operação. Vamos exigir os dois dados nos casos de uso e levar a identidade até o repositório.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Onde o proprietário entra nas operações</p>
+            <ol class="grid gap-1">
+              <li>Prepare a paginação compartilhada.</li>
+              <li>Passe o dono ao contrato do repositório.</li>
+              <li>Confira criação, leitura e escrita com dados em memória.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters.sharedDirectory}>
             <p>A paginação e o ID de teste vão servir a mais de uma feature. Na pasta do projeto, comece pelo diretório compartilhado.</p>
             <Code language="bash">{`mkdir -p src/shared
@@ -49,6 +58,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters.sharedModules}>
             <p>A pasta está pronta. Declare <code>shared</code> no ponto de entrada e depois registre seus dois módulos.</p>
             <Subchapter title={<code>src/main.rs</code>}>
+              <p>O arquivo liga a raiz do binário aos módulos que o Cargo precisa carregar. Confira o que é declarado e o que roda quando o processo entra em <code>main</code>.</p>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
 mod shared;
 
@@ -59,6 +69,7 @@ fn main() {
               <p>A declaração na raiz faz o compilador procurar os módulos novos. O programa ainda imprime a mensagem inicial enquanto montamos as camadas. É esperado que o compilador avise sobre código sem chamadores enquanto o router estiver incompleto.</p>
             </Subchapter>
             <Subchapter title={<code>src/shared/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>pagination</code>, <code>test_support</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/shared/mod.rs" checkpoint>{`pub mod pagination;
 
 #[cfg(test)]
@@ -71,6 +82,7 @@ pub mod test_support;
           <Chapter {...chapters.sharedFiles}>
             <p>Preencha <code>shared</code> por completo. Primeiro, concentre as regras de limite e deslocamento usadas por listas e tarefas. Depois, prepare o UUID que os testes vão usar como identidade de uma conta.</p>
             <Subchapter title={<code>src/shared/pagination.rs</code>}>
+              <p>Listas e tarefas precisam aplicar a mesma regra de limite e deslocamento. Centralize a validação e a descoberta de uma próxima página.</p>
               <Code language="rust" path="src/shared/pagination.rs" checkpoint>{`use thiserror::Error;
 
 #[derive(Debug, Clone, Copy)]
@@ -168,7 +180,16 @@ mod tests {
 `}</Code>
               <p>Pagination centraliza limit e offset. fetch_limit pede um item a mais do que o limite. Page::from_fetched remove o item extra e marca has_more quando há uma página seguinte.</p>
             </Subchapter>
+            <CodeExample language="rust" title="Por que buscar um item a mais">{`let pagination = Pagination::new(2, 0).unwrap();
+assert_eq!(pagination.fetch_limit(), 3);
+
+let page = Page::from_fetched(vec!["A", "B", "C"], pagination);
+assert_eq!(page.items, ["A", "B"]);
+assert!(page.has_more);
+`}</CodeExample>
+            <p>O terceiro item prova que existe outra página. Ele é retirado do resultado devolvido, que continua respeitando o limite pedido.</p>
             <Subchapter title={<code>src/shared/test_support.rs</code>}>
+              <p>Vários testes precisam se referir à mesma identidade. Coloque o ID de exemplo em um apoio compartilhado, compilado para testes.</p>
               <Code language="rust" path="src/shared/test_support.rs" checkpoint>{`use crate::features::user::domain::user_id::UserId;
 
 pub const TEST_USER_ID: &str = "b868e006-a5d7-491b-b9cd-db47661d6e62";
@@ -186,22 +207,26 @@ pub fn test_user_id() -> UserId {
           <Chapter {...chapters.contractModules}>
             <p>Com a paginação e o apoio aos testes prontos, entre na feature de listas. O contrato do repositório vai usar <code>Pagination</code>, que você acabou de definir.</p>
             <Subchapter title="Crie a pasta das interfaces">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/list/app/interfaces
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, você pode criar a pasta pelo editor ou usar <code>New-Item -ItemType Directory -Force src/features/list/app/interfaces</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
               <p>Acrescente <code>app</code> ao arquivo, junto do <code>domain</code> da aula anterior. Assim a feature de listas passa a ter uma camada de aplicação.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/app/mod.rs">{`pub mod interfaces;
 `}</Code>
               <p>Crie <code>app/mod.rs</code> com <code>interfaces</code>. O Rust encontrará o contrato pelo caminho declarado a seguir.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>list_repository</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>list_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
@@ -211,6 +236,7 @@ pub mod domain;
           <Chapter {...chapters.contract}>
             <p>Cada operação inclui o usuário como parâmetro. Ao salvar, o contrato recebe o proprietário separadamente do objeto List. O contrato também representa o resultado de uma atualização ou exclusão.</p>
             <Subchapter title={<code>src/features/list/app/interfaces/list_repository.rs</code>}>
+              <p>O caso de uso precisa pedir operações de persistência sem conhecer o banco. Defina as entradas, os resultados de negócio e as falhas que essa fronteira consegue representar.</p>
               <Code language="rust" path="src/features/list/app/interfaces/list_repository.rs" checkpoint>{`use crate::{
     features::list::domain::{list::List, list_id::ListId, list_name::ListName},
     features::user::domain::user_id::UserId,
@@ -274,22 +300,29 @@ pub trait ListRepository {
 `}</Code>
               <p>Este arquivo reúne os tipos e a lógica usados pelos próximos blocos do capítulo. Observe os dados que entram e o resultado que os módulos ao redor podem usar.</p>
             </Subchapter>
+            <CodeExample language="text" title="O mesmo ID com proprietários diferentes">{`lista de Lia + owner_id de Lia → lista encontrada
+lista de Lia + owner_id de Rui → ausência para Rui
+`}</CodeExample>
+            <p>A identidade do dono integra a consulta. Saber o ID da lista, sozinho, é insuficiente para obtê-la.</p>
             <Glossary terms={["trait", "result", "async"]} />
           </Chapter>
           <Chapter {...chapters.usecaseModules}>
             <p>O contrato já descreve o que o repositório oferece. Prepare os módulos que vão chamar essas operações.</p>
             <Subchapter title="Crie a pasta dos casos de uso">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/list/app/usecases
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/list/app/usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>, <code>usecases</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
               <p>Substitua o conteúdo de <code>app/mod.rs</code> por esta versão. Ela mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>update_list</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/app/usecases/mod.rs">{`pub mod create_list;
 pub mod delete_list;
 pub mod get_list;
@@ -303,6 +336,7 @@ pub mod update_list;
           <Chapter {...chapters.usecases}>
             <p>Com o repositório descrito pela interface, implemente o que cada operação faz com a identidade da conta e com os dados que recebe.</p>
             <Subchapter title={<code>src/features/list/app/usecases/create_list.rs</code>}>
+              <p>Uma criação precisa associar o novo registro à identidade recebida. Observe de onde vem o vínculo e como o código trata a confirmação da gravação.</p>
               <Code language="rust" path="src/features/list/app/usecases/create_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -338,7 +372,11 @@ impl<R: ListRepository> CreateList<R> {
 `}</Code>
               <p>Crie um ID para a lista e salve o par formado pela lista e pelo <code>owner_id</code>. Se a gravação falhar, <code>?</code> devolve o erro do repositório.</p>
             </Subchapter>
+            <CodeExample language="text" title="Como acompanhar a criação">{`UserId autenticado + ListName → CreateList → lista com owner_id → save
+`}</CodeExample>
+            <p>O caso de uso recebe a identidade de quem age e grava esse vínculo na nova entidade. Nas operações seguintes, a identidade vai no filtro.</p>
             <Subchapter title={<code>src/features/list/app/usecases/get_list.rs</code>}>
+              <p>A consulta de um item precisa usar o ID pedido e a identidade de quem consulta. O resultado deve representar o que está acessível para essa conta.</p>
               <Code language="rust" path="src/features/list/app/usecases/get_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -368,6 +406,7 @@ impl<R: ListRepository> GetList<R> {
               <p>Passe o ID da conta e o da lista para <code>find_by_id</code>. O resultado pode conter uma lista, indicar ausência ou carregar um erro.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/list_lists.rs</code>}>
+              <p>A consulta de uma coleção precisa combinar o filtro de acesso com a paginação. Observe quais argumentos chegam à leitura e como o resultado vira uma página.</p>
               <Code language="rust" path="src/features/list/app/usecases/list_lists.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{ListRepository, ListRepositoryError},
@@ -401,6 +440,7 @@ impl<R: ListRepository> ListLists<R> {
               <p>Peça ao repositório os itens no recorte da conta. <code>Page::from_fetched</code> usa o item extra para marcar se há uma página seguinte.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/update_list.rs</code>}>
+              <p>Uma alteração precisa encontrar um registro que a conta pode usar e devolver o resultado da escrita. Observe como os valores de entrada chegam até essa decisão.</p>
               <Code language="rust" path="src/features/list/app/usecases/update_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{
@@ -436,6 +476,7 @@ impl<R: ListRepository> UpdateList<R> {
               <p>Envie o proprietário, o ID da lista e o nome validado ao repositório. O <code>match</code> devolve uma lista com o novo nome quando a gravação encontra o recurso.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
+              <p>A exclusão precisa aplicar o filtro de acesso e confirmar se algum registro foi removido. Esse resultado vai informar a operação que chamou o código.</p>
               <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{
@@ -471,11 +512,13 @@ impl<R: ListRepository> DeleteList<R> {
           <Chapter {...chapters.testRepository}>
             <p>Os casos de uso estão implementados. Prepare os módulos de teste e os repositórios que vão receber as chamadas. Na aula de SQLite, veremos o filtro por proprietário sendo aplicado às consultas.</p>
             <Subchapter title="Crie a pasta de testes">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/list/app/usecases/tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, use o editor ou <code>New-Item -ItemType Directory -Force src/features/list/app/usecases/tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
+              <p>Registre <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>update_list</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
 pub mod delete_list;
 pub mod get_list;
@@ -488,6 +531,7 @@ mod tests;
               <p>Substitua o conteúdo do arquivo por esta versão. As declarações anteriores continuam aqui, e <code>#[cfg(test)]</code> inclui <code>tests</code> ao executar <code>cargo test</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>create_list</code>, <code>delete_list</code>, <code>failing_repository</code>, <code>get_list</code>, <code>list_lists</code>, <code>support</code>, <code>update_list</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/mod.rs" checkpoint>{`mod create_list;
 mod delete_list;
 mod failing_repository;
@@ -499,6 +543,7 @@ mod update_list;
               <p>Declare um módulo por operação e os dois arquivos de apoio. As operações vão compartilhar o repositório em memória e o que simula falhas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::{
@@ -596,6 +641,7 @@ impl ListRepository for InMemoryListRepository {
               <p><code>InMemoryListRepository</code> implementa o mesmo contrato que os casos de uso recebem. O <code>Arc</code> permite clonar o acesso ao mesmo vetor, e o <code>Mutex</code> protege cada acesso. Assim o teste pode entregar um clone do repositório ao caso de uso e conferir o estado pela cópia que guardou.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/failing_repository.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/failing_repository.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/failing_repository.rs" checkpoint>{`use crate::{
     features::list::{
         app::interfaces::list_repository::{
@@ -659,6 +705,7 @@ impl ListRepository for FailingListRepository {
           <Chapter {...chapters.readTests}>
             <p>Comece com criação, busca individual e listagem. Cada cenário usa um repositório próprio e o ID compartilhado em <code>shared</code>.</p>
             <Subchapter title={<code>src/features/list/app/usecases/tests/create_list.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/create_list.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/create_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::usecases::{
@@ -714,6 +761,7 @@ async fn propagates_repository_failure_with_original_source() {
               <p>Crie uma lista com um nome já validado e compare o resultado com o registro que ficou no repositório. O outro teste confere a propagação da falha de gravação.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/get_list.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/get_list.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/get_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::{
@@ -777,6 +825,7 @@ async fn propagates_repository_failure_with_original_source() {
               <p>Salve uma lista de exemplo para buscar pelo ID. Os demais cenários conferem o retorno para um ID ausente e para uma falha do repositório.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/list_lists.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/list_lists.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/list_lists.rs" checkpoint>{`use crate::{
     features::list::{
         app::{
@@ -866,6 +915,7 @@ async fn applies_offset_and_detects_next_page() {
           <Chapter {...chapters.writeTests}>
             <p>Agora exercite as operações de escrita restantes. Guarde um acesso ao repositório para verificar o estado antes e depois da operação.</p>
             <Subchapter title={<code>src/features/list/app/usecases/tests/update_list.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/update_list.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/update_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::{
@@ -943,6 +993,7 @@ async fn propagates_repository_failure_with_original_source() {
               <p>Salve uma lista e altere seu nome. Consulte o mesmo repositório pelo ID para confirmar o nome guardado. Os outros testes cobrem o ID ausente e a falha de atualização.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/app/usecases/tests/delete_list.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/list/app/usecases/tests/delete_list.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/list/app/usecases/tests/delete_list.rs" checkpoint>{`use crate::{
     features::list::{
         app::{
@@ -1012,6 +1063,9 @@ async fn propagates_repository_failure_with_original_source() {
 `}</Code>
               <p>Depois de excluir a lista, consulte o ID para conferir que ele sumiu. Garanta também que a exclusão de um ID ausente devolve <code>NotFound</code> e que um erro preserva a causa.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que a asserção de escrita precisa garantir">{`Rui tenta alterar a lista de Lia → recurso indisponível para Rui → Lia ainda lê o nome anterior
+`}</CodeExample>
+            <p>Confira o resultado e o estado que ficou guardado. Os dois olhares distinguem rejeitar a chamada de preservar de fato os dados.</p>
             <Glossary terms={["tests", "clone", "test_double", "enum_match", "error_source"]} />
           </Chapter>
           <Chapter {...chapters.verify}>

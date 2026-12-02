@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -38,9 +39,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>O login acabou de provar quem é Lia. Para ela fazer a próxima requisição sem enviar a senha de novo, abra uma sessão e devolva duas credenciais com papéis diferentes.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Os dois tokens e a sessão persistida</p>
+            <ol class="grid gap-1">
+              <li>Assine o access token com a identidade da conta e da sessão.</li>
+              <li>Guarde o hash do refresh token e troque-o na renovação.</li>
+              <li>Confirme que a sessão ainda está ativa antes de passar ao handler.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -67,15 +77,17 @@ uuid = { version = "1.29.2", features = ["v4"] }
 [dev-dependencies]
 tempfile = "3.27.0"
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>Desativamos as features padrão e ativamos rust_crypto para usar o back-end RustCrypto na assinatura e validação do JWT.</p>
-            <p>sha2 fornece SHA-256 para guardar uma impressão dos refresh tokens aleatórios, distinta do Argon2id usado nas senhas.</p>
+            <ul>
+              <li><code>jsonwebtoken</code> assina e valida tokens. Desativamos as features padrão e ativamos <code>rust_crypto</code> para usar a implementação RustCrypto.</li>
+              <li><code>sha2</code> fornece <code>Sha256</code> para guardar o hash dos refresh tokens aleatórios. Senhas continuam usando Argon2id, que tem custo ajustável de memória e CPU.</li>
+            </ul>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
             <p>Antes de escrever a assinatura do token, registre o emissor na feature de usuários.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>argon2_password_hasher</code>, <code>jwt</code>, <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/mod.rs">{`pub mod argon2_password_hasher;
 pub mod jwt;
 pub mod repositories;
@@ -88,6 +100,7 @@ pub mod services;
           <Chapter {...chapters[2]}>
             <p>O access token dura até 15 minutos. A assinatura protege o conteúdo contra alterações. Vamos emitir o identificador da conta, o prazo e o ID da sessão, e só aceitar os dados depois de validar a assinatura e as claims.</p>
             <Subchapter title={<code>src/features/user/infra/jwt.rs</code>}>
+              <p>As chamadas protegidas precisam transportar identidades verificáveis. Monte a emissão e a leitura dos tokens em um tipo que centraliza a assinatura e as regras de verificação.</p>
               <Code language="rust" path="src/features/user/infra/jwt.rs" checkpoint>{`use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -181,11 +194,17 @@ impl JwtIssuer {
 `}</Code>
               <p>Na emissão, sub é o UserId, exp é o horário de expiração, jti identifica a emissão e sid identifica a sessão. HS256 usa a mesma chave secreta para assinar e verificar. As claims são legíveis e devem guardar só dados apropriados. verify exige HS256, checa o prazo e tenta converter os identificadores antes de produzir VerifiedToken.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que o verificador tira do access token">{`JWT apresentado → validar assinatura e expiração
+                → interpretar os IDs da conta e da sessão
+                → identidade verificada para a próxima checagem
+`}</CodeExample>
+            <p>A assinatura permite detectar alterações. A confirmação de que a sessão continua ativa é feita separadamente no SQLite.</p>
             <Glossary terms={["jwt", "uuid", "serde", "result"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>O refresh token é uma credencial opaca. Guarde só seu hash e troque-o numa transação quando chegar uma renovação. Cada sessão dura no máximo sete dias desde a criação, mesmo que seja renovada várias vezes.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>argon2_password_hasher</code>, <code>jwt</code>, <code>repositories</code>, <code>services</code>, <code>sessions</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/mod.rs">{`pub mod argon2_password_hasher;
 pub mod jwt;
 pub mod repositories;
@@ -195,6 +214,7 @@ pub mod sessions;
               <p>Substitua o arquivo para manter <code>jwt</code> e acrescentar o módulo <code>sessions</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/sessions.rs</code>}>
+              <p>A validade do access token depende de uma sessão que ainda existe. Grave o estado de renovação e faça a troca do token no banco antes de confirmar a operação.</p>
               <Code language="rust" path="src/features/user/infra/sessions.rs" checkpoint>{`use std::{
     num::TryFromIntError,
     time::{SystemTime, SystemTimeError, UNIX_EPOCH},
@@ -378,6 +398,11 @@ fn hash(token: &str) -> String {
 `}</Code>
               <p>start cria uma sessão, descarta sessões vencidas e grava apenas o hash SHA-256 do refresh. O valor original é aleatório e vai para quem fez login. Na renovação, UPDATE localiza o hash anterior e confere expires_at, troca o hash e devolve a linha. Duas chamadas com o mesmo token só podem consumi-lo uma vez. O código só confirma a rotação depois de emitir o novo par, preservando o hash anterior se a emissão falhar. Em authenticate, a assinatura comprova a integridade do JWT e a consulta confirma que a sessão ainda está ativa. signout remove a sessão daquele Bearer, o que revoga também os outros JWTs emitidos para o mesmo sid.</p>
             </Subchapter>
+            <CodeExample language="text" title="Rotação bem-sucedida de um refresh token">{`Token R1 → hash de R1 ainda está na sessão
+Renovação → atualiza hash para o de R2 e emite novos tokens
+Commit    → R2 fica utilizável, R1 deixa de encontrar a sessão
+`}</CodeExample>
+            <p>A troca ocorre dentro da transação. O código só confirma a escrita depois que a emissão dos tokens termina com sucesso.</p>
             <Glossary terms={["refresh_token", "jwt", "sql_transaction", "sql_returning", "sql_parameters"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
@@ -389,6 +414,7 @@ fn hash(token: &str) -> String {
           <Chapter {...chapters[5]}>
             <p>O middleware vai lidar com falhas do repositório antes de chegar aos handlers. Prepare a conversão da feature de usuário para o envelope HTTP compartilhado.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>argon2_password_hasher</code>, <code>http</code>, <code>jwt</code>, <code>repositories</code>, <code>services</code>, <code>sessions</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
 pub mod http;
 pub mod jwt;
@@ -399,11 +425,13 @@ pub mod sessions;
               <p>Substitua o arquivo pela versão cumulativa com o módulo <code>http</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/http/mod.rs" checkpoint>{`mod error;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>error</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/http/error.rs</code>}>
+              <p>Dê às falhas que vêm da aplicação um significado HTTP. Assim o status e o corpo seguem o mesmo formato nas rotas desta feature.</p>
               <Code language="rust" path="src/features/user/infra/http/error.rs" checkpoint>{`use crate::{
     features::user::{
         app::{
@@ -480,11 +508,16 @@ impl From<SignInError> for ApiError {
 `}</Code>
               <p>Converta erros da dependência em erros desta camada. Observe a variante escolhida no match e o que fica disponível na causa, no status ou na mensagem de saída.</p>
             </Subchapter>
+            <CodeExample language="text" title="Entrada inválida e falha de infraestrutura">{`Credencial recusada → erro de autenticação
+Banco temporariamente ocupado → erro de disponibilidade
+`}</CodeExample>
+            <p>A tradução preserva o motivo relevante para o cliente. Se a infraestrutura falhou, repetir a senha não resolve aquele problema.</p>
             <Glossary terms={["from_into", "into_response", "error_source"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
             <p>Antes de encaminhar uma rota protegida, extraia Authorization, valide a sessão e coloque a identidade verificada nas extensões da requisição. Os handlers das próximas aulas vão receber esse valor para consultar o banco.</p>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>authentication</code>, <code>cors</code>, <code>error</code>, <code>hosts</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
 pub mod cors;
 pub mod error;
@@ -493,6 +526,7 @@ pub mod hosts;
               <p>Acrescente <code>authentication</code> ao módulo global de HTTP. O middleware vai usar os serviços e a conversão de erros já prontos.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/authentication.rs</code>}>
+              <p>As rotas protegidas precisam receber uma identidade verificada. Leia a credencial da requisição e só encaminhe a chamada quando a sessão estiver ativa.</p>
               <Code language="rust" path="src/infra/http/authentication.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{
@@ -557,6 +591,9 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
 `}</Code>
               <p>O filtro lê um único Authorization no formato Bearer. Quando a sessão é válida, insere UserId e VerifiedToken na requisição e chama next. Sem sessão válida, retorna 401 com WWW-Authenticate.</p>
             </Subchapter>
+            <CodeExample language="text" title="O fluxo em uma rota protegida">{`Authorization: Bearer <access token> → JWT válido → sessão ativa → identidade da conta → handler
+`}</CodeExample>
+            <p>A camada protege a entrada da rota. A identidade que ela fornece é usada depois para restringir o acesso à lista ou à tarefa.</p>
             <Glossary terms={["user_authorization", "middleware", "extractors", "jwt"]} />
           </Chapter>
           <Chapter {...chapters[7]}>

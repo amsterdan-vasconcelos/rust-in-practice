@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -34,9 +35,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Agora as rotas estão completas. Vamos tentar acessar dados de Lia como Rui, renovar a sessão de Lia e conferir se o logout revoga o acesso sem afetar a sessão de Rui.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Separe identidade, autorização e sessão ativa</p>
+            <ol class="grid gap-1">
+              <li>Use contas distintas para provar o isolamento.</li>
+              <li>Passe pelo router para exercitar o mesmo middleware da API.</li>
+              <li>Teste renovação e revogação com os tokens reais do cenário.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>authentication</code>, <code>lists</code>, <code>ownership</code>, <code>refresh</code>, <code>signin</code>, <code>signout</code>, <code>signup</code>, <code>support</code>, <code>tasks</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod authentication;
 mod lists;
 mod ownership;
@@ -54,6 +64,7 @@ mod tasks;
           <Chapter {...chapters[1]}>
             <p>Use duas contas reais no mesmo router para testar que as consultas e alterações são filtradas. Depois confira também a proteção das rotas e os casos de token inválido.</p>
             <Subchapter title={<code>src/app/tests/ownership.rs</code>}>
+              <p>Use duas contas para que a mesma requisição possa passar com a pessoa dona e falhar com a outra.</p>
               <Code language="rust" path="src/app/tests/ownership.rs" checkpoint>{`use axum::http::StatusCode;
 use serde_json::json;
 
@@ -135,6 +146,7 @@ async fn collections_and_mutations_are_scoped_to_the_user() {
               <p>Crie as contas no próprio router e use os tokens de cada uma. As asserções comparam a leitura e as mudanças permitidas ao proprietário com o 404 devolvido à segunda conta e conferem os dados novamente depois da tentativa.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/authentication.rs</code>}>
+              <p>Confirme que a camada de autenticação diferencia credenciais válidas das ausentes, vencidas ou incompatíveis.</p>
               <Code language="rust" path="src/app/tests/authentication.rs" checkpoint>{`use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::{StatusCode, header::WWW_AUTHENTICATE};
@@ -319,11 +331,21 @@ async fn openapi_requires_bearer_only_on_protected_operations() {
 `}</Code>
               <p>Este arquivo verifica 4 cenários, entre eles <code>all_protected_operations_require_a_token</code>, <code>rejects_invalid_expired_and_untrusted_tokens</code>, <code>signin_token_can_create_a_list_and_a_task</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="text" title="O mesmo recurso visto por duas contas">{`Lia cria uma lista e guarda seu ID
+Lia consulta o ID com seu token → 200
+Rui consulta o mesmo ID com seu token → 404
+`}</CodeExample>
+            <p>O segundo token é válido. O teste mostra a diferença entre identificar a conta e autorizar o acesso àquele recurso.</p>
+            <CodeExample language="text" title="Antes e depois de reconhecer a sessão">{`Sem token, token vencido ou recusado → 401
+Token válido de Rui para a lista de Lia → 404
+`}</CodeExample>
+            <p>O primeiro grupo para na autenticação. No segundo, a rota reconhece Rui e aplica a regra de propriedade.</p>
             <Glossary terms={["user_authorization", "http_tests", "jwt", "tests"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Uma renovação deve emitir um novo par e consumir a credencial anterior. O logout remove a sessão e invalida os tokens ligados a ela. Exercite as duas regras em requisições reais ao router.</p>
             <Subchapter title={<code>src/app/tests/refresh.rs</code>}>
+              <p>Use o token de renovação no fluxo completo e compare os resultados do token substituído e do token novo.</p>
               <Code language="rust" path="src/app/tests/refresh.rs" checkpoint>{`use std::{
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
@@ -624,6 +646,7 @@ async fn openapi_documents_refresh_without_an_access_token_requirement() {
               <p>Compare o par original com o renovado. Os testes checam que o prazo total continua fixo e que duas renovações simultâneas com o mesmo refresh produzem só um sucesso.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/signout.rs</code>}>
+              <p>Encerre uma sessão e reutilize a credencial anterior para provar que o encerramento é observado pelas rotas protegidas.</p>
               <Code language="rust" path="src/app/tests/signout.rs" checkpoint>{`use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::{StatusCode, header::WWW_AUTHENTICATE};
@@ -712,6 +735,9 @@ async fn signed_token_without_a_session_id_is_rejected() {
 `}</Code>
               <p>Revogue uma sessão e reabra o banco para conferir que a revogação persiste. O teste também rejeita um JWT sem sid, mesmo quando ele foi assinado.</p>
             </Subchapter>
+            <CodeExample language="text" title="Comprove a revogação com uma nova chamada">{`Login → chamada protegida funciona → logout → repetir chamada com o access token anterior → 401
+`}</CodeExample>
+            <p>O token antigo pode continuar bem-formado. O teste confirma que a consulta da sessão ativa impede seu uso após o encerramento.</p>
             <Glossary terms={["refresh_token", "jwt", "sql_transaction", "http_tests"]} />
           </Chapter>
           <Chapter {...chapters[3]}>

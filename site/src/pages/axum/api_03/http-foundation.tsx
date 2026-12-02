@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -38,9 +39,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Já temos a regra de sessão. Agora precisamos receber pedidos reais, ler os campos e enviar erros consistentes antes que cada feature escreva seus handlers.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Da requisição à resposta, com limites</p>
+            <ol class="grid gap-1">
+              <li>Traduza entradas inválidas no limite do HTTP.</li>
+              <li>Limite requisições e registre o padrão da rota.</li>
+              <li>Controle as conexões TCP e o encerramento do servidor.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -70,18 +80,19 @@ uuid = { version = "1.29.2", features = ["v4"] }
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["test-util"] }
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>axum-server integra o listener ao router e expõe o Handle usado para controlar o encerramento.</p>
-            <p>No Tokio, net habilita TcpListener e signal permite observar Ctrl+C e sinais Unix.</p>
-            <p>A feature util inclui ServiceExt::oneshot, usado para chamar o router diretamente nos testes sem abrir porta.</p>
-            <p>trace fornece o middleware para observar requisições. As features cors e timeout continuam ativas.</p>
-            <p>Nos testes, test-util permite pausar e avançar o relógio do Tokio sem esperar pelo tempo de parede.</p>
+            <ul>
+              <li><code>axum-server</code> liga o listener ao router e expõe <code>Handle</code>, usado para iniciar o encerramento.</li>
+              <li>Em <code>tokio</code>, <code>net</code> habilita <code>TcpListener</code> e <code>signal</code> disponibiliza os sinais de encerramento. Nos testes, <code>test-util</code> permite pausar e avançar o relógio.</li>
+              <li><code>tower</code> usa <code>util</code> para disponibilizar <code>ServiceExt::oneshot</code>. Assim os testes podem chamar o router diretamente, sem abrir uma porta.</li>
+              <li>Em <code>tower-http</code>, <code>trace</code> disponibiliza o middleware de registro de requisições. As features <code>cors</code> e <code>timeout</code> continuam habilitadas.</li>
+            </ul>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
             <p>Prepare os módulos HTTP que vão adaptar as entradas das próximas rotas.</p>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>authentication</code>, <code>cors</code>, <code>error</code>, <code>fallback</code>, <code>hosts</code>, <code>json</code>, <code>pagination</code>, <code>path</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/mod.rs">{`pub mod authentication;
 pub mod cors;
 pub mod error;
@@ -98,6 +109,7 @@ pub mod path;
           <Chapter {...chapters[2]}>
             <p>Os handlers vão compartilhar paginação, validação da entrada e erros de rota. Prepare as conversões antes de montar os handlers, assim cada feature só precisa declarar as próprias regras.</p>
             <Subchapter title={<code>src/infra/http/json.rs</code>}>
+              <p>Transforme os dados recebidos do Axum em valores que a aplicação pode usar. Quando a conversão falhar, devolva a rejeição no formato de erro da API.</p>
               <Code language="rust" path="src/infra/http/json.rs" checkpoint>{`use axum::{
     Json,
     extract::{FromRequest, Request},
@@ -130,6 +142,7 @@ where
               <p>ApiJson usa o extrator do Axum e depois converte o DTO em comando. Assim erros da forma do JSON e erros de regras do domínio podem ter resultados próprios.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/path.rs</code>}>
+              <p>Transforme os dados recebidos do Axum em valores que a aplicação pode usar. Quando a conversão falhar, devolva a rejeição no formato de erro da API.</p>
               <Code language="rust" path="src/infra/http/path.rs" checkpoint>{`use std::str::FromStr;
 
 use axum::{
@@ -161,6 +174,7 @@ where
               <p>ApiPath extrai os parâmetros da rota e padroniza a resposta se não for possível interpretar o formato.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/pagination.rs</code>}>
+              <p>Transforme os dados recebidos do Axum em valores que a aplicação pode usar. Quando a conversão falhar, devolva a rejeição no formato de erro da API.</p>
               <Code language="rust" path="src/infra/http/pagination.rs" checkpoint>{`use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
 use serde::{Deserialize, Serialize};
@@ -235,6 +249,7 @@ impl<T> PageResponse<T> {
               <p>O extrator lê limit e offset, rejeita parâmetros desconhecidos ou repetidos e delega a validação numérica à paginação compartilhada.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/fallback.rs</code>}>
+              <p>Uma chamada pode chegar a uma rota inexistente. Produza o formato de erro da API mesmo quando não houver um handler para o caminho.</p>
               <Code language="rust" path="src/infra/http/fallback.rs" checkpoint>{`use crate::infra::http::error::ApiError;
 
 pub async fn not_found() -> ApiError {
@@ -247,11 +262,16 @@ pub async fn method_not_allowed() -> ApiError {
 `}</Code>
               <p>Um caminho inexistente e um método que a rota não oferece recebem erros diferentes no mesmo formato JSON.</p>
             </Subchapter>
+            <CodeExample language="text" title="Duas falhas antes do caso de uso">{`ID malformado no caminho → extrator Path → erro HTTP
+Corpo JSON ilegível       → extrator Json → erro HTTP
+`}</CodeExample>
+            <p>Os extratores tratam os dados no formato enviado pelo cliente. O caso de uso pode receber valores que já passaram por essa fronteira.</p>
             <Glossary terms={["extractors", "serde", "pagination", "into_response"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Um pedido lento deve ocupar recursos por um tempo limitado. Defina o limite de requisições ativas e o trace que registra rota, status e duração sem incluir credenciais. Prepare também a assinatura dos logs e o sinal que encerra o servidor.</p>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>database</code>, <code>http</code>, <code>shutdown</code>, <code>telemetry</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
 pub mod http;
 pub mod shutdown;
@@ -260,6 +280,7 @@ pub mod telemetry;
               <p>Acrescente <code>shutdown</code> e <code>telemetry</code> à infraestrutura global.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>authentication</code>, <code>concurrency</code>, <code>cors</code>, <code>error</code>, <code>fallback</code>, <code>hosts</code>, <code>json</code>, <code>pagination</code>, <code>path</code>, <code>trace</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/mod.rs">{`pub mod authentication;
 pub mod concurrency;
 pub mod cors;
@@ -274,6 +295,7 @@ pub mod trace;
               <p>Registre os módulos de concorrência e rastreamento junto dos extratores.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/concurrency.rs</code>}>
+              <p>Cada requisição ativa ocupa capacidade. Use uma vaga que possa ser devolvida automaticamente ao terminar o atendimento.</p>
               <Code language="rust" path="src/infra/http/concurrency.rs" checkpoint>{`use std::sync::Arc;
 
 use axum::{
@@ -309,6 +331,7 @@ pub async fn limit(
               <p>O semáforo limita o número de requisições em andamento. Sem vaga, o middleware devolve indisponibilidade e deixa o cliente tentar de novo.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/trace.rs</code>}>
+              <p>A API precisa registrar como uma requisição terminou. Monte os eventos em torno do padrão da rota, do status e da duração.</p>
               <Code language="rust" path="src/infra/http/trace.rs" checkpoint>{`use std::time::Duration;
 
 use axum::{
@@ -355,6 +378,7 @@ fn log_response(response: &Response<Body>, latency: Duration, span: &Span) {
               <p>O trace registra o padrão da rota e o status. Isso permite identificar a operação no log sem anotar o UUID, cabeçalhos ou corpo de um cliente.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/telemetry.rs</code>}>
+              <p>O filtro de logs já foi validado. Agora aplique-o ao assinante que recebe eventos e escreve o diagnóstico do processo.</p>
               <Code language="rust" path="src/infra/telemetry.rs" checkpoint>{`use tracing_subscriber::EnvFilter;
 
 pub fn init(filter: EnvFilter) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -367,6 +391,7 @@ pub fn init(filter: EnvFilter) -> Result<(), Box<dyn std::error::Error + Send + 
               <p>Este módulo fornece <code>init</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/shutdown.rs</code>}>
+              <p>O servidor precisa receber um sinal que peça o encerramento. Adapte o mecanismo do sistema operacional para o valor assíncrono que será aguardado.</p>
               <Code language="rust" path="src/infra/shutdown.rs" checkpoint>{`use std::{future::Future, io};
 
 #[cfg(unix)]
@@ -404,6 +429,10 @@ pub fn signal() -> io::Result<impl Future<Output = ()>> {
 `}</Code>
               <p>Este módulo fornece <code>signal</code>, <code>signal</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
             </Subchapter>
+            <CodeExample language="text" title="Identifique a rota no log sem copiar o ID">{`Caminho recebido: /lists/2d783b2f-e5ae-437b-b638-cef522c87d34
+Padrão da rota:   /lists/{id}
+`}</CodeExample>
+            <p>O middleware usa o padrão reconhecido pelo router. Chamadas a recursos diferentes da mesma rota ficam agrupadas sem guardar o ID específico.</p>
             <Glossary terms={["middleware", "tokio", "async"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
@@ -412,6 +441,7 @@ pub fn signal() -> io::Result<impl Future<Output = ()>> {
 `}</Code>
             <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/server</code>.</p>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>authentication</code>, <code>concurrency</code>, <code>cors</code>, <code>error</code>, <code>fallback</code>, <code>hosts</code>, <code>json</code>, <code>pagination</code>, <code>path</code>, <code>server</code>, <code>trace</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
 pub mod concurrency;
 pub mod cors;
@@ -427,6 +457,7 @@ pub mod trace;
               <p>Acrescente <code>server</code> aos módulos HTTP.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/server/mod.rs">{`mod error;
 
 pub use crate::infra::http::server::error::ServerError;
@@ -434,6 +465,7 @@ pub use crate::infra::http::server::error::ServerError;
               <p>Declare <code>error</code> e reexporte <code>ServerError</code>. Os próximos capítulos vão acrescentar o limite e a função que sobe o servidor.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/error.rs</code>}>
+              <p>O código que sobe o servidor precisa distinguir uma falha de I/O de um encerramento que excedeu o prazo.</p>
               <Code language="rust" path="src/infra/http/server/error.rs" checkpoint>{`use crate::config::server::SHUTDOWN_TIMEOUT;
 use std::io;
 use thiserror::Error;
@@ -456,6 +488,7 @@ pub enum ServerError {
 `}</Code>
             <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/server/connections</code>.</p>
             <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>connections</code>, <code>error</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
 mod error;
 
@@ -464,6 +497,7 @@ pub use crate::infra::http::server::error::ServerError;
               <p>Mantenha <code>error</code> e acrescente o módulo privado <code>connections</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>limiter</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/server/connections/mod.rs">{`mod limiter;
 
 pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
@@ -471,6 +505,7 @@ pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit
               <p>Declare o limitador e disponibilize o tipo para o módulo do servidor.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/limiter.rs</code>}>
+              <p>Uma conexão TCP pode ficar aberta sem executar uma requisição. Reserve uma vaga para cada conexão aceita e faça a vaga acompanhar o stream.</p>
               <Code language="rust" path="src/infra/http/server/connections/limiter.rs" checkpoint>{`use std::{
     future::{Ready, ready},
     io::{self, IoSlice},
@@ -577,6 +612,7 @@ impl AsyncWrite for LimitedConnection {
               <p>O limitador usa um semáforo para reservar uma vaga ao aceitar a conexão. A vaga fica junto do stream e volta ao semáforo quando esse stream é descartado.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <p>Registre <code>limiter</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/infra/http/server/connections/mod.rs" checkpoint>{`mod limiter;
 
 pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
@@ -587,6 +623,7 @@ mod tests;
               <p>Substitua o arquivo para incluir os testes do limite de conexões.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/tests.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/infra/http/server/connections/tests.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/infra/http/server/connections/tests.rs" checkpoint>{`use std::io::IoSlice;
 
 use axum_server::accept::Accept;
@@ -685,11 +722,17 @@ async fn clones_share_64_slots_and_dropping_a_socket_releases_capacity() {
 `}</Code>
               <p>Este arquivo verifica 2 cenários, entre eles <code>preserves_vectored_writes_and_sends_buffers_in_order</code>, <code>clones_share_64_slots_and_dropping_a_socket_releases_capacity</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="text" title="Dois limites para recursos diferentes">{`Conexão TCP aberta → ocupa uma vaga de conexão
+Requisição em andamento → ocupa uma vaga de requisição
+Conexão ociosa → pode continuar ocupando apenas a primeira vaga
+`}</CodeExample>
+            <p>O controle de conexões atua antes do router. O controle de requisições atua depois que o servidor recebe uma chamada.</p>
             <Glossary terms={["modules", "tcp_listener", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
             <p>O limitador está pronto. Agora ligue-o ao servidor e use o sinal de encerramento para dar às conexões ativas um prazo para terminar.</p>
             <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>connections</code>, <code>error</code>, <code>serve</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
 mod error;
 mod serve;
@@ -700,6 +743,7 @@ pub use crate::infra::http::server::serve::serve;
               <p>Acrescente <code>serve</code> e reexporte a função para que a inicialização da API possa chamá-la.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/serve.rs</code>}>
+              <p>Com o limitador pronto, monte o servidor e dê tempo para requisições ativas terminarem depois do sinal de encerramento.</p>
               <Code language="rust" path="src/infra/http/server/serve.rs" checkpoint>{`use std::{future::Future, net::SocketAddr};
 
 use axum::Router;
@@ -756,6 +800,7 @@ fn build_server(listener: TcpListener) -> Server<SocketAddr, ConnectionLimit> {
           <Chapter {...chapters[7]}>
             <p>Com o servidor montado, use uma conexão local e o relógio pausado do Tokio para conferir o prazo de encerramento.</p>
             <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <p>Registre <code>connections</code>, <code>error</code>, <code>serve</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
 mod error;
 mod serve;
@@ -769,6 +814,7 @@ mod tests;
               <p>Substitua o arquivo para incluir os testes do servidor.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/tests.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/infra/http/server/tests.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/infra/http/server/tests.rs" checkpoint>{`use crate::infra::http::server::{ServerError, serve};
 use axum::{Router, http::StatusCode, routing::get};
 use std::{future::pending, io::Write, net::TcpStream, sync::Arc, time::Duration};
@@ -827,6 +873,9 @@ async fn shutdown_deadline_starts_at_signal_and_expires_after_15_seconds() {
 `}</Code>
               <p>O teste <code>shutdown_deadline_starts_at_signal_and_expires_after_15_seconds</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
+            <CodeExample language="text" title="Relógio de teste para o encerramento">{`acione o sinal → deixe uma requisição em andamento → avance o tempo → verifique o prazo
+`}</CodeExample>
+            <p>Pausar o relógio do Tokio permite testar a passagem do prazo sem precisar aguardar todos os segundos em tempo real.</p>
             <Glossary terms={["tcp_listener", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters[8]}>

@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -18,13 +19,15 @@ const chapters = [
   { id: "declare-os-modulos", title: "2. Declare os módulos" },
   { id: "prepare-as-respostas-e-os-erros", title: "3. Prepare as respostas e os erros" },
   { id: "implemente-os-handlers-e-exponha-as-rotas", title: "4. Implemente os handlers e exponha as rotas" },
-  { id: "prepare-os-modulos-de-teste-do-router", title: "5. Prepare a pasta e os módulos de teste do router" },
-  { id: "confira-a-task-no-router", title: "6. Confira a task no router" },
-  { id: "teste-a-exclusao-em-cascata-pelo-http", title: "7. Teste a exclusão em cascata pelo HTTP" },
-  { id: "crie-e-consulte-uma-tarefa-sua", title: "8. Crie e consulte uma tarefa sua" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
+  { id: "atualize-e-exclua-tarefas-pelo-http", title: "5. Atualize e exclua tarefas pelo HTTP" },
+  { id: "prepare-os-modulos-de-teste-do-router", title: "6. Prepare a pasta e os módulos de teste do router" },
+  { id: "confira-a-task-no-router", title: "7. Confira a task no router" },
+  { id: "confira-o-contrato-e-as-atualizacoes", title: "8. Confira o contrato e as atualizações" },
+  { id: "teste-a-exclusao-em-cascata-pelo-http", title: "9. Teste a exclusão em cascata pelo HTTP" },
+  { id: "crie-e-consulte-uma-tarefa-sua", title: "10. Crie e consulte uma tarefa sua" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "11. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "12. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "13. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -38,6 +41,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Lia já enxerga suas listas. Vamos fazer o mesmo com suas tarefas, consultando sempre a lista que guarda o vínculo com a conta.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Do JSON à alteração de uma tarefa</p>
+            <ol class="grid gap-1">
+              <li>Converta entradas e saídas com DTOs.</li>
+              <li>Trate cada forma de description no pedido de atualização.</li>
+              <li>Observe autenticação, propriedade e exclusão em cascata pelo HTTP.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na raiz do projeto, prepare a pasta dos DTOs, dos handlers e das rotas da feature.</p>
             <Code language="bash">{`mkdir -p src/features/task/infra/http
@@ -47,6 +58,7 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>http</code>, <code>repositories</code>, <code>services</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod http;
 pub mod repositories;
 pub mod services;
@@ -54,6 +66,7 @@ pub mod services;
               <p>Esta declaração faz o Rust carregar <code>http</code>, <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>, <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>task_response</code>, <code>update_task</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/http/mod.rs">{`mod error;
 
 pub mod create_task;
@@ -69,6 +82,7 @@ pub mod update_task;
           <Chapter {...chapters[2]}>
             <p>A resposta mantém list_id e pode ter uma descrição ausente. Prepare a conversão de domínio para JSON e o tratamento de indisponibilidade, validação e recurso inacessível.</p>
             <Subchapter title={<code>src/features/task/infra/http/task_response.rs</code>}>
+              <p>O JSON da API precisa ter um formato conhecido pelos clientes. Projete uma resposta com os campos públicos e a conversão a partir dos tipos usados internamente.</p>
               <Code language="rust" path="src/features/task/infra/http/task_response.rs" checkpoint>{`use crate::features::task::domain::task::Task;
 use serde::Serialize;
 
@@ -98,6 +112,7 @@ impl From<Task> for TaskResponse {
               <p>Converta os dados do domínio em campos usados no JSON. Serialize gera o corpo e ToSchema descreve sua estrutura no OpenAPI.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/error.rs</code>}>
+              <p>Dê às falhas que vêm da aplicação um significado HTTP. Assim o status e o corpo seguem o mesmo formato nas rotas desta feature.</p>
               <Code language="rust" path="src/features/task/infra/http/error.rs" checkpoint>{`use crate::{
     features::task::{
         app::{
@@ -150,11 +165,20 @@ impl From<ListTasksError> for ApiError {
 `}</Code>
               <p>Converta erros da dependência em erros desta camada. Observe a variante escolhida no match e o que fica disponível na causa, no status ou na mensagem de saída.</p>
             </Subchapter>
+            <CodeExample language="json" title="A resposta sempre representa o estado atual">{`{
+  "id": "2d783b2f-e5ae-437b-b638-cef522c87d34",
+  "list_id": "31d8e773-a296-40e7-b269-a7c84ef94482",
+  "name": "Estudar",
+  "description": null
+}
+`}</CodeExample>
+            <p>A resposta usa <code>null</code> para indicar uma tarefa sem descrição. Na requisição de atualização, a presença da chave tem um significado próprio.</p>
             <Glossary terms={["dto", "option", "into_response", "serde"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Use a identidade do Bearer para criar na lista acessível, listar sua página ou alterar uma tarefa. Acrescente o router da feature ao mesmo grupo protegido das listas.</p>
             <Subchapter title={<code>src/features/task/infra/http/create_task.rs</code>}>
+              <p>A requisição traz os dados de criação. Converta o corpo para os tipos esperados pelo caso de uso e escolha a resposta quando o recurso for criado.</p>
               <Code language="rust" path="src/features/task/infra/http/create_task.rs" checkpoint>{`use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 
@@ -236,6 +260,7 @@ pub async fn create_task(
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/list_tasks.rs</code>}>
+              <p>Nesta rota, os parâmetros de consulta controlam a página. Entregue ao caso de uso o limite, o deslocamento e a identidade autenticada.</p>
               <Code language="rust" path="src/features/task/infra/http/list_tasks.rs" checkpoint>{`use axum::{Extension, Json, extract::State};
 
 use crate::{
@@ -281,7 +306,12 @@ pub async fn list_tasks(
 `}</Code>
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
+            <Glossary terms={["extractors", "http", "pagination"]} />
+          </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>A criação e a listagem já têm seus handlers. Agora converta a intenção de atualização e descubra como o router liga as operações ao usuário autenticado.</p>
             <Subchapter title={<code>src/features/task/infra/http/update_task.rs</code>}>
+              <p>A atualização recebe o ID no caminho e os campos novos no corpo. O handler precisa interpretar essas duas partes antes de chamar a aplicação.</p>
               <Code language="rust" path="src/features/task/infra/http/update_task.rs" checkpoint>{`use axum::{Extension, Json, extract::State};
 use serde::{Deserialize, Deserializer};
 
@@ -380,7 +410,13 @@ pub async fn update_task(
               </ul>
               <p>O OpenAPI descreve <code>description</code> como string opcional que pode ser nula. O nome continua obrigatório. Quando a conversão dá certo, o handler passa a instrução ao caso de uso com o ID da tarefa e a conta autenticada.</p>
             </Subchapter>
+            <CodeExample language="text" title="Três corpos de atualização e seus efeitos">{`{"name":"Estudar"}                         → Keep
+{"name":"Estudar","description":null}      → Clear
+{"name":"Estudar","description":"Cap. 2"}  → Set
+`}</CodeExample>
+            <p>O <code>Option</code> externo do DTO registra a presença da chave. O interno separa <code>null</code> de texto. O handler entrega <code>DescriptionChange</code> ao caso de uso.</p>
             <Subchapter title={<code>src/features/task/infra/http/delete_task.rs</code>}>
+              <p>O handler que exclui recebe o ID e a identidade autenticada. Converta o resultado da aplicação em uma resposta sem corpo ou no erro correspondente.</p>
               <Code language="rust" path="src/features/task/infra/http/delete_task.rs" checkpoint>{`use axum::{Extension, extract::State, http::StatusCode};
 
 use crate::{
@@ -426,6 +462,7 @@ pub async fn delete_task(
               <p>O handler extrai os dados do pedido e recebe o UserId da requisição autenticada. Ele chama o serviço e transforma o resultado em resposta. O atributo utoipa documenta parâmetros, corpo e status.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>error</code>, <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>routes</code>, <code>task_response</code>, <code>update_task</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/infra/http/mod.rs" checkpoint>{`mod error;
 
 pub mod create_task;
@@ -438,6 +475,7 @@ pub mod update_task;
               <p>Substitua o arquivo pela versão cumulativa com <code>routes</code>, mantendo as declarações dos handlers.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/http/routes.rs</code>}>
+              <p>Agrupe as rotas da feature antes de ligá-las ao router principal. A associação entre método, caminho e handler ficará explícita neste ponto.</p>
               <Code language="rust" path="src/features/task/infra/http/routes.rs" checkpoint>{`use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -455,6 +493,7 @@ pub fn router() -> OpenApiRouter<AppState> {
               <p>Agrupe os handlers declarados na feature. A macro routes registra a operação na rota e inclui sua descrição no OpenAPI.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/router.rs</code>}>
+              <p>O router junta as rotas e as camadas que cada grupo usa. Acompanhe de onde vem o estado e em que ponto uma rota passa a exigir autenticação.</p>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::{
@@ -584,14 +623,16 @@ async fn health() -> &'static str {
             </Subchapter>
             <Glossary terms={["extractors", "router", "user_authorization", "pagination", "openapi", "serde", "option", "enum_match"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
+          <Chapter {...chapters[5]}>
             <p>As rotas da feature já estão ligadas ao router principal. Agora acrescente os módulos que vão testar essa integração.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/app/tests/tasks
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/app/tests/tasks</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>lists</code>, <code>signin</code>, <code>signup</code>, <code>support</code>, <code>tasks</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod lists;
 mod signin;
 mod signup;
@@ -601,6 +642,7 @@ mod tasks;
               <p>Substitua <code>app/tests/mod.rs</code> pela versão cumulativa, que inclui <code>tasks</code> junto dos testes anteriores.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/tasks/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>creation</code>, <code>deletes</code>, <code>listing</code>, <code>schemas</code>, <code>updates</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/app/tests/tasks/mod.rs" checkpoint>{`mod creation;
 mod deletes;
 mod listing;
@@ -611,9 +653,10 @@ mod updates;
             </Subchapter>
             <Glossary terms={["modules"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[6]}>
             <p>Com as rotas disponíveis, use o router para verificar sucesso, entrada inválida e recurso inexistente. Esse teste passa pelos extratores, pelo caso de uso e pelo SQLite.</p>
             <Subchapter title={<code>src/app/tests/tasks/creation.rs</code>}>
+              <p>Exercite a criação pelo mesmo ponto de entrada da API. Confira como o identificador e os campos aparecem na resposta.</p>
               <Code language="rust" path="src/app/tests/tasks/creation.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, json_body, request, test_app};
 use axum::http::StatusCode;
 use serde_json::json;
@@ -699,6 +742,7 @@ async fn rejects_empty_name() {
               <p>Este arquivo verifica 6 cenários, entre eles <code>creates_task_with_description</code>, <code>creates_task_without_description</code>, <code>rejects_missing_list</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/tasks/deletes.rs</code>}>
+              <p>Confira o que acontece com o registro escolhido e com os registros que precisam sobreviver à exclusão.</p>
               <Code language="rust" path="src/app/tests/tasks/deletes.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
 };
@@ -756,6 +800,7 @@ async fn rejects_invalid_id() {
               <p>Este arquivo verifica 3 cenários, entre eles <code>deletes_only_requested_task_and_keeps_list</code>, <code>returns_not_found_for_missing_task</code>, <code>rejects_invalid_id</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/tasks/listing.rs</code>}>
+              <p>Prepare dados que tornem possível distinguir uma página correta de uma coleção vazia ou de registros da conta errada.</p>
               <Code language="rust" path="src/app/tests/tasks/listing.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
 };
@@ -808,7 +853,12 @@ async fn rejects_invalid_list_id() {
 `}</Code>
               <p>Este arquivo verifica 4 cenários, entre eles <code>returns_tasks_only_from_requested_list</code>, <code>returns_empty_for_existing_list_without_tasks</code>, <code>returns_not_found_for_missing_list</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "user_authorization"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>Depois de verificar criação, exclusão e leitura, confira o que o OpenAPI promete para a descrição e como os três formatos se comportam na atualização.</p>
             <Subchapter title={<code>src/app/tests/tasks/schemas.rs</code>}>
+              <p>Os clientes podem depender do OpenAPI. Confira que os campos e restrições documentados correspondem ao que as rotas realmente aceitam e devolvem.</p>
               <Code language="rust" path="src/app/tests/tasks/schemas.rs" checkpoint>{`use crate::app::tests::support::{json_body, request, test_app};
 use serde_json::{Value, json};
 
@@ -902,6 +952,7 @@ async fn documents_task_deletion_without_success_body() {
               <p>Este arquivo verifica 6 cenários, entre eles <code>response_description_is_required_and_nullable</code>, <code>request_description_remains_optional_and_nullable</code>, <code>documents_task_creation_and_optional_description</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/tasks/updates.rs</code>}>
+              <p>Compare os valores antes e depois da atualização. Assim fica visível que só a operação autorizada altera o campo esperado.</p>
               <Code language="rust" path="src/app/tests/tasks/updates.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
 };
@@ -1014,11 +1065,16 @@ async fn rejects_invalid_description_fields_without_changing_task() {
 `}</Code>
               <p>Os testes partem de uma tarefa que já tem descrição. Eles verificam substituição por texto, inclusive vazio, remoção com <code>null</code> e preservação quando o campo é omitido. Cada teste consulta a lista depois do <code>PUT</code> para conferir o valor persistido. Os cenários inválidos rejeitam uma chave escrita incorretamente ou um valor que não seja texto nem <code>null</code>.</p>
             </Subchapter>
+            <CodeExample language="text" title="Ausência e lista vazia pelo HTTP">{`GET das tarefas de uma lista acessível e vazia → 200, items: []
+GET das tarefas de uma lista inacessível        → 404
+`}</CodeExample>
+            <p>Os testes usam tanto uma lista existente sem tarefas quanto uma identidade ou um ID sem acesso. Assim verificam a diferença que o cliente vê.</p>
             <Glossary terms={["http_tests", "tests", "json"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[8]}>
             <p>Agora que podemos criar e listar tarefas pela API, volte ao teste de exclusão de listas. Amplie-o para verificar pelo router o vínculo que o SQLite já protege.</p>
             <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
+              <p>Confira o que acontece com o registro escolhido e com os registros que precisam sobreviver à exclusão.</p>
               <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
 };
@@ -1096,9 +1152,12 @@ async fn deleting_list_removes_tasks_and_preserves_other_lists() {
 `}</Code>
               <p>Substitua o arquivo inteiro. O novo teste cria tarefas em duas listas, apaga uma lista e confirma que somente as tarefas ligadas a ela desapareceram.</p>
             </Subchapter>
+            <CodeExample language="text" title="Siga a tarefa depois de excluir a lista">{`crie lista → crie tarefa vinculada → DELETE da lista → atualização da antiga tarefa devolve 404
+`}</CodeExample>
+            <p>A verificação pelo router mostra o efeito da exclusão em cascata para quem usa a API, além da regra que já testamos no SQLite.</p>
             <Glossary terms={["foreign_key", "http_tests", "tests"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[9]}>
             <p>Inicie a API de novo. Use um token válido e substitua COLE_O_ID_DA_LISTA pelo ID de uma lista criada pela mesma conta.</p>
             <Code language="bash">{`xh POST http://127.0.0.1:8000/tasks "Authorization:Bearer COLE_O_ACCESS_TOKEN" list_id=COLE_O_ID_DA_LISTA name=Estudar
 `}</Code>
@@ -1117,14 +1176,14 @@ async fn deleting_list_removes_tasks_and_preserves_other_lists() {
 `}</Code>
             <Glossary terms={["xh", "jwt", "pagination", "json"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[10]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 198 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[11]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/app/
 └── router.rs
@@ -1152,7 +1211,7 @@ src/features/task/infra/http/
 └── update_task.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[12]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -36,9 +37,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Para cadastrar Lia, precisamos de identificação, nome, e-mail e senha. Cada campo tem uma regra diferente. Vamos impedir que valores inválidos cheguem à conta e dar tipos distintos à senha original e ao valor que será armazenado.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">O caminho até uma conta válida</p>
+            <ol class="grid gap-1">
+              <li>Gere um ID que possa viajar como texto.</li>
+              <li>Valide nome, e-mail e senha nos seus próprios tipos.</li>
+              <li>Monte a entidade com o hash da senha.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -48,10 +58,11 @@ edition = "2024"
 thiserror = "2.0.21"
 uuid = { version = "1.29.2", features = ["v4"] }
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>thiserror gera Display e Error para os erros tipados. Isso permite descrever cada variante com uma mensagem e guardar a causa quando houver.</p>
-            <p>A feature v4 de uuid habilita Uuid::new_v4 para gerar IDs aleatórios.</p>
+            <ul>
+              <li><code>thiserror</code> gera as implementações de <code>Display</code> e <code>Error</code> usadas pelos erros de domínio. Cada variante pode levar sua própria mensagem.</li>
+              <li>Em <code>uuid</code>, a feature <code>v4</code> libera <code>Uuid::new_v4()</code>. Vamos usá-la para gerar a identidade de uma conta nova.</li>
+            </ul>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
@@ -63,6 +74,7 @@ uuid = { version = "1.29.2", features = ["v4"] }
           <Chapter {...chapters[2]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/main.rs</code>}>
+              <p>O arquivo liga a raiz do binário aos módulos que o Cargo precisa carregar. Confira o que é declarado e o que roda quando o processo entra em <code>main</code>.</p>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
 
 fn main() {
@@ -72,16 +84,19 @@ fn main() {
               <p>A declaração na raiz faz o compilador procurar os módulos novos. O programa ainda imprime a mensagem inicial enquanto montamos as camadas. É esperado que o compilador avise sobre código sem chamadores enquanto o router estiver incompleto.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>user</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/mod.rs" checkpoint>{`pub mod user;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>user</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>domain</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/mod.rs" checkpoint>{`pub mod domain;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/domain/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>user</code>, <code>user_email</code>, <code>user_id</code>, <code>user_name</code>, <code>user_password</code>, <code>user_password_hash</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/domain/mod.rs" checkpoint>{`pub mod user;
 pub mod user_email;
 pub mod user_id;
@@ -96,6 +111,7 @@ pub mod user_password_hash;
           <Chapter {...chapters[3]}>
             <p>O usuário pode trocar de nome, mas as listas precisam continuar ligadas à mesma conta. Comece pelo identificador e mantenha a construção dele no domínio.</p>
             <Subchapter title={<code>src/features/user/domain/user_id.rs</code>}>
+              <p>Mantenha a identidade num tipo próprio. Assim o compilador pode distinguir os IDs, embora todos usem UUID por baixo.</p>
               <Code language="rust" path="src/features/user/domain/user_id.rs" checkpoint>{`use std::{fmt, str::FromStr};
 
 use uuid::Uuid;
@@ -150,11 +166,18 @@ mod tests {
 `}</Code>
               <p>UserId é um newtype, um tipo com um único campo privado que dá significado próprio ao UUID. Ele gera valores novos com UUID v4 e aceita leitura do texto via FromStr. Assim, texto.parse::&lt;UserId&gt;() devolve um Result. Clone e Copy permitem reutilizar o ID por valor, e PartialEq e Eq permitem comparar duas identidades. Os testes no fim do arquivo verificam a conversão de um UUID válido e a rejeição de um texto inválido.</p>
             </Subchapter>
+            <CodeExample language="rust" title="Ida e volta entre texto e UserId">{`let original = UserId::new();
+let text = original.to_string();
+let restored = text.parse::<UserId>().unwrap();
+assert_eq!(restored, original);
+`}</CodeExample>
+            <p>O <code>UUID</code> identifica a mesma conta depois da conversão. Isso permite guardar o ID como texto e recuperar o tipo sem gerar outra identidade.</p>
             <Glossary terms={["newtype", "uuid", "fallible_conversion", "cfg_test", "tests"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>Agora faça cada tipo aceitar só valores que respeitam suas regras. A normalização do e-mail permite procurar a mesma conta quando chegam letras maiúsculas ou espaços nas pontas.</p>
             <Subchapter title={<code>src/features/user/domain/user_name.rs</code>}>
+              <p>Receba o nome como um valor já validado nas próximas camadas. O construtor é o lugar em que aplicamos a limpeza e conferimos os limites.</p>
               <Code language="rust" path="src/features/user/domain/user_name.rs" checkpoint>{`use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -245,6 +268,7 @@ mod tests {
               <p>TryFrom recebe a String, tira espaços das pontas e valida o tamanho. Guardar o campo privado faz com que as próximas camadas recebam um nome que passou por essa regra.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/domain/user_email.rs</code>}>
+              <p>Consultas e cadastros precisam trabalhar com o mesmo formato de e-mail. Coloque a validação e a normalização no tipo que representa esse valor.</p>
               <Code language="rust" path="src/features/user/domain/user_email.rs" checkpoint>{`use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -367,6 +391,7 @@ mod tests {
               <p>Depois de trim, o tipo verifica tamanho, caracteres ASCII e o separador @. Só então converte para minúsculas. Assim, LIA@example.test e lia@example.test procuram a mesma conta.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/domain/user_password.rs</code>}>
+              <p>O cadastro e o login precisam receber uma senha que passou pelas regras do domínio. Guarde o texto num tipo que controle como ele é exposto.</p>
               <Code language="rust" path="src/features/user/domain/user_password.rs" checkpoint>{`use thiserror::Error;
 
 // A senha original não implementa Debug nem Display para evitar exposição acidental.
@@ -450,11 +475,17 @@ mod tests {
 `}</Code>
               <p>Conte caracteres, preserve a entrada e evite formatá-la com Debug. O verificador precisa receber os mesmos bytes digitados no cadastro, inclusive espaços. Clone permite duplicar o valor quando o teste usa a mesma senha em duas operações. A ausência de Debug e Display evita imprimir o conteúdo por formatação comum.</p>
             </Subchapter>
+            <CodeExample language="text" title="Do formulário aos tipos do domínio">{`"  Lia  "              → nome validado: "Lia"
+"  LIA@EXAMPLE.COM  "  → e-mail normalizado: "lia@example.com"
+"   "                  → nome inválido
+`}</CodeExample>
+            <p>Cada tipo valida seu próprio campo. Uma vez criado, o caso de uso pode receber esse valor e trabalhar com as garantias do construtor.</p>
             <Glossary terms={["thiserror", "strings", "domain_validation", "tests"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>A senha digitada serve ao cadastro e ao login. O usuário persistido carrega o hash, por isso a entidade precisa de outro tipo para esse campo.</p>
             <Subchapter title={<code>src/features/user/domain/user_password_hash.rs</code>}>
+              <p>A conta precisa guardar o resultado do cálculo da senha. Dê a esse resultado um tipo separado do texto digitado.</p>
               <Code language="rust" path="src/features/user/domain/user_password_hash.rs" checkpoint>{`use thiserror::Error;
 
 /// Representa um hash produzido pelo adaptador ou lido da persistência.
@@ -513,6 +544,7 @@ mod tests {
               <p>Este tipo protege a fronteira com a senha original. Sua validação local rejeita texto vazio, enquanto o adaptador Argon2 valida a estrutura do hash ao lê-lo.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/domain/user.rs</code>}>
+              <p>Reúna os valores validados que formam a conta. Essa estrutura vai circular entre o caso de uso e o repositório.</p>
               <Code language="rust" path="src/features/user/domain/user.rs" checkpoint>{`use crate::features::user::domain::{
     user_email::UserEmail, user_id::UserId, user_name::UserName,
     user_password_hash::UserPasswordHash,
@@ -528,6 +560,11 @@ pub struct User {
 `}</Code>
               <p>Os campos descrevem os dados persistidos da conta. password_hash aponta para o tipo do valor calculado, então a senha digitada não cabe nesse campo.</p>
             </Subchapter>
+            <CodeExample language="text" title="Duas representações da senha">{`Entrada do cadastro       → UserPassword
+Resultado do cálculo hash → UserPasswordHash
+Conta armazenada          → User { id, name, email, password_hash }
+`}</CodeExample>
+            <p>A entidade guarda o resultado do cálculo. O valor digitado existe durante o cadastro ou a verificação do login.</p>
             <Glossary terms={["ownership", "newtype"]} />
           </Chapter>
           <Chapter {...chapters[6]}>

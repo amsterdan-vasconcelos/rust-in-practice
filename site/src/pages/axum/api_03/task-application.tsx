@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -19,12 +20,13 @@ const chapters = [
   { id: "feche-o-contrato-de-tarefas", title: "3. Feche o contrato de tarefas" },
   { id: "prepare-os-modulos-dos-casos-de-uso", title: "4. Prepare a pasta e os módulos dos casos de uso" },
   { id: "escreva-os-quatro-casos-de-uso", title: "5. Escreva os quatro casos de uso" },
-  { id: "declare-os-modulos-de-teste", title: "6. Prepare a pasta e os módulos de teste" },
-  { id: "prepare-o-repositorio-em-memoria", title: "7. Prepare o repositório em memória" },
-  { id: "cubra-os-resultados-dos-casos-de-uso", title: "8. Cubra os resultados dos casos de uso" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
+  { id: "atualize-ou-exclua-uma-tarefa", title: "6. Atualize ou exclua uma tarefa" },
+  { id: "declare-os-modulos-de-teste", title: "7. Prepare a pasta e os módulos de teste" },
+  { id: "prepare-o-repositorio-em-memoria", title: "8. Prepare o repositório em memória" },
+  { id: "cubra-os-resultados-dos-casos-de-uso", title: "9. Cubra os resultados dos casos de uso" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "10. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "11. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -38,6 +40,14 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>A conta de Rui consegue enviar um UUID de uma lista de Lia. O caso de uso precisa encaminhar a identidade de Rui para o repositório decidir se aquela lista está acessível.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Da intenção do usuário ao resultado do repositório</p>
+            <ol class="grid gap-1">
+              <li>Passe a identidade de quem age junto dos IDs do recurso.</li>
+              <li>Modele preservar, remover e substituir como decisões distintas.</li>
+              <li>Confira que a operação respeita a lista e o dono.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
             <p>Na raiz do projeto, prepare a pasta do contrato. As operações da aplicação vão depender das traits que você escrever aqui.</p>
             <Code language="bash">{`mkdir -p src/features/task/app/interfaces
@@ -47,17 +57,20 @@ export default function Api03Lesson() {
           <Chapter {...chapters[1]}>
             <p>A pasta das interfaces está pronta. Declare os módulos da feature até o arquivo do contrato.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/app/mod.rs">{`pub mod interfaces;
 `}</Code>
               <p>Por enquanto, declare somente <code>interfaces</code>. O próximo capítulo preenche o contrato.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>task_repository</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/app/interfaces/mod.rs" checkpoint>{`pub mod task_repository;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>task_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
@@ -67,6 +80,7 @@ pub mod domain;
           <Chapter {...chapters[2]}>
             <p>A assinatura separa quem pede a operação da tarefa ou lista que ela afeta. Os resultados representam situações como lista inacessível e tarefa inexistente.</p>
             <Subchapter title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
+              <p>O caso de uso precisa pedir operações de persistência sem conhecer o banco. Defina as entradas, os resultados de negócio e as falhas que essa fronteira consegue representar.</p>
               <Code language="rust" path="src/features/task/app/interfaces/task_repository.rs" checkpoint>{`use crate::{
     features::user::domain::user_id::UserId,
     features::{
@@ -143,22 +157,32 @@ pub trait TaskRepository {
 `}</Code>
               <p>Ao atualizar uma tarefa, o repositório precisa saber o que fazer com a descrição. <code>DescriptionChange::Keep</code> mantém o valor existente. <code>Clear</code> apaga a descrição. <code>Set(TaskDescription)</code> carrega o texto já validado que vai substituí-la. O contrato recebe essa instrução junto do nome e dos IDs.</p>
             </Subchapter>
+            <CodeExample language="text" title="Três comandos sobre uma descrição existente">{`Descrição atual: "Revisar as notas"
+
+Keep                      → "Revisar as notas"
+Clear                     → descrição ausente
+Set("Resolver exercícios") → "Resolver exercícios"
+`}</CodeExample>
+            <p>A entidade guarda o valor atual. <code>DescriptionChange</code> descreve o que uma atualização deve fazer com esse valor.</p>
             <Glossary terms={["trait", "option", "result", "user_authorization", "enum_match"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>O contrato da aplicação já está definido. Agora crie a pasta dos casos de uso e ligue os módulos ao restante da feature.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/usecases
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/task/app/usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>interfaces</code>, <code>usecases</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
               <p>Substitua <code>app/mod.rs</code> pela versão cumulativa, que mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>update_task</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs">{`pub mod create_task;
 pub mod delete_task;
 pub mod list_tasks;
@@ -171,6 +195,7 @@ pub mod update_task;
           <Chapter {...chapters[4]}>
             <p>Com o contrato pronto, implemente as operações. Cada caso de uso recebe as dependências pelas traits que você acabou de declarar.</p>
             <Subchapter title={<code>src/features/task/app/usecases/create_task.rs</code>}>
+              <p>Uma criação precisa associar o novo registro à identidade recebida. Observe de onde vem o vínculo e como o código trata a confirmação da gravação.</p>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use thiserror::Error;
 
 use crate::{
@@ -234,6 +259,7 @@ impl<R: TaskRepository> CreateTask<R> {
               <p>O caso de uso recebe valores do domínio e delega a operação ao repositório com a identidade do usuário. Observe como o resultado do contrato determina o retorno.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/list_tasks.rs</code>}>
+              <p>A consulta de uma coleção precisa combinar o filtro de acesso com a paginação. Observe quais argumentos chegam à leitura e como o resultado vira uma página.</p>
               <Code language="rust" path="src/features/task/app/usecases/list_tasks.rs" checkpoint>{`use crate::{
     features::user::domain::user_id::UserId,
     features::{
@@ -282,7 +308,16 @@ impl<R: TaskRepository> ListTasks<R> {
 `}</Code>
               <p>O caso de uso recebe valores do domínio e delega a operação ao repositório com a identidade do usuário. Observe como o resultado do contrato determina o retorno.</p>
             </Subchapter>
+            <CodeExample language="text" title="Listagem vazia e lista inacessível">{`Lista de Lia sem tarefas + identidade de Lia → página vazia
+Lista de Lia              + identidade de Rui → lista não encontrada
+`}</CodeExample>
+            <p>O repositório distingue ausência de uma lista acessível de uma lista existente que ainda não tem itens. O caso de uso transforma essa diferença no resultado da operação.</p>
+            <Glossary terms={["trait", "result", "pagination"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
+            <p>A criação e a leitura passam pelo contexto da conta. Aplique essa mesma identidade à escrita sobre uma tarefa que já existe.</p>
             <Subchapter title={<code>src/features/task/app/usecases/update_task.rs</code>}>
+              <p>Uma alteração precisa encontrar um registro que a conta pode usar e devolver o resultado da escrita. Observe como os valores de entrada chegam até essa decisão.</p>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::{
     features::task::{
         app::interfaces::task_repository::{
@@ -322,6 +357,7 @@ impl<R: TaskRepository> UpdateTask<R> {
               <p><code>UpdateTaskCommand</code> carrega o nome validado e um <code>DescriptionChange</code>. <code>execute</code> empresta a instrução ao repositório com <code>&amp;command.description</code>, junto do nome e do ID da conta. O contrato devolve a tarefa atualizada, <code>None</code> quando ela está inacessível ou um erro de persistência.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
+              <p>A exclusão precisa aplicar o filtro de acesso e confirmar se algum registro foi removido. Esse resultado vai informar a operação que chamou o código.</p>
               <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::{
     features::task::{
         app::interfaces::task_repository::{
@@ -354,14 +390,16 @@ impl<R: TaskRepository> DeleteTask<R> {
             </Subchapter>
             <Glossary terms={["generics", "pagination", "question_mark"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[6]}>
             <p>Os casos de uso já estão implementados. Ligue agora o módulo de testes e seus arquivos de apoio.</p>
             <Subchapter title="Crie a pasta desta etapa">
+              <p>Crie esta pasta na raiz do projeto para os arquivos que serão usados a seguir.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/usecases/tests
 `}</Code>
               <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/task/app/usecases/tests</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <p>Registre <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>update_task</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
 pub mod delete_task;
 pub mod list_tasks;
@@ -373,6 +411,7 @@ mod tests;
               <p>Substitua o arquivo pela versão cumulativa. <code>#[cfg(test)]</code> inclui o módulo <code>tests</code> quando você executa <code>cargo test</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>support</code>, <code>update_task</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
 mod delete_task;
 mod list_tasks;
@@ -383,9 +422,10 @@ mod update_task;
             </Subchapter>
             <Glossary terms={["modules", "cfg_test"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Use o mesmo contrato que chegará ao SQLite. O dublê dá uma forma de causar falhas, simular ausência e testar as operações sem abrir o banco.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
+              <p>Separe o preparo que os cenários compartilham. Isso deixa cada teste livre para mostrar somente os dados e as chamadas que variam.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::{
@@ -535,11 +575,15 @@ pub fn assert_persistence_source(error: &TaskRepositoryError) {
 `}</Code>
               <p>O repositório em memória imita o contrato. No <code>match</code> da atualização, <code>Keep</code> deixa a descrição na tarefa, <code>Clear</code> grava <code>None</code> e <code>Set</code> clona o novo texto para armazená-lo em <code>Some</code>. Os clones de <code>Arc</code> dão ao teste e ao caso de uso acesso ao mesmo vetor protegido por <code>Mutex</code>.</p>
             </Subchapter>
+            <CodeExample language="text" title="O papel do repositório em memória">{`Preparar listas e contas → partilhar o estado do dublê → chamar o caso de uso → conferir o estado final
+`}</CodeExample>
+            <p>A fixture permite conferir o comportamento com dados pequenos. O adaptador SQL será testado separadamente com o mesmo contrato.</p>
             <Glossary terms={["test_double", "arc", "mutex"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Com o apoio pronto, confira criação, listagem, atualização e exclusão. Esses testes verificam a camada de aplicação antes de acrescentar consultas reais.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/create_task.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/task/app/usecases/tests/create_task.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -617,6 +661,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
               <p>Este arquivo verifica 4 cenários, entre eles <code>creates_and_saves_task_with_description</code>, <code>creates_task_without_description</code>, <code>missing_list_is_a_business_error_without_saving</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/task/app/usecases/tests/delete_task.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -691,6 +736,7 @@ async fn propagates_repository_failure_without_deleting() {
               <p>Este arquivo verifica 3 cenários, entre eles <code>deletes_only_requested_task_and_repeating_returns_not_found</code>, <code>missing_task_returns_not_found_without_changing_others</code>, <code>propagates_repository_failure_without_deleting</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/list_tasks.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/task/app/usecases/tests/list_tasks.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/list_tasks.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -762,6 +808,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
               <p>Este arquivo verifica 4 cenários, entre eles <code>existing_list_without_tasks_returns_empty_page</code>, <code>applies_offset_and_detects_next_page</code>, <code>missing_list_is_a_business_error</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/tests/update_task.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/task/app/usecases/tests/update_task.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::{
     features::{
         list::domain::list_id::ListId,
@@ -899,16 +946,19 @@ async fn propagates_repository_failure_without_changing_task() {
 `}</Code>
               <p>Os testes começam com uma descrição existente. Verificam se o comando consegue substituí-la, apagá-la ou preservá-la enquanto troca o nome. Também conferem o ID ausente e a falha do repositório.</p>
             </Subchapter>
+            <CodeExample language="text" title="Asserção importante depois de rejeitar a escrita">{`Tentativa do usuário errado → resultado de ausência → tarefa original ainda tem os mesmos campos
+`}</CodeExample>
+            <p>Um teste de escrita precisa olhar também para os dados. O erro devolvido, sozinho, não prova que nada foi alterado.</p>
             <Glossary terms={["tests", "cfg_test", "option", "pagination"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 75 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/task/
 └── mod.rs
@@ -932,7 +982,7 @@ src/features/task/app/usecases/tests/
 └── update_task.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[11]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

@@ -1,5 +1,6 @@
+import { Card } from "~/components/ui/card"
 import { Glossary } from "~/components/glossary/Glossary"
-import { Code } from "~/components/lesson/Code"
+import { Code, CodeExample } from "~/components/lesson/Code"
 import { Chapter, Lesson, LessonBody, LessonDescription, LessonTitle, Subchapter, objectivesSection } from "~/components/lesson/Lesson"
 import { LessonLayout } from "~/components/lesson/LessonLayout"
 import { LessonPagination } from "~/components/lesson/LessonPagination"
@@ -35,9 +36,18 @@ export default function Api03Lesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>O cadastro já sabe pedir um hash. Falta ligar esse pedido a um adaptador que use uma função de hash de senha e que possa verificar o resultado no login.</p>
+          <Card class="grid gap-3 border border-rust-line bg-rust-tint p-4 text-ink sm:p-5">
+            <p class="font-semibold">Da senha digitada à verificação</p>
+            <ol class="grid gap-1">
+              <li>Gere um salt para cada hash.</li>
+              <li>Mova o cálculo pesado para spawn_blocking.</li>
+              <li>Distinga senha incorreta de hash armazenado inválido.</li>
+            </ol>
+          </Card>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Abra o manifesto na raiz de <code>authentication-and-configuration</code>. Ao executar <code>cargo test</code> ou <code>cargo run</code>, o Cargo resolve as versões e baixa o que precisa para compilar.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
+              <p>Atualize o manifesto com as dependências desta etapa. Use esta versão completa para manter as crates e as features que as aulas anteriores usam.</p>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
 version = "0.1.0"
@@ -49,9 +59,8 @@ thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 uuid = { version = "1.29.2", features = ["v4"] }
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>A feature std integra os erros de password-hash ao tipo Error usado no contrato. O adaptador usa Argon2id para derivar o hash e verificar uma entrada.</p>
+            <p><code>argon2</code> calcula e verifica o hash da senha. A feature <code>std</code> integra os erros da biblioteca ao contrato <code>std::error::Error</code>, permitindo guardar a causa quando o adaptador falha.</p>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
@@ -63,6 +72,7 @@ uuid = { version = "1.29.2", features = ["v4"] }
           <Chapter {...chapters[2]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
             <Subchapter title={<code>src/features/user/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>app</code>, <code>domain</code>, <code>infra</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
 pub mod infra;
@@ -70,11 +80,13 @@ pub mod infra;
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>, <code>infra</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>argon2_password_hasher</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>argon2_password_hasher</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/mod.rs</code>}>
+              <p>Registre neste ponto da árvore os módulos <code>hasher</code>. Use o bloco completo para colocar os arquivos desta etapa ao alcance dos imports seguintes.</p>
               <Code language="rust" path="src/features/user/infra/argon2_password_hasher/mod.rs">{`pub mod hasher;
 `}</Code>
               <p>Declare <code>hasher</code> para começar o adaptador Argon2id.</p>
@@ -84,6 +96,7 @@ pub mod infra;
           <Chapter {...chapters[3]}>
             <p>O cadastro e o login continuam usando a mesma trait. Vamos preencher o adaptador com Argon2id e deslocar o cálculo pesado para fora da tarefa assíncrona.</p>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/hasher.rs</code>}>
+              <p>O contrato de senhas já está pronto. Implemente-o com Argon2id e separe o trabalho de CPU das tarefas assíncronas que atendem a API.</p>
               <Code language="rust" path="src/features/user/infra/argon2_password_hasher/hasher.rs" checkpoint>{`use argon2::{
     Argon2,
     password_hash::{
@@ -174,8 +187,8 @@ impl PasswordHasher for Argon2PasswordHasher {
             <Subchapter title="Gere o salt e monte o texto PHC">
               <p>Imagine que duas pessoas escolham a mesma senha. Se a única entrada do cálculo fosse a senha, o resultado seria igual para as duas. O <strong>salt</strong> é um valor aleatório que entra no cálculo junto da senha. O código reserva 16 bytes com <code>[0_u8; 16]</code> e pede a <code>OsRng</code> que os preencha com aleatoriedade do sistema operacional. <code>SaltString::encode_b64</code> codifica os bytes em Base64 para que eles possam fazer parte do texto armazenado. O salt fica guardado junto do resultado para ser reutilizado na verificação.</p>
               <p><code>Argon2::default().hash_password(...)</code> produz um <code>PasswordHash</code>. Ao chamar <code>to_string()</code>, obtemos o texto no formato <strong>PHC</strong>. Pense nele como os dados que permitem repetir o cálculo com outra senha digitada. Veja como o texto é organizado.</p>
-              <Code language="text">{`$argon2id$v=19$m=19456,t=2,p=1$<salt em Base64>$<resultado em Base64>
-`}</Code>
+              <CodeExample language="text" title="Como ler o texto PHC">{`$argon2id$v=19$m=19456,t=2,p=1$<salt em Base64>$<resultado em Base64>
+`}</CodeExample>
               <p>Os campos separados por <code>$</code> registram o algoritmo, sua versão, os parâmetros, o salt e o resultado. Nesta versão da biblioteca, <code>m=19456</code> indica 19 MiB de memória, <code>t=2</code> indica duas passagens e <code>p=1</code> é o grau de paralelismo do cálculo. O adaptador envolve o texto em <code>UserPasswordHash</code> e devolve esse valor ao cadastro.</p>
             </Subchapter>
             <Subchapter title="Verifique a senha com os dados gravados">
@@ -191,13 +204,19 @@ impl PasswordHasher for Argon2PasswordHasher {
               <p>Fora da closure, o <code>.await</code> do Tokio devolve outro <code>Result</code>. Ele informa se a tarefa terminou ou falhou, por exemplo, por um panic. O último <code>map_err(...)?</code> converte esse erro da tarefa e retira a camada externa de <code>Result</code> quando ela termina. O método devolve o <code>Result</code> que veio da closure.</p>
             </Subchapter>
             <Subchapter title="Relembre o hash fictício usado no login">
-              <p><code>fallback_hash()</code> devolve um texto PHC já calculado para uma senha fictícia com os mesmos parâmetros usados no cadastro. Quando o e-mail estiver ausente, o login usa esse valor para fazer um trabalho de verificação parecido com o de uma conta real. Isso reduz a diferença de tempo entre e-mail inexistente e senha errada. A autenticação ainda exige que o repositório encontre uma conta. <a href={getLessonPage("user-application").lesson.href + "#implemente-cadastro-e-login"}>Veja a escolha com map_or no caso de uso de login</a>.</p>
+              <p><code>fallback_hash()</code> devolve um texto PHC já calculado para uma senha fictícia com os mesmos parâmetros usados no cadastro. Quando o e-mail estiver ausente, o login usa esse valor para fazer um trabalho de verificação parecido com o de uma conta real. Isso reduz a diferença de tempo entre e-mail inexistente e senha errada. A autenticação ainda exige que o repositório encontre uma conta. <a href={getLessonPage("user-application").lesson.href + "#verifique-as-credenciais"}>Veja a escolha com map_or no caso de uso de login</a>.</p>
             </Subchapter>
+            <CodeExample language="text" title="Três caminhos em verify">{`Senha correta + PHC válido    → Matches
+Senha incorreta + PHC válido  → DoesNotMatch
+PHC sem salt ou hash          → erro técnico de verificação
+`}</CodeExample>
+            <p>O segundo resultado é uma decisão normal de autenticação. O terceiro aponta para dados armazenados que o adaptador não consegue verificar.</p>
             <Glossary terms={["argon2id", "trait", "async", "spawn_blocking", "clone", "closures", "ownership", "map_err", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>A parte mais importante é acompanhar o ciclo completo. Gere um hash, verifique a senha original e confira como o adaptador reage quando o valor persistido está inválido.</p>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/mod.rs</code>}>
+              <p>Registre <code>hasher</code>, <code>tests</code> para que o compilador encontre os arquivos desta etapa. O atributo <code>#[cfg(test)]</code> inclui a declaração de testes quando o Cargo compila a suíte.</p>
               <Code language="rust" path="src/features/user/infra/argon2_password_hasher/mod.rs" checkpoint>{`pub mod hasher;
 
 #[cfg(test)]
@@ -206,6 +225,7 @@ mod tests;
               <p>Substitua o arquivo pela versão que inclui <code>tests</code> quando você executa <code>cargo test</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/tests.rs</code>}>
+              <p>Use este arquivo para conferir a etapa em <code>src/features/user/infra/argon2_password_hasher/tests.rs</code>. Localize a preparação do cenário, a operação chamada e as asserções que verificam o efeito.</p>
               <Code language="rust" path="src/features/user/infra/argon2_password_hasher/tests.rs" checkpoint>{`use argon2::password_hash::{Error as PhcError, PasswordHash};
 
 use crate::features::user::{
@@ -293,6 +313,12 @@ async fn reports_invalid_stored_hash_as_verification_error() {
 `}</Code>
               <p>Este arquivo verifica 5 cenários, entre eles <code>generates_argon2id_hash_and_verifies_original_password</code>, <code>fallback_hash_uses_same_argon2_parameters_and_is_verifiable</code>, <code>reports_mismatch_for_different_password</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <CodeExample language="text" title="O que muda entre dois hashes da mesma senha">{`hash(senha) com salt A → PHC A
+hash(senha) com salt B → PHC B
+verify(senha, PHC A)   → Matches
+verify(senha, PHC B)   → Matches
+`}</CodeExample>
+            <p>O salt aleatório faz com que o texto salvo possa variar. Cada PHC carrega o salt necessário para conferir a mesma senha mais tarde.</p>
             <Glossary terms={["argon2id", "tests"]} />
           </Chapter>
           <Chapter {...chapters[5]}>

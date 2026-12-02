@@ -30,9 +30,10 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::sqlite::connection::open_database;
-
-    use crate::features::task::infra::services::*;
+    use crate::{
+        features::task::infra::services::TaskServices,
+        infra::database::sqlite::connection::open_database,
+    };
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {

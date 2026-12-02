@@ -94,9 +94,10 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::sqlite::connection::open_database;
-
-    use crate::features::task::infra::services::*;
+    use crate::{
+        features::task::infra::services::TaskServices,
+        infra::database::sqlite::connection::open_database,
+    };
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -157,38 +158,43 @@ mod tests {
 │   │       │   └── usecases/
 │   │       │       ├── create_task.rs
 │   │       │       ├── mod.rs
-│   │       │       └── test_repository.rs
+│   │       │       └── tests/
+│   │       │           ├── create_task.rs
+│   │       │           ├── mod.rs
+│   │       │           └── support.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       ├── infra/
 │   │       │   ├── mod.rs
-│   │       │   ├── services.rs
-│   │       │   └── repositories/
-│   │       │       ├── mod.rs
-│   │       │       └── sqlite/
-│   │       │           ├── mod.rs
-│   │       │           ├── save_task.rs
-│   │       │           ├── tests/
-│   │       │           │   ├── mod.rs
-│   │       │           │   ├── saves.rs
-│   │       │           │   └── support.rs
-│   │       │           └── sqlite_task_repository.rs
+│   │       │   ├── repositories/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── sqlite/
+│   │       │   │       ├── mod.rs
+│   │       │   │       ├── save_task.rs
+│   │       │   │       ├── sqlite_task_repository.rs
+│   │       │   │       └── tests/
+│   │       │   │           ├── mod.rs
+│   │       │   │           ├── saves.rs
+│   │       │   │           └── support.rs
+│   │       │   └── services.rs
 │   │       └── mod.rs
 │   ├── infra/
-│   │   ├── mod.rs
-│   │   └── database/
-│   │       ├── mod.rs
-│   │       └── sqlite/
-│   │           ├── connection.rs
-│   │           ├── mod.rs
-│   │           └── schema.sql
+│   │   ├── database/
+│   │   │   ├── mod.rs
+│   │   │   └── sqlite/
+│   │   │       ├── connection.rs
+│   │   │       ├── mod.rs
+│   │   │       └── schema.sql
+│   │   └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Antes de ligar o HTTP, confira como a montagem entrega o repositório ao caso de uso.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

@@ -19,17 +19,20 @@ const chapters = {
   implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de atualização" },
   prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "3. Prepare o repositório em memória" },
   testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "4. Teste o caso de uso de atualização" },
-  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "5. Escreva a atualização no SQLite" },
-  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "6. Ligue a atualização ao repositório" },
-  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "7. Teste a atualização no SQLite" },
-  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a atualização aos serviços" },
-  escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de atualização" },
-  registreARota: { id: "registre-a-rota-de-atualizacao", title: "10. Registre a rota de atualização" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de atualização" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
-  experimenteComXh: { id: "experimente-com-xh", title: "14. Experimente a rota com xh" },
-  review: { id: "confira-sua-compreensao", title: "15. Confira sua compreensão" },
+  rodeOsTestesDaAplicacao: { id: "rode-os-testes-da-aplicacao", title: "5. Rode os testes da aplicação" },
+  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "6. Escreva a atualização no SQLite" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "7. Ligue a atualização ao repositório" },
+  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "8. Teste a atualização no SQLite" },
+  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "9. Adicione a atualização aos serviços" },
+  escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "10. Escreva o handler de atualização" },
+  registreARota: { id: "registre-a-rota-de-atualizacao", title: "11. Registre a rota de atualização" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "12. Prepare os testes da rota de atualização" },
+  testeAtualizacaoHttp: { id: "teste-a-atualizacao-http", title: "13. Teste atualizações válidas" },
+  testeErrosDeAtualizacao: { id: "teste-os-erros-de-atualizacao-http", title: "14. Teste os erros de atualização" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "15. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "16. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "17. Experimente a rota com xh" },
+  review: { id: "confira-sua-compreensao", title: "18. Confira sua compreensão" },
 }
 
 export default function UpdateLesson() {
@@ -46,7 +49,7 @@ export default function UpdateLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Agora vamos mudar o nome e a descrição de uma tarefa que já existe. O cliente envia o ID na URL e os novos dados no corpo de <code>PUT /tasks/&#123;id&#125;</code>.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Quando um arquivo reaparecer, substitua seu conteúdo pela versão completa mostrada no passo.</p>
           <Chapter {...chapters.atualizeOContrato}>
             <p>Antes de escrever o caso de uso, defina no contrato como o repositório informa se atualizou a tarefa ou se o ID estava ausente.</p>
             <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
@@ -78,12 +81,12 @@ pub mod list_tasks;
 pub mod update_task;
 
 #[cfg(test)]
-mod test_repository;
+mod tests;
 `}</Code>
-              <p>Acrescente <code>update_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
+              <p>Acrescente <code>update_task</code> aos casos de uso. O módulo <code>tests</code> continua sendo carregado apenas nas compilações de teste.</p>
             </Subchapter>
             <Subchapter id="implemente-update-task-rs" title={<code>src/features/task/app/usecases/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/update_task.rs">{`use crate::features::task::{
+              <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
 };
@@ -118,16 +121,16 @@ impl<R: TaskRepository> UpdateTask<R> {
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Para testar a atualização na aplicação, acrescente ao repositório em memória uma operação que procure pelo ID e substitua apenas a tarefa encontrada.</p>
-            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
 };
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryTaskRepository {
-    pub tasks: Mutex<Vec<Task>>,
+    pub tasks: Arc<Mutex<Vec<Task>>>,
     pub fail_on_save: bool,
     pub fail_on_find: bool,
     pub fail_on_update: bool,
@@ -183,158 +186,147 @@ impl TaskRepository for InMemoryTaskRepository {
           </Chapter>
           <Chapter {...chapters.testeOCasoDeUso}>
             <p>Use o repositório em memória para conferir a atualização, a rejeição de dados inválidos, a ausência da tarefa e uma falha de gravação.</p>
-            <Subchapter id="src-features-task-app-usecases-update-task-rs" title={<code>src/features/task/app/usecases/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::features::task::{
-    app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
+            <Subchapter id="src-features-task-app-usecases-tests-mod-rs" title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
+mod list_tasks;
+mod support;
+mod update_task;
+`}</Code>
+              <p>Acrescente <code>mod update_task;</code> à lista de módulos de teste. Os arquivos das etapas anteriores continuam declarados.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-usecases-update-task-rs" title={<code>src/features/task/app/usecases/tests/update_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::features::task::{
+    app::{
+        interfaces::task_repository::TaskRepository,
+        usecases::{tests::support::InMemoryTaskRepository, update_task::UpdateTask},
+    },
     domain::task::Task,
 };
 
-pub struct UpdateTask<R> {
-    repository: R,
+async fn prepared_repository() -> InMemoryTaskRepository {
+    let repository = InMemoryTaskRepository::default();
+
+    let task = Task::new(
+        "1".to_string(),
+        "Original".to_string(),
+        Some("Descrição".to_string()),
+    )
+    .unwrap();
+
+    repository.save(&task).await.unwrap();
+
+    repository
 }
 
-impl<R: TaskRepository> UpdateTask<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        id: String,
-        name: String,
-        description: Option<String>,
-    ) -> Result<Option<Task>, String> {
-        let task = Task::new(id, name, description)?;
-
-        match self.repository.update(&task).await? {
-            UpdateTaskOutcome::Updated => Ok(Some(task)),
-            UpdateTaskOutcome::NotFound => Ok(None),
-        }
-    }
+async fn check_update(description: Option<String>) {
+    let repository = prepared_repository().await;
+    let usecase = UpdateTask::new(repository.clone());
+    let other = Task::new(
+        "2".to_string(),
+        "Outra".to_string(),
+        Some("Preservar".to_string()),
+    )
+    .unwrap();
+    repository.save(&other).await.unwrap();
+    let task = usecase
+        .execute(
+            "1".to_string(),
+            "  Revisar Rust  ".to_string(),
+            description.clone(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(task.id, "1");
+    assert_eq!(task.name, "Revisar Rust");
+    assert_eq!(task.description, description);
+    let stored = repository.find_all().await.unwrap();
+    assert_eq!(stored.len(), 2);
+    let updated = stored.iter().find(|item| item.id == "1").unwrap();
+    assert_eq!(updated.name, task.name);
+    assert_eq!(updated.description, description);
+    let preserved = stored.iter().find(|item| item.id == other.id).unwrap();
+    assert_eq!(preserved.name, other.name);
+    assert_eq!(preserved.description, other.description);
 }
 
-#[cfg(test)]
-mod tests {
-    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
-    use crate::features::task::app::usecases::update_task::*;
+#[tokio::test]
+async fn updates_only_requested_task_and_preserves_identity() {
+    check_update(Some("Nova descrição".to_string())).await;
+}
 
-    async fn prepared_usecase() -> UpdateTask<InMemoryTaskRepository> {
-        let repository = InMemoryTaskRepository::default();
+#[tokio::test]
+async fn removes_previous_description() {
+    check_update(None).await;
+}
 
-        let task = Task::new(
-            "1".to_string(),
-            "Original".to_string(),
-            Some("Descrição".to_string()),
-        )
+#[tokio::test]
+async fn returns_none_without_inserting_missing_task() {
+    let repository = prepared_repository().await;
+    let usecase = UpdateTask::new(repository.clone());
+
+    let result = usecase
+        .execute("missing".to_string(), "Nome".to_string(), None)
+        .await
         .unwrap();
 
-        repository.save(&task).await.unwrap();
+    assert!(result.is_none());
+    assert_eq!(repository.find_all().await.unwrap().len(), 1);
+}
 
-        UpdateTask::new(repository)
+#[tokio::test]
+async fn invalid_fields_leave_task_unchanged() {
+    let repository = prepared_repository().await;
+    let usecase = UpdateTask::new(repository.clone());
+
+    for (name, description) in [
+        ("   ".to_string(), None),
+        ("Nome".to_string(), Some("a".repeat(5_001))),
+    ] {
+        let result = usecase.execute("1".to_string(), name, description).await;
+
+        assert!(result.is_err());
     }
 
-    async fn check_update(description: Option<String>) {
-        let usecase = prepared_usecase().await;
-        let other = Task::new(
-            "2".to_string(),
-            "Outra".to_string(),
-            Some("Preservar".to_string()),
-        )
-        .unwrap();
-        usecase.repository.save(&other).await.unwrap();
-        let task = usecase
-            .execute(
-                "1".to_string(),
-                "  Revisar Rust  ".to_string(),
-                description.clone(),
-            )
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(task.id, "1");
-        assert_eq!(task.name, "Revisar Rust");
-        assert_eq!(task.description, description);
-        let stored = usecase.repository.find_all().await.unwrap();
-        assert_eq!(stored.len(), 2);
-        let updated = stored.iter().find(|item| item.id == "1").unwrap();
-        assert_eq!(updated.name, task.name);
-        assert_eq!(updated.description, description);
-        let preserved = stored.iter().find(|item| item.id == other.id).unwrap();
-        assert_eq!(preserved.name, other.name);
-        assert_eq!(preserved.description, other.description);
-    }
+    let stored = repository.find_all().await.unwrap();
 
-    #[tokio::test]
-    async fn updates_only_requested_task_and_preserves_identity() {
-        check_update(Some("Nova descrição".to_string())).await;
-    }
+    assert_eq!(stored[0].name, "Original");
+    assert_eq!(stored[0].description, Some("Descrição".to_string()));
+}
 
-    #[tokio::test]
-    async fn removes_previous_description() {
-        check_update(None).await;
-    }
+#[tokio::test]
+async fn returns_repository_failure() {
+    let original = Task::new(
+        "1".to_string(),
+        "Original".to_string(),
+        Some("Descrição".to_string()),
+    )
+    .unwrap();
+    let repository = InMemoryTaskRepository {
+        fail_on_update: true,
+        ..Default::default()
+    };
 
-    #[tokio::test]
-    async fn returns_none_without_inserting_missing_task() {
-        let usecase = prepared_usecase().await;
+    repository.save(&original).await.unwrap();
 
-        let result = usecase
-            .execute("missing".to_string(), "Nome".to_string(), None)
-            .await
-            .unwrap();
+    let usecase = UpdateTask::new(repository.clone());
+    let result = usecase
+        .execute("1".to_string(), "Nome".to_string(), None)
+        .await;
 
-        assert!(result.is_none());
-        assert_eq!(usecase.repository.find_all().await.unwrap().len(), 1);
-    }
-
-    #[tokio::test]
-    async fn invalid_fields_leave_task_unchanged() {
-        let usecase = prepared_usecase().await;
-
-        for (name, description) in [
-            ("   ".to_string(), None),
-            ("Nome".to_string(), Some("a".repeat(5_001))),
-        ] {
-            let result = usecase.execute("1".to_string(), name, description).await;
-
-            assert!(result.is_err());
-        }
-
-        let stored = usecase.repository.find_all().await.unwrap();
-
-        assert_eq!(stored[0].name, "Original");
-        assert_eq!(stored[0].description, Some("Descrição".to_string()));
-    }
-
-    #[tokio::test]
-    async fn returns_repository_failure() {
-        let original = Task::new(
-            "1".to_string(),
-            "Original".to_string(),
-            Some("Descrição".to_string()),
-        )
-        .unwrap();
-        let repository = InMemoryTaskRepository {
-            tasks: std::sync::Mutex::new(vec![original.clone()]),
-            fail_on_update: true,
-            ..Default::default()
-        };
-
-        let usecase = UpdateTask::new(repository);
-        let result = usecase
-            .execute("1".to_string(), "Nome".to_string(), None)
-            .await;
-
-        assert_eq!(result.unwrap_err(), "falha simulada ao atualizar a tarefa");
-        let stored = usecase.repository.tasks.lock().unwrap();
-        assert_eq!(stored.len(), 1);
-        assert_eq!(stored[0].name, original.name);
-        assert_eq!(stored[0].description, original.description);
-    }
+    assert_eq!(result.unwrap_err(), "falha simulada ao atualizar a tarefa");
+    let stored = repository.tasks.lock().unwrap();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0].name, original.name);
+    assert_eq!(stored[0].description, original.description);
 }
 `}</Code>
               <p><strong>Aplicação · 5 testes novos.</strong> Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.</p>
             </Subchapter>
+            <Glossary terms={["test_double", "tokio", "tests", "unwrap", "enum_match", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.rodeOsTestesDaAplicacao}>
+            <p>Com os cenários escritos, vamos rodar os testes da aplicação, que usam o repositório em memória.</p>
             <Subchapter id="update-provisorio" title="Mantenha o adaptador compilável">
               <p>O Cargo compila a crate inteira, mesmo quando filtramos os testes. Como o contrato passou a exigir <code>update</code>, use esta versão provisória do adaptador até implementar a operação no SQLite. Os testes do caso de uso chamam o repositório em memória.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs">{`use sqlx::SqlitePool;
@@ -370,12 +362,13 @@ impl TaskRepository for SqliteTaskRepository {
     }
 }
 `}</Code>
+              <p>A versão provisória completa a implementação da trait para o Cargo poder compilar o projeto. A operação real do banco entra no próximo capítulo.</p>
             </Subchapter>
             <p>Na raiz de <code>tasks-api</code>, rode os testes do caso de uso.</p>
-            <Code language="bash">{`cargo test features::task::app::usecases::update_task::tests
+            <Code language="bash">{`cargo test features::task::app::usecases::tests::update_task
 `}</Code>
             <p>O resumo deve mostrar <strong>5 testes aprovados</strong>.</p>
-            <Glossary terms={["test_double", "tokio", "tests", "unwrap", "enum_match", "result"]} />
+            <Glossary terms={["cargo_commands", "trait", "tests"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAOperacaoNoSqlite}>
             <p>Com o caso de uso testado em memória, implemente a atualização no SQLite e trate o caso em que nenhuma linha corresponde ao identificador.</p>
@@ -603,9 +596,10 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::sqlite::connection::open_database;
-
-    use crate::features::task::infra::services::*;
+    use crate::{
+        features::task::infra::services::TaskServices,
+        infra::database::sqlite::connection::open_database,
+    };
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -736,21 +730,85 @@ pub fn router() -> Router<Arc<TaskServices>> {
             <p>Agora envie requisições <code>PUT</code> ao router para conferir a resposta, os dados persistidos e a rejeição de entradas inválidas.</p>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
+mod create_task_errors;
 mod list_tasks;
 mod support;
 mod update_task;
+mod update_task_errors;
 `}</Code>
               <p>Acrescente os cenários da nova rota aos testes do router.</p>
             </Subchapter>
-            <Subchapter id="src-app-tests-update-task-rs" title={<code>src/app/tests/update_task.rs</code>}>
-              <Code language="rust" path="src/app/tests/update_task.rs" checkpoint>{`use axum::{Router, http::StatusCode, response::Response};
-use serde_json::{Value, json};
+            <Subchapter id="src-app-tests-update-support-rs" title={<code>src/app/tests/support.rs</code>}>
+              <Code language="rust" path="src/app/tests/support.rs" checkpoint>{`use std::sync::Arc;
 
-use crate::app::tests::support::{
-    create_task, json_body, request, task_count, test_app, text_body,
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode},
+    response::Response,
+};
+use serde_json::{Value, json};
+use sqlx::SqlitePool;
+use tower::ServiceExt;
+
+use crate::{
+    features::task::infra::services::TaskServices,
+    infra::database::sqlite::connection::open_database,
 };
 
-async fn put_task(app: &Router, id: &str, body: &str) -> Response {
+pub async fn test_app() -> (Router, SqlitePool) {
+    let database = open_database(":memory:").await.unwrap();
+    let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
+
+    (app, database)
+}
+
+pub async fn request(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: &str,
+    content_type: &str,
+) -> Response {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", content_type)
+                .body(Body::from(body.to_owned()))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+pub async fn text_body(response: Response) -> String {
+    let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+pub async fn task_count(database: &SqlitePool) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
+        .fetch_one(database)
+        .await
+        .unwrap()
+}
+
+pub async fn json_body(response: Response) -> Value {
+    assert_eq!(response.headers()["content-type"], "application/json");
+    serde_json::from_str(&text_body(response).await).expect("a resposta deveria conter JSON válido")
+}
+
+pub async fn create_task(app: &Router, name: &str, description: Option<&str>) -> Value {
+    let body = json!({"name": name, "description": description});
+    let response = request(app, "POST", "/tasks", &body.to_string(), "application/json").await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    json_body(response).await
+}
+
+pub async fn put_task(app: &Router, id: &str, body: &str) -> Response {
     request(
         app,
         "PUT",
@@ -760,6 +818,18 @@ async fn put_task(app: &Router, id: &str, body: &str) -> Response {
     )
     .await
 }
+`}</Code>
+              <p>Substitua o arquivo de apoio pela versão completa. <code>put_task</code> usa <code>request</code> para montar <code>PUT /tasks/&#123;id&#125;</code>, um passo compartilhado pelos testes de sucesso e de erro.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "http_tests", "http", "path_query", "json_format", "tokio", "sqlx"]} />
+          </Chapter>
+          <Chapter {...chapters.testeAtualizacaoHttp}>
+            <p>Com a função de apoio disponível, envie atualizações válidas e consulte o banco para conferir o resultado.</p>
+            <Subchapter id="src-app-tests-update-task-rs" title={<code>src/app/tests/update_task.rs</code>}>
+              <Code language="rust" path="src/app/tests/update_task.rs" checkpoint>{`use axum::http::StatusCode;
+use serde_json::{Value, json};
+
+use crate::app::tests::support::{create_task, json_body, put_task, task_count, test_app};
 
 #[tokio::test]
 async fn updates_task_and_preserves_id() {
@@ -839,6 +909,18 @@ async fn absent_or_null_description_removes_previous_value() {
         assert_eq!(description, None);
     }
 }
+`}</Code>
+              <p>Os cenários comparam a resposta do <code>PUT</code> com os valores gravados. Eles verificam a identidade da tarefa, a preservação dos demais registros e a remoção da descrição quando ela vem ausente ou nula.</p>
+            </Subchapter>
+            <Glossary terms={["http_tests", "http", "sqlx", "option", "json_format", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testeErrosDeAtualizacao}>
+            <p>Com o caminho de sucesso coberto, confira as respostas para IDs ausentes, entradas inválidas e falhas de persistência.</p>
+            <Subchapter id="src-app-tests-update-task-errors-rs" title={<code>src/app/tests/update_task_errors.rs</code>}>
+              <Code language="rust" path="src/app/tests/update_task_errors.rs" checkpoint>{`use axum::http::StatusCode;
+use serde_json::json;
+
+use crate::app::tests::support::{create_task, put_task, task_count, test_app, text_body};
 
 #[tokio::test]
 async fn missing_task_returns_not_found() {
@@ -916,9 +998,9 @@ async fn persistence_failure_returns_internal_server_error() {
     );
 }
 `}</Code>
-              <p><strong>HTTP · 5 testes novos.</strong> Os cenários verificam a resposta atualizada, descrição omitida ou nula, ID ausente, dados inválidos e erro de banco.</p>
+              <p>Os testes conferem os códigos de erro e usam o banco em memória para verificar se uma requisição rejeitada preserva os dados.</p>
             </Subchapter>
-            <Glossary terms={["http_tests", "http", "json_format", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["http_tests", "http", "sqlx", "json_format", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
             <p>Com os testes do <code>PUT</code> no lugar, rode a suíte na raiz de <code>tasks-api</code> para verificar todas as operações da API.</p>
@@ -938,10 +1020,12 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │   ├── router.rs
 │   │   └── tests/
 │   │       ├── create_task.rs
+│   │       ├── create_task_errors.rs
 │   │       ├── list_tasks.rs
 │   │       ├── mod.rs
 │   │       ├── support.rs
-│   │       └── update_task.rs
+│   │       ├── update_task.rs
+│   │       └── update_task_errors.rs
 │   ├── features/
 │   │   ├── mod.rs
 │   │   └── task/
@@ -954,47 +1038,53 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │       │       ├── create_task.rs
 │   │       │       ├── list_tasks.rs
 │   │       │       ├── mod.rs
-│   │       │       ├── test_repository.rs
+│   │       │       ├── tests/
+│   │       │       │   ├── create_task.rs
+│   │       │       │   ├── list_tasks.rs
+│   │       │       │   ├── mod.rs
+│   │       │       │   ├── support.rs
+│   │       │       │   └── update_task.rs
 │   │       │       └── update_task.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       ├── infra/
 │   │       │   ├── http/
-│   │       │   │   ├── mod.rs
-│   │       │   │   └── axum/
-│   │       │   │       ├── create_task.rs
-│   │       │   │       ├── list_tasks.rs
-│   │       │   │       ├── mod.rs
-│   │       │   │       ├── routes.rs
-│   │       │   │       ├── task_response.rs
-│   │       │   │       └── update_task.rs
+│   │       │   │   ├── axum/
+│   │       │   │   │   ├── create_task.rs
+│   │       │   │   │   ├── list_tasks.rs
+│   │       │   │   │   ├── mod.rs
+│   │       │   │   │   ├── routes.rs
+│   │       │   │   │   ├── task_response.rs
+│   │       │   │   │   └── update_task.rs
+│   │       │   │   └── mod.rs
 │   │       │   ├── mod.rs
-│   │       │   ├── services.rs
-│   │       │   └── repositories/
-│   │       │       ├── mod.rs
-│   │       │       └── sqlite/
-│   │       │           ├── find_tasks.rs
-│   │       │           ├── mod.rs
-│   │       │           ├── save_task.rs
-│   │       │           ├── task_row.rs
-│   │       │           ├── tests/
-│   │       │           │   ├── mod.rs
-│   │       │           │   ├── queries.rs
-│   │       │           │   ├── saves.rs
-│   │       │           │   ├── support.rs
-│   │       │           │   └── updates.rs
-│   │       │           ├── sqlite_task_repository.rs
-│   │       │           └── update_task.rs
+│   │       │   ├── repositories/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── sqlite/
+│   │       │   │       ├── find_tasks.rs
+│   │       │   │       ├── mod.rs
+│   │       │   │       ├── save_task.rs
+│   │       │   │       ├── sqlite_task_repository.rs
+│   │       │   │       ├── task_row.rs
+│   │       │   │       ├── tests/
+│   │       │   │       │   ├── mod.rs
+│   │       │   │       │   ├── queries.rs
+│   │       │   │       │   ├── saves.rs
+│   │       │   │       │   ├── support.rs
+│   │       │   │       │   └── updates.rs
+│   │       │   │       └── update_task.rs
+│   │       │   └── services.rs
 │   │       └── mod.rs
 │   ├── infra/
-│   │   ├── mod.rs
-│   │   └── database/
-│   │       ├── mod.rs
-│   │       └── sqlite/
-│   │           ├── connection.rs
-│   │           ├── mod.rs
-│   │           └── schema.sql
+│   │   ├── database/
+│   │   │   ├── mod.rs
+│   │   │   └── sqlite/
+│   │   │       ├── connection.rs
+│   │   │       ├── mod.rs
+│   │   │       └── schema.sql
+│   │   └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
@@ -1016,6 +1106,7 @@ async fn persistence_failure_returns_internal_server_error() {
             <Glossary terms={["cargo_commands", "xh", "http", "path_query", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Depois de experimentar o PUT, retome a validação dos campos e o resultado para um ID ausente.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

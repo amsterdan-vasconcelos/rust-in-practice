@@ -57,6 +57,7 @@ export default function QualityLesson() {
             <Glossary terms={["cargo_commands", "tests", "clippy"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Antes de encerrar, relembre o que cada comando verifica e em que ordem você pode rodá-los.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

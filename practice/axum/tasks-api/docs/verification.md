@@ -72,6 +72,6 @@ Não publique um marcador de sucesso manualmente sem executar a checagem corresp
 
 ## Conferência editorial
 
-A revisão da migração para SQLx conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A versão final tem 57 testes.
+A revisão das aulas conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A versão final tem 57 testes.
 
 Ao revisar a organização dos testes, confira os módulos por operação e os helpers de preparação.

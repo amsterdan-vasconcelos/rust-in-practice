@@ -52,14 +52,13 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt"] }
 `}</Code>
               <p><code>default-features = false</code> deixa explícitos os recursos de que precisamos. A feature <code>runtime-tokio</code> integra o SQLx ao runtime assíncrono que já usamos nos testes. A feature <code>sqlite</code> habilita o driver do banco local.</p>
-              <p>A feature <code>derive</code> disponibiliza <code>#[derive(sqlx::FromRow)]</code>. Mais adiante, vamos usá-la para preencher uma struct com as colunas de uma consulta.</p>
               <p>O Cargo resolve, baixa e compila as dependências quando você rodar <code>cargo test</code> no fim da aula. Ele reaproveita o que já estiver no cache.</p>
             </Subchapter>
             <Glossary terms={["cargo_features", "sqlx"]} />
@@ -362,10 +361,14 @@ async fn rejects_duplicate_id() {
 │   │       │   └── usecases/
 │   │       │       ├── create_task.rs
 │   │       │       ├── mod.rs
-│   │       │       └── test_repository.rs
+│   │       │       └── tests/
+│   │       │           ├── create_task.rs
+│   │       │           ├── mod.rs
+│   │       │           └── support.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       ├── infra/
 │   │       │   ├── mod.rs
 │   │       │   └── repositories/
@@ -373,26 +376,27 @@ async fn rejects_duplicate_id() {
 │   │       │       └── sqlite/
 │   │       │           ├── mod.rs
 │   │       │           ├── save_task.rs
-│   │       │           ├── tests/
-│   │       │           │   ├── mod.rs
-│   │       │           │   ├── saves.rs
-│   │       │           │   └── support.rs
-│   │       │           └── sqlite_task_repository.rs
+│   │       │           ├── sqlite_task_repository.rs
+│   │       │           └── tests/
+│   │       │               ├── mod.rs
+│   │       │               ├── saves.rs
+│   │       │               └── support.rs
 │   │       └── mod.rs
 │   ├── infra/
-│   │   ├── mod.rs
-│   │   └── database/
-│   │       ├── mod.rs
-│   │       └── sqlite/
-│   │           ├── connection.rs
-│   │           ├── mod.rs
-│   │           └── schema.sql
+│   │   ├── database/
+│   │   │   ├── mod.rs
+│   │   │   └── sqlite/
+│   │   │       ├── connection.rs
+│   │   │       ├── mod.rs
+│   │   │       └── schema.sql
+│   │   └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Com a gravação verificada, revise a abertura do banco, o esquema e a responsabilidade do adaptador.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

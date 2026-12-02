@@ -39,7 +39,7 @@ export default function CreateUsecaseLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Vamos escrever a operação que cria uma tarefa e pede para salvá-la. Primeiro vamos montar a operação. Depois, vamos testá-la com um repositório em memória.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Quando um arquivo reaparecer, substitua seu conteúdo pela versão completa mostrada no passo.</p>
           <Chapter {...chapters.prepareOIdentificador}>
             <p>Cada tarefa precisa de um identificador próprio. Declare <code>uuid</code> na seção <code>[dependencies]</code> do <code>Cargo.toml</code> para gerar esse identificador.</p>
             <Subchapter id="cargo-toml-uuid" title={<code>Cargo.toml</code>}>
@@ -54,22 +54,26 @@ uuid = { version = "1", features = ["v4"] }
               <p>Uma feature habilita uma capacidade da biblioteca. Em <code>uuid</code>, <code>v4</code> disponibiliza <code>Uuid::new_v4()</code> para gerar IDs aleatórios.</p>
               <p>Salve o manifesto e continue com o código. Ao rodar <code>cargo test</code> no fim da aula, o Cargo resolve as versões, baixa o que ainda não estiver no cache e compila as dependências. O <code>Cargo.lock</code> guarda as versões exatas escolhidas.</p>
             </Subchapter>
-            <p>Crie a pasta que vai guardar os casos de uso.</p>
-            <Code language="bash">{`mkdir -p src/features/task/app/usecases
-`}</Code>
             <Glossary terms={["cargo_features", "uuid"]} />
           </Chapter>
           <Chapter {...chapters.crieOCasoDeUso}>
             <p>Com o gerador de identificadores disponível, declare os módulos e escreva a operação que valida e salva a tarefa.</p>
+            <Code language="bash">{`mkdir -p src/features/task/app/usecases
+`}</Code>
+            <p>O comando cria a pasta dos casos de uso dentro da aplicação, onde já temos as interfaces.</p>
             <Subchapter id="src-features-task-app-mod-rs" title={<code>src/features/task/app/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
 pub mod usecases;
 `}</Code>
-              <p>Agora os módulos da aplicação incluem tanto o contrato quanto o caso de uso.</p>
+              <p><code>pub mod usecases;</code> permite que as outras camadas acessem o caso de uso pelo módulo da aplicação. O contrato continua em <code>interfaces</code>.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-usecases-mod-inicial" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs">{`pub mod create_task;
 `}</Code>
-              <p>Este módulo declara o arquivo <code>create_task.rs</code>, onde vamos escrever o caso de uso.</p>
-              <Code language="rust" path="src/features/task/app/usecases/create_task.rs">{`use uuid::Uuid;
+              <p><code>pub mod create_task;</code> declara o arquivo do caso de uso e o deixa acessível para a montagem do serviço.</p>
+            </Subchapter>
+            <Subchapter id="implemente-create-task-rs" title={<code>src/features/task/app/usecases/create_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use uuid::Uuid;
 
 use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
 
@@ -114,25 +118,35 @@ tokio = { version = "1", features = ["macros", "rt"] }
 `}</Code>
               <p>A seção <code>[dev-dependencies]</code> inclui o Tokio na compilação dos testes. A feature <code>macros</code> disponibiliza <code>#[tokio::test]</code>, e <code>rt</code> habilita o runtime que executa as funções assíncronas.</p>
             </Subchapter>
+            <p>Crie a pasta que vai reunir os testes dos casos de uso.</p>
+            <Code language="bash">{`mkdir -p src/features/task/app/usecases/tests
+`}</Code>
+            <p>A pasta recebe um arquivo por operação e um arquivo de apoio compartilhado.</p>
             <Subchapter id="src-features-task-app-usecases-mod-rs" title={<code>src/features/task/app/usecases/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
 
 #[cfg(test)]
-mod test_repository;
+mod tests;
 `}</Code>
-              <p><code>#[cfg(test)]</code> carrega o repositório em memória quando compilamos os testes.</p>
+              <p><code>#[cfg(test)]</code> carrega o módulo <code>tests</code> apenas ao compilar os testes.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-usecases-tests-mod-rs" title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
+mod support;
+`}</Code>
+              <p>Declare o arquivo dos cenários de criação e o de apoio. Vamos escrever o apoio no próximo capítulo.</p>
             </Subchapter>
             <Glossary terms={["cargo_features", "tokio", "cfg_test", "modules"]} />
           </Chapter>
           <Chapter {...chapters.monteORepositorioEmMemoria}>
             <p>Vamos implementar <code>TaskRepository</code> em memória para observar o que o caso de uso grava e simular falhas.</p>
-            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
-use std::sync::Mutex;
+            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
+use std::sync::{Arc, Mutex};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryTaskRepository {
-    pub tasks: Mutex<Vec<Task>>,
+    pub tasks: Arc<Mutex<Vec<Task>>>,
     pub fail_on_save: bool,
 }
 
@@ -150,110 +164,89 @@ impl TaskRepository for InMemoryTaskRepository {
     }
 }
 `}</Code>
-              <p>Este repositório guarda tarefas em um vetor. Já vimos <code>Clone</code> na entidade: aqui, <code>task.clone()</code> coloca uma cópia no vetor mesmo que <code>save</code> tenha recebido só uma referência. O <code>Mutex</code> permite alterar o vetor por meio de <code>&amp;self</code> enquanto o método mantém a trava. O campo <code>fail_on_save</code> ajuda a simular um erro de gravação.</p>
+              <p>Este repositório implementa o contrato com um vetor em memória. <code>Mutex</code> protege o vetor durante a leitura e a escrita. <code>lock().unwrap()</code> obtém acesso ao vetor e faz o teste falhar se o bloqueio estiver comprometido.</p>
+              <p>Queremos entregar um repositório ao caso de uso e continuar conferindo o vetor no teste. <code>Arc</code> permite que os dois compartilhem o mesmo vetor. <code>#[derive(Clone)]</code> permite chamar <code>repository.clone()</code> para obter outro acesso aos mesmos dados. <code>#[derive(Default)]</code> permite chamar <code>InMemoryTaskRepository::default()</code>, que começa com vetor vazio e falhas desativadas.</p>
+              <p>O campo <code>fail_on_save</code> permite simular um erro de gravação. <code>save</code> clona a tarefa quando precisa armazená-la, porque recebe apenas uma referência.</p>
             </Subchapter>
-            <Glossary terms={["test_double", "mutex", "vec", "clone", "default", "as_ref", "unwrap", "ownership"]} />
+            <Glossary terms={["test_double", "arc", "mutex", "vec", "clone", "default", "as_ref", "unwrap", "ownership", "result"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOsTestesDaCriacao}>
             <p>Com o repositório em memória pronto, substitua <code>create_task.rs</code> pela versão completa, que inclui os testes da criação.</p>
-            <Subchapter id="src-features-task-app-usecases-create-task-rs" title={<code>src/features/task/app/usecases/create_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use uuid::Uuid;
+            <Subchapter id="src-features-task-app-usecases-create-task-rs" title={<code>src/features/task/app/usecases/tests/create_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use uuid::Uuid;
 
-use crate::features::task::{app::interfaces::task_repository::TaskRepository, domain::task::Task};
+use crate::features::task::app::usecases::{
+    create_task::CreateTask, tests::support::InMemoryTaskRepository,
+};
 
-pub struct CreateTask<R> {
-    repository: R,
+#[tokio::test]
+async fn creates_and_saves_a_valid_task() {
+    let repository = InMemoryTaskRepository::default();
+    let usecase = CreateTask::new(repository.clone());
+
+    let task = usecase
+        .execute(
+            "  Estudar Rust  ".to_string(),
+            Some("Ler sobre ownership".to_string()),
+        )
+        .await
+        .expect("a tarefa deveria ser criada");
+
+    Uuid::parse_str(&task.id).expect("o identificador deveria ser um UUID válido");
+
+    assert_eq!(task.name, "Estudar Rust");
+    assert_eq!(task.description, Some("Ler sobre ownership".to_string()));
+
+    let saved_tasks = repository.tasks.lock().unwrap();
+
+    assert_eq!(saved_tasks.len(), 1);
+    assert_eq!(saved_tasks[0].id, task.id);
+    assert_eq!(saved_tasks[0].name, task.name);
+    assert_eq!(saved_tasks[0].description, task.description);
 }
 
-impl<R: TaskRepository> CreateTask<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
+#[tokio::test]
+async fn rejects_invalid_name_without_saving() {
+    let repository = InMemoryTaskRepository::default();
+    let usecase = CreateTask::new(repository.clone());
 
-    pub async fn execute(&self, name: String, description: Option<String>) -> Result<Task, String> {
-        let id = Uuid::new_v4().to_string();
+    let result = usecase.execute("   ".to_string(), None).await;
 
-        let task = Task::new(id, name, description)?;
-
-        self.repository.save(&task).await?;
-
-        Ok(task)
-    }
+    assert!(result.is_err());
+    assert!(repository.tasks.lock().unwrap().is_empty());
 }
 
-#[cfg(test)]
-mod tests {
-    use crate::features::task::app::usecases::create_task::*;
-    use crate::features::task::app::usecases::test_repository::InMemoryTaskRepository;
+#[tokio::test]
+async fn rejects_invalid_description_without_saving() {
+    let repository = InMemoryTaskRepository::default();
+    let usecase = CreateTask::new(repository.clone());
 
-    #[tokio::test]
-    async fn creates_and_saves_a_valid_task() {
-        let repository = InMemoryTaskRepository::default();
-        let usecase = CreateTask::new(repository);
+    let result = usecase
+        .execute("Estudar Rust".to_string(), Some("a".repeat(5_001)))
+        .await;
 
-        let task = usecase
-            .execute(
-                "  Estudar Rust  ".to_string(),
-                Some("Ler sobre ownership".to_string()),
-            )
-            .await
-            .expect("a tarefa deveria ser criada");
+    assert!(result.is_err());
+    assert!(repository.tasks.lock().unwrap().is_empty());
+}
 
-        Uuid::parse_str(&task.id).expect("o identificador deveria ser um UUID válido");
+#[tokio::test]
+async fn returns_repository_failure() {
+    let repository = InMemoryTaskRepository {
+        fail_on_save: true,
+        ..Default::default()
+    };
 
-        assert_eq!(task.name, "Estudar Rust");
-        assert_eq!(task.description, Some("Ler sobre ownership".to_string()));
+    let usecase = CreateTask::new(repository.clone());
 
-        let saved_tasks = usecase.repository.tasks.lock().unwrap();
+    let result = usecase.execute("Estudar Rust".to_string(), None).await;
 
-        assert_eq!(saved_tasks.len(), 1);
-        assert_eq!(saved_tasks[0].id, task.id);
-        assert_eq!(saved_tasks[0].name, task.name);
-        assert_eq!(saved_tasks[0].description, task.description);
-    }
+    assert_eq!(result.unwrap_err(), "falha simulada ao salvar a tarefa");
 
-    #[tokio::test]
-    async fn rejects_invalid_name_without_saving() {
-        let repository = InMemoryTaskRepository::default();
-        let usecase = CreateTask::new(repository);
-
-        let result = usecase.execute("   ".to_string(), None).await;
-
-        assert!(result.is_err());
-        assert!(usecase.repository.tasks.lock().unwrap().is_empty());
-    }
-
-    #[tokio::test]
-    async fn rejects_invalid_description_without_saving() {
-        let repository = InMemoryTaskRepository::default();
-        let usecase = CreateTask::new(repository);
-
-        let result = usecase
-            .execute("Estudar Rust".to_string(), Some("a".repeat(5_001)))
-            .await;
-
-        assert!(result.is_err());
-        assert!(usecase.repository.tasks.lock().unwrap().is_empty());
-    }
-
-    #[tokio::test]
-    async fn returns_repository_failure() {
-        let repository = InMemoryTaskRepository {
-            fail_on_save: true,
-            ..Default::default()
-        };
-
-        let usecase = CreateTask::new(repository);
-
-        let result = usecase.execute("Estudar Rust".to_string(), None).await;
-
-        assert_eq!(result.unwrap_err(), "falha simulada ao salvar a tarefa");
-
-        assert!(usecase.repository.tasks.lock().unwrap().is_empty());
-    }
+    assert!(repository.tasks.lock().unwrap().is_empty());
 }
 `}</Code>
-              <p>Os quatro testes novos conferem a tarefa salva, a rejeição de nomes e descrições inválidos e a mensagem devolvida quando a gravação falha.</p>
+              <p>O primeiro cenário chama a criação e confere tanto a tarefa devolvida quanto a gravada. O teste guarda o repositório original e entrega um clone a <code>CreateTask</code>. Os dois acessam o mesmo vetor, então podemos verificar a gravação depois da chamada.</p>
+              <p>Os outros cenários conferem que nomes e descrições inválidos deixam o vetor vazio e que uma falha simulada de gravação chega ao chamador. <code>#[tokio::test]</code> executa cada função assíncrona em um runtime de teste.</p>
             </Subchapter>
             <Glossary terms={["cfg_test", "tokio", "tests", "unwrap", "test_double", "as_ref", "result"]} />
           </Chapter>
@@ -281,10 +274,14 @@ mod tests {
 │   │       │   └── usecases/
 │   │       │       ├── create_task.rs
 │   │       │       ├── mod.rs
-│   │       │       └── test_repository.rs
+│   │       │       └── tests/
+│   │       │           ├── create_task.rs
+│   │       │           ├── mod.rs
+│   │       │           └── support.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       └── mod.rs
 │   └── main.rs
 └── target/
@@ -292,6 +289,7 @@ mod tests {
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Com a criação testada, revise de onde vem o ID, quando a tarefa é validada e o papel do repositório em memória.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

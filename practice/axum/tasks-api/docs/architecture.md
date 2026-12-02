@@ -59,7 +59,9 @@ Todos os caminhos são relativos à pasta `tasks-api`.
 | [list_tasks.rs](../src/features/task/app/usecases/list_tasks.rs) | Solicita a coleção ordenada ao repositório |
 | [update_task.rs](../src/features/task/app/usecases/update_task.rs) | Valida a substituição e diferencia ausência de falha |
 | [delete_task.rs](../src/features/task/app/usecases/delete_task.rs) | Solicita exclusão e devolve se houve tarefa afetada |
-| [test_repository.rs](../src/features/task/app/usecases/test_repository.rs) | Fake de teste com vetor, Mutex e indicadores de falha |
+| [usecases/tests/](../src/features/task/app/usecases/tests/mod.rs) | Cenários separados por operação |
+| [usecases/tests/support.rs](../src/features/task/app/usecases/tests/support.rs) | Repositório em memória com vetor compartilhado e indicadores de falha |
+| [domain/tests.rs](../src/features/task/domain/tests.rs) | Confere as validações e a criação de tarefas |
 | [services.rs](../src/features/task/infra/services.rs) | Monta os quatro casos de uso com repositórios concretos |
 | [http/axum/routes.rs](../src/features/task/infra/http/axum/routes.rs) | Associa métodos/caminhos aos handlers |
 | [http/axum/create_task.rs](../src/features/task/infra/http/axum/create_task.rs) | Request de criação, validação de entrada, chamada e 201 |

@@ -19,16 +19,17 @@ const chapters = {
   implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de exclusão" },
   prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "3. Prepare o repositório em memória" },
   testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "4. Teste o caso de uso de exclusão" },
-  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "5. Escreva a exclusão no SQLite" },
-  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "6. Ligue a exclusão ao repositório" },
-  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "7. Teste a exclusão no SQLite" },
-  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a exclusão aos serviços" },
-  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de exclusão e registre a rota" },
-  testeARotaHttp: { id: "teste-a-rota-http", title: "10. Teste a rota de exclusão" },
-  rodeASuite: { id: "rode-a-suite-de-testes", title: "11. Rode a suíte de testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "12. Confira sua árvore de arquivos" },
-  experimenteComXh: { id: "experimente-com-xh", title: "13. Experimente a rota com xh" },
-  review: { id: "confira-sua-compreensao", title: "14. Confira sua compreensão" },
+  rodeOsTestesDaAplicacao: { id: "rode-os-testes-da-aplicacao", title: "5. Rode os testes da aplicação" },
+  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "6. Escreva a exclusão no SQLite" },
+  ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "7. Ligue a exclusão ao repositório" },
+  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "8. Teste a exclusão no SQLite" },
+  prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "9. Adicione a exclusão aos serviços" },
+  escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "10. Escreva o handler de exclusão e registre a rota" },
+  testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de exclusão" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "13. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "14. Experimente a rota com xh" },
+  review: { id: "confira-sua-compreensao", title: "15. Confira sua compreensão" },
 }
 
 export default function DeleteLesson() {
@@ -45,7 +46,7 @@ export default function DeleteLesson() {
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>A última operação do CRUD é apagar uma tarefa pelo ID. O cliente vai usar <code>DELETE /tasks/&#123;id&#125;</code>.</p>
-          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
+          <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Quando um arquivo reaparecer, substitua seu conteúdo pela versão completa mostrada no passo.</p>
           <Chapter {...chapters.atualizeOContrato}>
             <p>Antes de escrever o caso de uso, defina no contrato como o repositório distingue uma tarefa removida de um ID ausente.</p>
             <Subchapter id="src-features-task-app-interfaces-task-repository-rs" title={<code>src/features/task/app/interfaces/task_repository.rs</code>}>
@@ -86,12 +87,12 @@ pub mod list_tasks;
 pub mod update_task;
 
 #[cfg(test)]
-mod test_repository;
+mod tests;
 `}</Code>
-              <p>Acrescente <code>delete_task</code> aos casos de uso. A declaração que carrega o repositório em memória continua disponível para os testes.</p>
+              <p>Acrescente <code>delete_task</code> aos casos de uso. O módulo <code>tests</code> continua sendo carregado apenas nas compilações de teste.</p>
             </Subchapter>
             <Subchapter id="implemente-delete-task-rs" title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs">{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
+              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
 
 pub struct DeleteTask<R> {
     repository: R,
@@ -113,17 +114,17 @@ impl<R: TaskRepository> DeleteTask<R> {
           </Chapter>
           <Chapter {...chapters.prepareORepositorioEmMemoria}>
             <p>Antes de testar o caso de uso, ensine o repositório em memória a remover somente a tarefa com o ID solicitado.</p>
-            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/test_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/test_repository.rs" checkpoint>{`use std::sync::Mutex;
+            <Subchapter id="src-features-task-app-usecases-test-repository-rs" title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryTaskRepository {
-    pub tasks: Mutex<Vec<Task>>,
+    pub tasks: Arc<Mutex<Vec<Task>>>,
     pub fail_on_save: bool,
     pub fail_on_find: bool,
     pub fail_on_update: bool,
@@ -197,90 +198,88 @@ impl TaskRepository for InMemoryTaskRepository {
           </Chapter>
           <Chapter {...chapters.testeOCasoDeUso}>
             <p>Com o repositório em memória atualizado, confira o que a aplicação devolve ao excluir uma tarefa, ao receber um ID ausente e quando a gravação falha.</p>
-            <Subchapter id="src-features-task-app-usecases-delete-task-rs" title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::features::task::app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository};
+            <Subchapter id="src-features-task-app-usecases-tests-mod-rs" title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+`}</Code>
+              <p>Acrescente <code>mod delete_task;</code> à lista de módulos de teste. Os arquivos das etapas anteriores continuam declarados.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-app-usecases-delete-task-rs" title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::task::{
+    app::{
+        interfaces::task_repository::{DeleteTaskOutcome, TaskRepository},
+        usecases::{delete_task::DeleteTask, tests::support::InMemoryTaskRepository},
+    },
+    domain::task::Task,
+};
 
-pub struct DeleteTask<R> {
-    repository: R,
-}
+async fn prepared_repository() -> InMemoryTaskRepository {
+    let repository = InMemoryTaskRepository::default();
 
-impl<R: TaskRepository> DeleteTask<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
+    for id in ["1", "2"] {
+        let task = Task::new(id.to_string(), "Estudar".to_string(), None).unwrap();
+
+        repository.save(&task).await.unwrap();
     }
 
-    pub async fn execute(&self, id: String) -> Result<DeleteTaskOutcome, String> {
-        self.repository.delete(&id).await
-    }
+    repository
 }
 
-#[cfg(test)]
-mod tests {
-    use crate::features::task::{
-        app::usecases::test_repository::InMemoryTaskRepository, domain::task::Task,
+#[tokio::test]
+async fn deletes_only_requested_task() {
+    let repository = prepared_repository().await;
+    let usecase = DeleteTask::new(repository.clone());
+
+    assert_eq!(
+        usecase.execute("1".to_string()).await.unwrap(),
+        DeleteTaskOutcome::Deleted
+    );
+
+    let tasks = repository.find_all().await.unwrap();
+
+    assert_eq!(tasks.len(), 1);
+    assert_eq!(tasks[0].id, "2");
+
+    assert_eq!(
+        usecase.execute("1".to_string()).await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+}
+
+#[tokio::test]
+async fn missing_task_returns_not_found_without_changing_others() {
+    let repository = prepared_repository().await;
+    let usecase = DeleteTask::new(repository.clone());
+
+    assert_eq!(
+        usecase.execute("missing".to_string()).await.unwrap(),
+        DeleteTaskOutcome::NotFound
+    );
+
+    assert_eq!(repository.find_all().await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn returns_repository_failure() {
+    let repository = InMemoryTaskRepository {
+        fail_on_delete: true,
+        ..Default::default()
     };
 
-    use crate::features::task::app::usecases::delete_task::*;
+    let result = DeleteTask::new(repository).execute("1".to_string()).await;
 
-    async fn prepared_usecase() -> DeleteTask<InMemoryTaskRepository> {
-        let repository = InMemoryTaskRepository::default();
-
-        for id in ["1", "2"] {
-            let task = Task::new(id.to_string(), "Estudar".to_string(), None).unwrap();
-
-            repository.save(&task).await.unwrap();
-        }
-
-        DeleteTask::new(repository)
-    }
-
-    #[tokio::test]
-    async fn deletes_only_requested_task() {
-        let usecase = prepared_usecase().await;
-
-        assert_eq!(
-            usecase.execute("1".to_string()).await.unwrap(),
-            DeleteTaskOutcome::Deleted
-        );
-
-        let tasks = usecase.repository.find_all().await.unwrap();
-
-        assert_eq!(tasks.len(), 1);
-        assert_eq!(tasks[0].id, "2");
-
-        assert_eq!(
-            usecase.execute("1".to_string()).await.unwrap(),
-            DeleteTaskOutcome::NotFound
-        );
-    }
-
-    #[tokio::test]
-    async fn missing_task_returns_not_found_without_changing_others() {
-        let usecase = prepared_usecase().await;
-
-        assert_eq!(
-            usecase.execute("missing".to_string()).await.unwrap(),
-            DeleteTaskOutcome::NotFound
-        );
-
-        assert_eq!(usecase.repository.find_all().await.unwrap().len(), 2);
-    }
-
-    #[tokio::test]
-    async fn returns_repository_failure() {
-        let repository = InMemoryTaskRepository {
-            fail_on_delete: true,
-            ..Default::default()
-        };
-
-        let result = DeleteTask::new(repository).execute("1".to_string()).await;
-
-        assert_eq!(result.unwrap_err(), "falha simulada ao excluir a tarefa");
-    }
+    assert_eq!(result.unwrap_err(), "falha simulada ao excluir a tarefa");
 }
 `}</Code>
               <p><strong>Aplicação · 3 testes novos.</strong> Os cenários conferem a exclusão, o resultado para um ID ausente e a propagação da falha do repositório.</p>
             </Subchapter>
+            <Glossary terms={["tokio", "tests", "unwrap", "test_double", "enum_match", "trait"]} />
+          </Chapter>
+          <Chapter {...chapters.rodeOsTestesDaAplicacao}>
+            <p>Com os cenários escritos, vamos rodar os testes da aplicação, que usam o repositório em memória.</p>
             <Subchapter id="delete-provisorio" title="Mantenha o adaptador compilável">
               <p>O Cargo compila a crate inteira, mesmo quando filtramos os testes. Como o contrato passou a exigir <code>delete</code>, use esta versão provisória do adaptador até implementar a operação no SQLite. Os testes do caso de uso chamam o repositório em memória.</p>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs">{`use sqlx::SqlitePool;
@@ -322,12 +321,13 @@ impl TaskRepository for SqliteTaskRepository {
     }
 }
 `}</Code>
+              <p>A versão provisória completa a implementação da trait para o Cargo poder compilar o projeto. A operação real do banco entra no próximo capítulo.</p>
             </Subchapter>
             <p>Na raiz de <code>tasks-api</code>, rode os testes do caso de uso.</p>
-            <Code language="bash">{`cargo test features::task::app::usecases::delete_task::tests
+            <Code language="bash">{`cargo test features::task::app::usecases::tests::delete_task
 `}</Code>
             <p>O resumo deve mostrar <strong>3 testes aprovados</strong>.</p>
-            <Glossary terms={["tokio", "tests", "unwrap", "test_double", "enum_match", "trait"]} />
+            <Glossary terms={["cargo_commands", "trait", "tests"]} />
           </Chapter>
           <Chapter {...chapters.escrevaAOperacaoNoSqlite}>
             <p>Com o caso de uso testado em memória, implemente a exclusão no SQLite e use o número de linhas afetadas para saber se a tarefa existia.</p>
@@ -535,9 +535,10 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::sqlite::connection::open_database;
-
-    use crate::features::task::infra::services::*;
+    use crate::{
+        features::task::infra::services::TaskServices,
+        infra::database::sqlite::connection::open_database,
+    };
 
     #[tokio::test]
     async fn creates_and_persists_task_through_services() {
@@ -649,10 +650,12 @@ pub fn router() -> Router<Arc<TaskServices>> {
             <p>Envie requisições <code>DELETE</code> ao router e confira a resposta vazia, o retorno para uma tarefa ausente e a falha de persistência.</p>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
+mod create_task_errors;
 mod delete_task;
 mod list_tasks;
 mod support;
 mod update_task;
+mod update_task_errors;
 `}</Code>
               <p>Acrescente os cenários da nova rota aos testes do router.</p>
             </Subchapter>
@@ -756,11 +759,13 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │   ├── router.rs
 │   │   └── tests/
 │   │       ├── create_task.rs
+│   │       ├── create_task_errors.rs
 │   │       ├── delete_task.rs
 │   │       ├── list_tasks.rs
 │   │       ├── mod.rs
 │   │       ├── support.rs
-│   │       └── update_task.rs
+│   │       ├── update_task.rs
+│   │       └── update_task_errors.rs
 │   ├── features/
 │   │   ├── mod.rs
 │   │   └── task/
@@ -774,50 +779,57 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │       │       ├── delete_task.rs
 │   │       │       ├── list_tasks.rs
 │   │       │       ├── mod.rs
-│   │       │       ├── test_repository.rs
+│   │       │       ├── tests/
+│   │       │       │   ├── create_task.rs
+│   │       │       │   ├── delete_task.rs
+│   │       │       │   ├── list_tasks.rs
+│   │       │       │   ├── mod.rs
+│   │       │       │   ├── support.rs
+│   │       │       │   └── update_task.rs
 │   │       │       └── update_task.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       ├── infra/
 │   │       │   ├── http/
-│   │       │   │   ├── mod.rs
-│   │       │   │   └── axum/
-│   │       │   │       ├── create_task.rs
-│   │       │   │       ├── delete_task.rs
-│   │       │   │       ├── list_tasks.rs
-│   │       │   │       ├── mod.rs
-│   │       │   │       ├── routes.rs
-│   │       │   │       ├── task_response.rs
-│   │       │   │       └── update_task.rs
+│   │       │   │   ├── axum/
+│   │       │   │   │   ├── create_task.rs
+│   │       │   │   │   ├── delete_task.rs
+│   │       │   │   │   ├── list_tasks.rs
+│   │       │   │   │   ├── mod.rs
+│   │       │   │   │   ├── routes.rs
+│   │       │   │   │   ├── task_response.rs
+│   │       │   │   │   └── update_task.rs
+│   │       │   │   └── mod.rs
 │   │       │   ├── mod.rs
-│   │       │   ├── services.rs
-│   │       │   └── repositories/
-│   │       │       ├── mod.rs
-│   │       │       └── sqlite/
-│   │       │           ├── delete_task.rs
-│   │       │           ├── find_tasks.rs
-│   │       │           ├── mod.rs
-│   │       │           ├── save_task.rs
-│   │       │           ├── task_row.rs
-│   │       │           ├── tests/
-│   │       │           │   ├── deletes.rs
-│   │       │           │   ├── mod.rs
-│   │       │           │   ├── queries.rs
-│   │       │           │   ├── saves.rs
-│   │       │           │   ├── support.rs
-│   │       │           │   └── updates.rs
-│   │       │           ├── sqlite_task_repository.rs
-│   │       │           └── update_task.rs
+│   │       │   ├── repositories/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── sqlite/
+│   │       │   │       ├── delete_task.rs
+│   │       │   │       ├── find_tasks.rs
+│   │       │   │       ├── mod.rs
+│   │       │   │       ├── save_task.rs
+│   │       │   │       ├── sqlite_task_repository.rs
+│   │       │   │       ├── task_row.rs
+│   │       │   │       ├── tests/
+│   │       │   │       │   ├── deletes.rs
+│   │       │   │       │   ├── mod.rs
+│   │       │   │       │   ├── queries.rs
+│   │       │   │       │   ├── saves.rs
+│   │       │   │       │   ├── support.rs
+│   │       │   │       │   └── updates.rs
+│   │       │   │       └── update_task.rs
+│   │       │   └── services.rs
 │   │       └── mod.rs
 │   ├── infra/
-│   │   ├── mod.rs
-│   │   └── database/
-│   │       ├── mod.rs
-│   │       └── sqlite/
-│   │           ├── connection.rs
-│   │           ├── mod.rs
-│   │           └── schema.sql
+│   │   ├── database/
+│   │   │   ├── mod.rs
+│   │   │   └── sqlite/
+│   │   │       ├── connection.rs
+│   │   │       ├── mod.rs
+│   │   │       └── schema.sql
+│   │   └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
@@ -839,6 +851,7 @@ async fn persistence_failure_returns_internal_server_error() {
             <Glossary terms={["cargo_commands", "xh", "http", "path_query"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Com o DELETE conferido, revise como o resultado da operação vira uma resposta HTTP.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

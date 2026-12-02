@@ -62,11 +62,11 @@
     },
     "local_links": {
       "status": "passed",
-      "checked": 94
+      "checked": 96
     },
     "source_identity": {
       "status": "passed",
-      "files": 53
+      "files": 61
     }
   },
   "files": [
@@ -88,7 +88,11 @@
     },
     {
       "path": "src/app/tests/create_task.rs",
-      "sha256": "b94cd8429b2ac876ee4ac18ac08bce265573ba7f39d84c7680874ec469e80584"
+      "sha256": "89025265b37323c53c4e414c7d2c8eff7b3c2ab9741793721d1fca89749a6952"
+    },
+    {
+      "path": "src/app/tests/create_task_errors.rs",
+      "sha256": "3252da12ee80e0474c295fc6f0cd66aa0d8e27ce2683a4c9bde9b9aada64aea2"
     },
     {
       "path": "src/app/tests/delete_task.rs",
@@ -100,15 +104,19 @@
     },
     {
       "path": "src/app/tests/mod.rs",
-      "sha256": "6965103675cca0fa301c2fa7e3103bf7a26f9b4f21ef48846c4fb13c93a08d65"
+      "sha256": "8bbe1c2a2558d2dcfc10b65531ba1bbefd817ded23b3cedee5b4d24cba120dc6"
     },
     {
       "path": "src/app/tests/support.rs",
-      "sha256": "8380c88c5d5226b6ba1dc2acdfe4f1b7756b8198b1d0e39d522452b749fa94ee"
+      "sha256": "c80c37ef1ee7c34cf1261630f1b3e91c70952dc191904114bc606f42aaa566b5"
     },
     {
       "path": "src/app/tests/update_task.rs",
-      "sha256": "821857d17af82f73185a081c4327e0c84e7ee9424a81789b9ff04200cdc2045e"
+      "sha256": "5414a568009d89b1fc6db993dba2c1c31d43a2ab37d9db7ea0b99b7bfb0e1780"
+    },
+    {
+      "path": "src/app/tests/update_task_errors.rs",
+      "sha256": "cbfd0fbf74e34183ddcb07c58ebfed53c57a5bc04b6a59ccc9369416e4780ecc"
     },
     {
       "path": "src/features/mod.rs",
@@ -128,35 +136,59 @@
     },
     {
       "path": "src/features/task/app/usecases/create_task.rs",
-      "sha256": "03ec4b7bb36d58ab1a0617f4c2e083a4d53198424484afb52f79fe1afb62eeb3"
+      "sha256": "4493d76c3046a9fff53c6b9c2a4325a3aab73326e40e7e6d7e75a7ecbb90a1b7"
     },
     {
       "path": "src/features/task/app/usecases/delete_task.rs",
-      "sha256": "2cd53cffa4dc45f53c80d0a25c331f95e9d5027bd16b468930eb6ee60b94179b"
+      "sha256": "e25bc8ee03ca4d52e3b481bb4dcdcb89fafa2c019eac4b45ca9c8b6a603e27b7"
     },
     {
       "path": "src/features/task/app/usecases/list_tasks.rs",
-      "sha256": "d029583cb60b6907280837d8391018cd5b72018bd9e61d0a3f1504a55a919d31"
+      "sha256": "dd2763a75313bf64460e96ec737992c4f8b89580c7bc3b32abdbffd75b997d27"
     },
     {
       "path": "src/features/task/app/usecases/mod.rs",
-      "sha256": "e4046b64e4d8d9d72e1d1a07e14f8dd0d234f1b3f038192dcf672c8610a90fa3"
+      "sha256": "f3039b82ebec42d5126081fddf5e7c40ec50e3db453dd518e2d8e42fe78b0cd2"
     },
     {
-      "path": "src/features/task/app/usecases/test_repository.rs",
-      "sha256": "beea24d2944ce0de3a7809b11903bf6b0a63b8115b09963da57d36f8ef419182"
+      "path": "src/features/task/app/usecases/tests/create_task.rs",
+      "sha256": "ec7196a99d2e350c1eb79fedb1e3f94d71852432d7fea13e5c46f50bce29bd47"
+    },
+    {
+      "path": "src/features/task/app/usecases/tests/delete_task.rs",
+      "sha256": "e02e51eac34ccc36058f7c1802a10b3a48d30bebbe15069e876b4a3970f23b3c"
+    },
+    {
+      "path": "src/features/task/app/usecases/tests/list_tasks.rs",
+      "sha256": "a73492def769c0d84cb49938066f091ba2b914b9b0aea591bc258e0166c9f8e3"
+    },
+    {
+      "path": "src/features/task/app/usecases/tests/mod.rs",
+      "sha256": "6965103675cca0fa301c2fa7e3103bf7a26f9b4f21ef48846c4fb13c93a08d65"
+    },
+    {
+      "path": "src/features/task/app/usecases/tests/support.rs",
+      "sha256": "39b13b43af8d03a086a5bffed0a476841050b40061424b65926416086fa684b0"
+    },
+    {
+      "path": "src/features/task/app/usecases/tests/update_task.rs",
+      "sha256": "28f0b015710130754ad5f1054ca780cf0cae6916ea8a1385e5a6941894eda361"
     },
     {
       "path": "src/features/task/app/usecases/update_task.rs",
-      "sha256": "6356f446254c508185d5bd1dd52b245d6e17703be7548fc1a01bc8f1e56629e0"
+      "sha256": "51c8f1faab6a753552d34217ed6e9d2996340de0753d7765d488654574ad3827"
     },
     {
       "path": "src/features/task/domain/mod.rs",
-      "sha256": "5cf2035594738847496b55fe8b60140da4c9f25ebbaf1f3bafe0f55f4e5dfbf3"
+      "sha256": "02740e6f46e7bd35c628eb271838f1063c907ddd4b0b63ae5691cd9648f5e2e5"
     },
     {
       "path": "src/features/task/domain/task.rs",
-      "sha256": "a429bdf4029974ad266da410a76d34e7252957034231fa865d476dfc42ae08c0"
+      "sha256": "c01144c5f6e99a1d81c3e2b6030e67b5950d7aadf23dec6b2b977282c60b70d6"
+    },
+    {
+      "path": "src/features/task/domain/tests.rs",
+      "sha256": "7883b16124912b1ade1ac5257845b6234b1c1cc8ccd316e0563ac31a91d9ea64"
     },
     {
       "path": "src/features/task/infra/http/axum/create_task.rs",
@@ -252,7 +284,7 @@
     },
     {
       "path": "src/features/task/infra/services.rs",
-      "sha256": "8eec620c9197f6535199b99e01366a639b5a3dbd890f3c41857fa7b586a0d495"
+      "sha256": "105800e227662b8161e8a98696f374e96a671be0edf0b22aee4ab3e4cf918068"
     },
     {
       "path": "src/features/task/mod.rs",
@@ -287,9 +319,9 @@
     "app::tests::create_task::accepts_absent_description",
     "app::tests::create_task::creates_and_persists_task",
     "app::tests::create_task::native_json_ignores_unknown_fields",
-    "app::tests::create_task::persistence_failure_returns_internal_server_error",
-    "app::tests::create_task::rejects_invalid_fields_without_saving",
-    "app::tests::create_task::uses_native_json_rejections",
+    "app::tests::create_task_errors::persistence_failure_returns_internal_server_error",
+    "app::tests::create_task_errors::rejects_invalid_fields_without_saving",
+    "app::tests::create_task_errors::uses_native_json_rejections",
     "app::tests::delete_task::deletes_only_requested_task_and_returns_empty_body",
     "app::tests::delete_task::missing_task_returns_not_found",
     "app::tests::delete_task::persistence_failure_returns_internal_server_error",
@@ -297,34 +329,34 @@
     "app::tests::list_tasks::lists_created_tasks",
     "app::tests::list_tasks::lists_empty_collection",
     "app::tests::update_task::absent_or_null_description_removes_previous_value",
-    "app::tests::update_task::missing_task_returns_not_found",
-    "app::tests::update_task::persistence_failure_returns_internal_server_error",
-    "app::tests::update_task::rejects_invalid_requests_without_changing_task",
+    "app::tests::update_task_errors::missing_task_returns_not_found",
+    "app::tests::update_task_errors::persistence_failure_returns_internal_server_error",
+    "app::tests::update_task_errors::rejects_invalid_requests_without_changing_task",
     "app::tests::update_task::updates_task_and_preserves_id",
-    "features::task::app::usecases::create_task::tests::creates_and_saves_a_valid_task",
-    "features::task::app::usecases::create_task::tests::rejects_invalid_description_without_saving",
-    "features::task::app::usecases::create_task::tests::rejects_invalid_name_without_saving",
-    "features::task::app::usecases::create_task::tests::returns_repository_failure",
-    "features::task::app::usecases::delete_task::tests::deletes_only_requested_task",
-    "features::task::app::usecases::delete_task::tests::missing_task_returns_not_found_without_changing_others",
-    "features::task::app::usecases::delete_task::tests::returns_repository_failure",
-    "features::task::app::usecases::list_tasks::tests::returns_empty_when_no_tasks_exist",
-    "features::task::app::usecases::list_tasks::tests::returns_repository_failure",
-    "features::task::app::usecases::list_tasks::tests::returns_saved_tasks",
-    "features::task::app::usecases::update_task::tests::invalid_fields_leave_task_unchanged",
-    "features::task::app::usecases::update_task::tests::removes_previous_description",
-    "features::task::app::usecases::update_task::tests::returns_none_without_inserting_missing_task",
-    "features::task::app::usecases::update_task::tests::returns_repository_failure",
-    "features::task::app::usecases::update_task::tests::updates_only_requested_task_and_preserves_identity",
-    "features::task::domain::task::tests::accepts_absent_and_empty_descriptions",
-    "features::task::domain::task::tests::counts_name_characters_instead_of_bytes",
-    "features::task::domain::task::tests::creates_task_with_validated_fields",
-    "features::task::domain::task::tests::enforces_description_length_without_trimming",
-    "features::task::domain::task::tests::preserves_description_formatting",
-    "features::task::domain::task::tests::rejects_empty_and_whitespace_only_names",
-    "features::task::domain::task::tests::rejects_task_with_description_above_limit",
-    "features::task::domain::task::tests::rejects_task_with_invalid_name",
-    "features::task::domain::task::tests::trims_name_and_preserves_internal_spaces",
+    "features::task::app::usecases::tests::create_task::creates_and_saves_a_valid_task",
+    "features::task::app::usecases::tests::create_task::rejects_invalid_description_without_saving",
+    "features::task::app::usecases::tests::create_task::rejects_invalid_name_without_saving",
+    "features::task::app::usecases::tests::create_task::returns_repository_failure",
+    "features::task::app::usecases::tests::delete_task::deletes_only_requested_task",
+    "features::task::app::usecases::tests::delete_task::missing_task_returns_not_found_without_changing_others",
+    "features::task::app::usecases::tests::delete_task::returns_repository_failure",
+    "features::task::app::usecases::tests::list_tasks::returns_empty_when_no_tasks_exist",
+    "features::task::app::usecases::tests::list_tasks::returns_repository_failure",
+    "features::task::app::usecases::tests::list_tasks::returns_saved_tasks",
+    "features::task::app::usecases::tests::update_task::invalid_fields_leave_task_unchanged",
+    "features::task::app::usecases::tests::update_task::removes_previous_description",
+    "features::task::app::usecases::tests::update_task::returns_none_without_inserting_missing_task",
+    "features::task::app::usecases::tests::update_task::returns_repository_failure",
+    "features::task::app::usecases::tests::update_task::updates_only_requested_task_and_preserves_identity",
+    "features::task::domain::tests::accepts_absent_and_empty_descriptions",
+    "features::task::domain::tests::counts_name_characters_instead_of_bytes",
+    "features::task::domain::tests::creates_task_with_validated_fields",
+    "features::task::domain::tests::enforces_description_length_without_trimming",
+    "features::task::domain::tests::preserves_description_formatting",
+    "features::task::domain::tests::rejects_empty_and_whitespace_only_names",
+    "features::task::domain::tests::rejects_task_with_description_above_limit",
+    "features::task::domain::tests::rejects_task_with_invalid_name",
+    "features::task::domain::tests::trims_name_and_preserves_internal_spaces",
     "features::task::infra::services::tests::creates_and_persists_task_through_services",
     "features::task::infra::repositories::sqlite::tests::deletes::deletes_only_requested_task",
     "features::task::infra::repositories::sqlite::tests::deletes::missing_task_returns_not_found",

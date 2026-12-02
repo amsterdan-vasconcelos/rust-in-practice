@@ -101,7 +101,7 @@ cd tasks-api
                                 criação automática de um repositório Git.
                             </li>
                         </ul>
-                      <Glossary terms={["cargo", "crate"]} />
+                        <Glossary terms={["cargo", "crate"]} />
                     </Chapter>
                     <Chapter {...chapters.vejaOsArquivosCriados}>
                         <p>
@@ -112,11 +112,6 @@ cd tasks-api
                             id="src-main-rs"
                             title={<code>src/main.rs</code>}
                         >
-                            <p>
-                                A função <code>main</code> é onde o programa
-                                começa. A linha com <code>println!</code>{" "}
-                                escreve <code>Hello, world!</code> no terminal.
-                            </p>
                             <Code
                                 language="rust"
                                 path="src/main.rs"
@@ -125,19 +120,16 @@ cd tasks-api
     println!("Hello, world!");
 }
 `}</Code>
+                            <p>
+                                A função <code>main</code> é onde o programa
+                                começa. A linha com <code>println!</code>{" "}
+                                escreve <code>Hello, world!</code> no terminal.
+                            </p>
                         </Subchapter>
                         <Subchapter
                             id="cargo-toml"
                             title={<code>Cargo.toml</code>}
                         >
-                            <p>
-                                Esse arquivo guarda as configurações do projeto.
-                                Em <code>[package]</code>, você encontra o nome,
-                                a versão do projeto e a edição do Rust escolhida
-                                para ele. A seção <code>[dependencies]</code> é
-                                onde serão listadas as bibliotecas que vamos
-                                usar. Por enquanto, ela está vazia.
-                            </p>
                             <Code
                                 language="toml"
                                 path="Cargo.toml"
@@ -149,8 +141,16 @@ edition = "2024"
 
 [dependencies]
 `}</Code>
+                            <p>
+                                Esse arquivo guarda as configurações do projeto.
+                                Em <code>[package]</code>, você encontra o nome,
+                                a versão do projeto e a edição do Rust escolhida
+                                para ele. A seção <code>[dependencies]</code> é
+                                onde serão listadas as bibliotecas que vamos
+                                usar. Por enquanto, ela está vazia.
+                            </p>
                         </Subchapter>
-                      <Glossary terms={["macro_bang", "cargo", "crate"]} />
+                        <Glossary terms={["macro_bang", "cargo", "crate"]} />
                     </Chapter>
                     <Chapter {...chapters.rodeOPrograma}>
                         <p>
@@ -163,7 +163,7 @@ edition = "2024"
                             A última linha no terminal deve ser{" "}
                             <code>Hello, world!</code>.
                         </p>
-                      <Glossary terms={["cargo_commands"]} />
+                        <Glossary terms={["cargo_commands"]} />
                     </Chapter>
                     <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
                         <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -180,11 +180,12 @@ edition = "2024"
                             <code>target/</code> guarda os arquivos da
                             compilação.
                         </p>
-                      <Glossary terms={["cargo_artifacts"]} />
+                        <Glossary terms={["cargo_artifacts"]} />
                     </Chapter>
-                  <Chapter {...chapters.review}>
-                    <LessonReview questions={reviews[lesson.id]} />
-                  </Chapter>
+                    <Chapter {...chapters.review}>
+                        <p>Com o programa rodando, retome o comando de inicialização e os arquivos gerados pelo Cargo.</p>
+                        <LessonReview questions={reviews[lesson.id]} />
+                    </Chapter>
                 </LessonBody>
             </Lesson>
             <LessonPagination {...pagination} />

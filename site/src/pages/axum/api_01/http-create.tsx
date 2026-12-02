@@ -20,11 +20,15 @@ const chapters = {
   declareOsModulosHttp: { id: "2-declare-os-modulos-http", title: "2. Declare os módulos HTTP" },
   escrevaOHandler: { id: "3-escreva-o-handler-e-monte-o-servidor", title: "3. Escreva o handler de criação" },
   entendaAsRespostas: { id: "4-entenda-as-respostas-do-axum", title: "4. Entenda as respostas do Axum" },
-  monteOServidor: { id: "5-monte-o-servidor", title: "5. Registre a rota e monte o servidor" },
-  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "6. Acrescente e rode os testes" },
-  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "7. Confira sua árvore de arquivos" },
-  experimenteComXh: { id: "experimente-com-xh", title: "8. Experimente a rota com xh" },
-  review: { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
+  registreARota: { id: "registre-a-rota-de-criacao", title: "5. Registre a rota de criação" },
+  monteOServidor: { id: "5-monte-o-servidor", title: "6. Monte o router e inicie o servidor" },
+  acrescenteERodeOsTestes: { id: "4-acrescente-e-rode-os-testes", title: "7. Prepare os testes HTTP" },
+  testeCriacao: { id: "teste-a-criacao-http", title: "8. Teste a criação pelo router" },
+  testeErrosDeCriacao: { id: "teste-os-erros-de-criacao-http", title: "9. Teste os erros da criação" },
+  rodeASuite: { id: "rode-a-suite-de-testes", title: "10. Rode a suíte de testes" },
+  confiraSuaArvoreDeArquivos: { id: "5-confira-sua-arvore-de-arquivos", title: "11. Confira sua árvore de arquivos" },
+  experimenteComXh: { id: "experimente-com-xh", title: "12. Experimente a rota com xh" },
+  review: { id: "confira-sua-compreensao", title: "13. Confira sua compreensão" },
 }
 
 export default function HttpCreateLesson() {
@@ -53,36 +57,24 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 uuid = { version = "1", features = ["v4"] }
 `}</Code>
               <ul>
                 <li>No Serde, <code>derive</code> habilita <code>#[derive(Serialize)]</code> e <code>#[derive(Deserialize)]</code> para os tipos que entram ou saem como JSON.</li>
                 <li>No Tokio, <code>macros</code> fornece <code>#[tokio::main]</code> para iniciar o runtime e <code>#[tokio::test]</code> para os testes. <code>rt-multi-thread</code> habilita o runtime com várias threads usado pelo servidor. <code>net</code> disponibiliza <code>TcpListener</code> para escutar conexões.</li>
-                <li>O SQLx mantém <code>runtime-tokio</code> para executar pelo Tokio, <code>sqlite</code> para acessar o banco e <code>derive</code> para mapear os resultados da listagem. <code>uuid</code> mantém <code>v4</code> para gerar IDs.</li>
+                <li>O SQLx mantém <code>runtime-tokio</code> para executar pelo Tokio, <code>sqlite</code> para acessar o banco. <code>uuid</code> mantém <code>v4</code> para gerar IDs.</li>
               </ul>
               <p>Substitua o arquivo inteiro para mover o Tokio de <code>[dev-dependencies]</code> para <code>[dependencies]</code>. O Cargo baixa e compila as bibliotecas quando você rodar <code>cargo test</code> ou <code>cargo run</code>.</p>
             </Subchapter>
-            <p>Crie as pastas que vão receber os arquivos do HTTP e do router.</p>
-            <Code language="bash">{`mkdir -p src/features/task/infra/http/axum src/app
-`}</Code>
             <Glossary terms={["cargo_features", "router", "tokio", "serde"]} />
           </Chapter>
           <Chapter {...chapters.declareOsModulosHttp}>
-            <p>Com o manifesto salvo, ligue à aplicação os módulos que vão conter o router e os arquivos da rota.</p>
-            <Code language="rust" path="src/main.rs">{`mod app;
-mod features;
-mod infra;
-
-fn main() {
-    println!("Hello, world!");
-}
+            <p>Com o manifesto salvo, prepare a estrutura da feature que vai receber o adaptador HTTP.</p>
+            <Code language="bash">{`mkdir -p src/features/task/infra/http/axum
 `}</Code>
-            <p><code>mod app;</code> liga o novo módulo à raiz do projeto. A função <code>main</code> ainda é a mesma da aula anterior.</p>
-            <Code language="rust" path="src/app/mod.rs">{`pub mod router;
-`}</Code>
-            <p>O módulo <code>app</code> declara a montagem do router.</p>
+            <p>Esse caminho reúne os arquivos do Axum na infraestrutura da feature de tarefas.</p>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod http;
 pub mod repositories;
@@ -207,6 +199,7 @@ async fn removed() -> StatusCode {
     StatusCode::NO_CONTENT
 }
 `}</Code>
+              <p>Cada função entrega uma parte diferente da resposta. <code>health</code> devolve texto, <code>task_names</code> devolve JSON, <code>help</code> devolve HTML e <code>removed</code> envia o status <code>204</code> com corpo vazio.</p>
             </Subchapter>
             <Subchapter title="Combine status, cabeçalhos e corpo">
               <p>Na tupla <code>(StatusCode::CREATED, Json(task.into()))</code>, o status troca o <code>200</code> padrão por <code>201</code> e o <code>Json</code> fornece o corpo e o tipo do conteúdo. O último item da tupla é a resposta base. Você também pode usar <code>(cabeçalhos, corpo)</code> para manter o status da resposta base, ou <code>(status, cabeçalhos, corpo)</code> para escolher o status.</p>
@@ -247,8 +240,8 @@ fn task_lookup(name: Option<String>) -> Response {
             </Subchapter>
             <Glossary terms={["into_response", "http", "json_format", "result"]} />
           </Chapter>
-          <Chapter {...chapters.monteOServidor}>
-            <p>Com o handler pronto, ligue-o ao <code>POST /tasks</code>. Em seguida, forneça os serviços ao router e inicie o servidor no endereço local.</p>
+          <Chapter {...chapters.registreARota}>
+            <p>O handler já sabe criar a tarefa e montar a resposta. Agora conecte esse handler ao método e ao caminho HTTP na feature.</p>
             <Subchapter id="src-features-task-infra-http-routes-rs" title={<code>src/features/task/infra/http/axum/routes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/routes.rs" checkpoint>{`use crate::features::task::infra::{http::axum::create_task::create_task, services::TaskServices};
 
@@ -261,6 +254,25 @@ pub fn router() -> Router<Arc<TaskServices>> {
 `}</Code>
               <p><code>post(create_task)</code> diz ao Axum qual handler atende a <code>POST /tasks</code>. O tipo <code>Router&lt;Arc&lt;TaskServices&gt;&gt;</code> ainda pede que o estado seja fornecido.</p>
             </Subchapter>
+            <Glossary terms={["router", "http", "state"]} />
+          </Chapter>
+          <Chapter {...chapters.monteOServidor}>
+            <p>Com o <code>POST /tasks</code> registrado na feature, monte o router da aplicação. Depois ligue esse router ao servidor que recebe as requisições.</p>
+            <Code language="bash">{`mkdir -p src/app
+`}</Code>
+            <p>A pasta <code>src/app</code> reúne a montagem que usa as rotas da feature.</p>
+            <Code language="rust" path="src/main.rs">{`mod app;
+mod features;
+mod infra;
+
+fn main() {
+    println!("Hello, world!");
+}
+`}</Code>
+            <p><code>mod app;</code> liga o novo módulo à raiz do projeto. A função <code>main</code> ainda é a mesma da aula anterior.</p>
+            <Code language="rust" path="src/app/mod.rs">{`pub mod router;
+`}</Code>
+            <p>O <code>pub mod router;</code> permite a <code>main</code> acessar a montagem em <code>src/app/router.rs</code>.</p>
             <Subchapter id="src-app-router-rs" title={<code>src/app/router.rs</code>}>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use std::sync::Arc;
 
@@ -326,7 +338,7 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
 uuid = { version = "1", features = ["v4"] }
 
@@ -349,9 +361,10 @@ mod tests;
             </Subchapter>
             <Subchapter id="src-app-tests-mod-rs" title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod create_task;
+mod create_task_errors;
 mod support;
 `}</Code>
-              <p>Declare os cenários de criação e o módulo de apoio.</p>
+              <p>Declare o módulo de apoio e os arquivos que vão testar os resultados de sucesso e de erro do <code>POST /tasks</code>.</p>
             </Subchapter>
             <Subchapter id="src-app-tests-support-rs" title={<code>src/app/tests/support.rs</code>}>
               <Code language="rust" path="src/app/tests/support.rs" checkpoint>{`use std::sync::Arc;
@@ -425,11 +438,15 @@ pub async fn create_task(app: &Router, name: &str, description: Option<&str>) ->
 `}</Code>
               <p>As funções de apoio montam o router com um banco isolado em memória, enviam requisições e leem as respostas. Assim, cada teste pode focar no cenário que quer verificar.</p>
             </Subchapter>
+            <Glossary terms={["cargo_features", "cfg_test", "http_tests", "router", "memory_db", "sqlx", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testeCriacao}>
+            <p>Com o router de teste e o banco em memória preparados, envie requisições válidas e confira o que foi gravado.</p>
             <Subchapter id="src-app-tests-create-task-rs" title={<code>src/app/tests/create_task.rs</code>}>
               <Code language="rust" path="src/app/tests/create_task.rs" checkpoint>{`use axum::http::StatusCode;
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::app::tests::support::{json_body, request, task_count, test_app, text_body};
+use crate::app::tests::support::{json_body, request, task_count, test_app};
 
 #[tokio::test]
 async fn creates_and_persists_task() {
@@ -487,6 +504,37 @@ async fn accepts_absent_description() {
     assert_eq!(body["description"], Value::Null);
     assert_eq!(task_count(&database).await, 1);
 }
+
+#[tokio::test]
+async fn native_json_ignores_unknown_fields() {
+    let (app, database) = test_app().await;
+    let response = request(
+        &app,
+        "POST",
+        "/tasks",
+        r#"{"name":"Estudar","extra":true}"#,
+        "application/json",
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let created = json_body(response).await;
+    assert_eq!(created["name"], "Estudar");
+    assert_eq!(created["description"], Value::Null);
+    assert!(created.get("extra").is_none());
+    assert_eq!(task_count(&database).await, 1);
+}
+`}</Code>
+              <p>O primeiro teste confere o status <code>201</code>, o JSON e os dados no SQLite. Os outros comprovam que o Axum aceita uma descrição ausente e ignora campos desconhecidos neste DTO.</p>
+            </Subchapter>
+            <Glossary terms={["http_tests", "http", "serde", "json_format", "sqlx", "memory_db", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testeErrosDeCriacao}>
+            <p>Agora envie entradas inválidas e simule uma falha do banco para conferir como a rota responde.</p>
+            <Subchapter id="src-app-tests-create-task-errors-rs" title={<code>src/app/tests/create_task_errors.rs</code>}>
+              <Code language="rust" path="src/app/tests/create_task_errors.rs" checkpoint>{`use axum::http::StatusCode;
+use serde_json::json;
+
+use crate::app::tests::support::{request, task_count, test_app, text_body};
 
 #[tokio::test]
 async fn rejects_invalid_fields_without_saving() {
@@ -574,32 +622,17 @@ async fn persistence_failure_returns_internal_server_error() {
 
     assert_eq!(text_body(response).await, "não foi possível criar a tarefa");
 }
-
-#[tokio::test]
-async fn native_json_ignores_unknown_fields() {
-    let (app, database) = test_app().await;
-    let response = request(
-        &app,
-        "POST",
-        "/tasks",
-        r#"{"name":"Estudar","extra":true}"#,
-        "application/json",
-    )
-    .await;
-    assert_eq!(response.status(), StatusCode::CREATED);
-    let created = json_body(response).await;
-    assert_eq!(created["name"], "Estudar");
-    assert_eq!(created["description"], Value::Null);
-    assert!(created.get("extra").is_none());
-    assert_eq!(task_count(&database).await, 1);
-}
 `}</Code>
-              <p>Os seis testes conferem o JSON de saída e os dados salvos, a descrição opcional, as entradas inválidas, as rejeições nativas do Axum, os campos extras e a falha no banco.</p>
-              <Code language="bash">{`cargo test
-`}</Code>
-              <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. No exercício ao fim da aula, <code>cargo run</code> cria <code>tasks.db</code> na pasta do projeto.</p>
+              <p>Os testes enviam nomes ou descrições inválidos, exercitam as rejeições do extrator JSON e removem a tabela do banco de teste para simular uma falha de persistência.</p>
             </Subchapter>
-            <Glossary terms={["cargo_features", "cfg_test", "memory_db", "http_tests", "serde", "json_format", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["http_tests", "http", "json_format", "extractors", "sqlx", "tests", "unwrap"]} />
+          </Chapter>
+          <Chapter {...chapters.rodeASuite}>
+            <p>Com os cenários prontos, rode a suíte na raiz de <code>tasks-api</code> para conferir os testes desta rota e os das camadas anteriores.</p>
+            <Code language="bash">{`cargo test
+`}</Code>
+            <p>O resumo deve mostrar <strong>24 testes aprovados</strong>. Os testes usam bancos em memória. No exercício manual, <code>cargo run</code> cria <code>tasks.db</code> na pasta do projeto.</p>
+            <Glossary terms={["cargo_commands", "tests", "memory_db"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaArvoreDeArquivos}>
             <p>Sua árvore de arquivos deve ficar assim.</p>
@@ -612,6 +645,7 @@ async fn native_json_ignores_unknown_fields() {
 │   │   ├── router.rs
 │   │   └── tests/
 │   │       ├── create_task.rs
+│   │       ├── create_task_errors.rs
 │   │       ├── mod.rs
 │   │       └── support.rs
 │   ├── features/
@@ -625,39 +659,43 @@ async fn native_json_ignores_unknown_fields() {
 │   │       │   └── usecases/
 │   │       │       ├── create_task.rs
 │   │       │       ├── mod.rs
-│   │       │       └── test_repository.rs
+│   │       │       └── tests/
+│   │       │           ├── create_task.rs
+│   │       │           ├── mod.rs
+│   │       │           └── support.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       ├── infra/
 │   │       │   ├── http/
-│   │       │   │   ├── mod.rs
-│   │       │   │   └── axum/
-│   │       │   │       ├── create_task.rs
-│   │       │   │       ├── mod.rs
-│   │       │   │       ├── routes.rs
-│   │       │   │       └── task_response.rs
+│   │       │   │   ├── axum/
+│   │       │   │   │   ├── create_task.rs
+│   │       │   │   │   ├── mod.rs
+│   │       │   │   │   ├── routes.rs
+│   │       │   │   │   └── task_response.rs
+│   │       │   │   └── mod.rs
 │   │       │   ├── mod.rs
-│   │       │   ├── services.rs
-│   │       │   └── repositories/
-│   │       │       ├── mod.rs
-│   │       │       └── sqlite/
-│   │       │           ├── mod.rs
-│   │       │           ├── save_task.rs
-│   │       │           ├── tests/
-│   │       │           │   ├── mod.rs
-│   │       │           │   ├── saves.rs
-│   │       │           │   └── support.rs
-│   │       │           └── sqlite_task_repository.rs
+│   │       │   ├── repositories/
+│   │       │   │   ├── mod.rs
+│   │       │   │   └── sqlite/
+│   │       │   │       ├── mod.rs
+│   │       │   │       ├── save_task.rs
+│   │       │   │       ├── sqlite_task_repository.rs
+│   │       │   │       └── tests/
+│   │       │   │           ├── mod.rs
+│   │       │   │           ├── saves.rs
+│   │       │   │           └── support.rs
+│   │       │   └── services.rs
 │   │       └── mod.rs
 │   ├── infra/
-│   │   ├── mod.rs
-│   │   └── database/
-│   │       ├── mod.rs
-│   │       └── sqlite/
-│   │           ├── connection.rs
-│   │           ├── mod.rs
-│   │           └── schema.sql
+│   │   ├── database/
+│   │   │   ├── mod.rs
+│   │   │   └── sqlite/
+│   │   │       ├── connection.rs
+│   │   │       ├── mod.rs
+│   │   │       └── schema.sql
+│   │   └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
@@ -676,6 +714,7 @@ async fn native_json_ignores_unknown_fields() {
             <Glossary terms={["cargo_commands", "xh", "http", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Depois de experimentar o POST, retome a leitura do JSON, a montagem da rota e os tipos de resposta.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

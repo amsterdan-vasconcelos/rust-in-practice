@@ -1,13 +1,13 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryTaskRepository {
-    pub tasks: Mutex<Vec<Task>>,
+    pub tasks: Arc<Mutex<Vec<Task>>>,
     pub fail_on_save: bool,
     pub fail_on_find: bool,
     pub fail_on_update: bool,

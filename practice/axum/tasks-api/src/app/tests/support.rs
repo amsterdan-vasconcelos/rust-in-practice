@@ -66,3 +66,14 @@ pub async fn create_task(app: &Router, name: &str, description: Option<&str>) ->
     assert_eq!(response.status(), StatusCode::CREATED);
     json_body(response).await
 }
+
+pub async fn put_task(app: &Router, id: &str, body: &str) -> Response {
+    request(
+        app,
+        "PUT",
+        &format!("/tasks/{id}"),
+        body,
+        "application/json",
+    )
+    .await
+}

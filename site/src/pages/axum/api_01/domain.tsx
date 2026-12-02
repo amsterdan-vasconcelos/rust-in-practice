@@ -64,7 +64,7 @@ fn main() {
               <p>Este <code>mod.rs</code> declara o módulo <code>domain</code>. O Rust encontra seu conteúdo em <code>domain/mod.rs</code>.</p>
             </Subchapter>
             <Subchapter id="src-features-task-domain-mod-rs" title={<code>src/features/task/domain/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
+              <Code language="rust" path="src/features/task/domain/mod.rs">{`pub mod task;
 `}</Code>
               <p>Aqui, <code>mod task;</code> declara o módulo que vamos escrever em <code>task.rs</code>, ao lado desse arquivo. O <code>pub</code> deixa outros módulos acessarem <code>task</code> pelo caminho do domínio.</p>
             </Subchapter>
@@ -177,7 +177,7 @@ pub fn validate_description(value: String) -> Result<String, String> {
           </Chapter>
           <Chapter {...chapters.useAsValidacoesAoCriarATarefa}>
             <p>As duas validações já estão definidas. Use-as em <code>Task::new</code> para verificar os dados na criação.</p>
-            <Code language="rust" path="src/features/task/domain/task.rs">{`const MAX_NAME_LENGTH: usize = 200;
+            <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`const MAX_NAME_LENGTH: usize = 200;
 const MAX_DESCRIPTION_LENGTH: usize = 5_000;
 
 #[derive(Debug, Clone)]
@@ -236,163 +236,116 @@ pub fn validate_description(value: String) -> Result<String, String> {
           </Chapter>
           <Chapter {...chapters.escrevaOsTestesDoDominio}>
             <p>Com a criação da tarefa pronta, vamos testar as entradas aceitas e os erros de validação.</p>
-            <Subchapter id="src-features-task-domain-task-rs" title={<code>src/features/task/domain/task.rs</code>}>
-              <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`const MAX_NAME_LENGTH: usize = 200;
-const MAX_DESCRIPTION_LENGTH: usize = 5_000;
-
-#[derive(Debug, Clone)]
-pub struct Task {
-    pub id: String,
-    pub name: String,
-    pub description: Option<String>,
-}
-
-impl Task {
-    pub fn new(id: String, name: String, description: Option<String>) -> Result<Self, String> {
-        let name = validate_name(name)?;
-
-        let description = match description {
-            Some(text) => Some(validate_description(text)?),
-            None => None,
-        };
-
-        Ok(Self {
-            id,
-            name,
-            description,
-        })
-    }
-}
-
-pub fn validate_name(value: String) -> Result<String, String> {
-    let value = value.trim();
-
-    if value.is_empty() {
-        return Err("o nome da tarefa não pode ser vazio".to_string());
-    }
-
-    if value.chars().count() > MAX_NAME_LENGTH {
-        return Err(format!(
-            "o nome não pode exceder {MAX_NAME_LENGTH} caracteres"
-        ));
-    }
-
-    Ok(value.to_owned())
-}
-
-pub fn validate_description(value: String) -> Result<String, String> {
-    if value.chars().count() > MAX_DESCRIPTION_LENGTH {
-        return Err(format!(
-            "a descrição não pode exceder {MAX_DESCRIPTION_LENGTH} caracteres"
-        ));
-    }
-
-    Ok(value)
-}
+            <Subchapter id="src-features-task-domain-mod-testes-rs" title={<code>src/features/task/domain/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
 
 #[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task::*;
+mod tests;
+`}</Code>
+              <p>Acrescente <code>mod tests;</code> à versão completa do módulo. <code>#[cfg(test)]</code> carrega o arquivo ao compilar os testes.</p>
+            </Subchapter>
+            <Subchapter id="src-features-task-domain-task-rs" title={<code>src/features/task/domain/tests.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/tests.rs" checkpoint>{`use crate::features::task::domain::task::{Task, validate_description, validate_name};
 
-    #[test]
-    fn trims_name_and_preserves_internal_spaces() {
-        let name =
-            validate_name("  Estudar  Rust  ".to_string()).expect("o nome deveria ser válido");
+const NAME_LIMIT: usize = 200;
+const DESCRIPTION_LIMIT: usize = 5_000;
 
-        assert_eq!(name, "Estudar  Rust");
+#[test]
+fn trims_name_and_preserves_internal_spaces() {
+    let name = validate_name("  Estudar  Rust  ".to_string()).expect("o nome deveria ser válido");
+
+    assert_eq!(name, "Estudar  Rust");
+}
+
+#[test]
+fn rejects_empty_and_whitespace_only_names() {
+    for value in ["", " ", "\\t\\n"] {
+        assert!(validate_name(value.to_string()).is_err());
     }
+}
 
-    #[test]
-    fn rejects_empty_and_whitespace_only_names() {
-        for value in ["", " ", "\\t\\n"] {
-            assert!(validate_name(value.to_string()).is_err());
-        }
-    }
+#[test]
+fn counts_name_characters_instead_of_bytes() {
+    let text = "á".repeat(NAME_LIMIT);
 
-    #[test]
-    fn counts_name_characters_instead_of_bytes() {
-        let text = "á".repeat(MAX_NAME_LENGTH);
+    let name = validate_name(format!("  {text}  ")).expect("o limite deveria ser aceito");
 
-        let name = validate_name(format!("  {text}  ")).expect("o limite deveria ser aceito");
+    assert_eq!(name, text);
+    assert!(validate_name(format!("{text}á")).is_err());
+}
 
-        assert_eq!(name, text);
-        assert!(validate_name(format!("{text}á")).is_err());
-    }
+#[test]
+fn preserves_description_formatting() {
+    let text = "  Ler sobre Rust\\nFazer exercícios  ";
 
-    #[test]
-    fn preserves_description_formatting() {
-        let text = "  Ler sobre Rust\\nFazer exercícios  ";
+    let description =
+        validate_description(text.to_string()).expect("a descrição deveria ser válida");
 
-        let description =
-            validate_description(text.to_string()).expect("a descrição deveria ser válida");
+    assert_eq!(description, text);
+}
 
-        assert_eq!(description, text);
-    }
+#[test]
+fn enforces_description_length_without_trimming() {
+    let text = "🦀".repeat(DESCRIPTION_LIMIT);
 
-    #[test]
-    fn enforces_description_length_without_trimming() {
-        let text = "🦀".repeat(MAX_DESCRIPTION_LENGTH);
+    let description = validate_description(text.clone()).expect("o limite deveria ser aceito");
 
-        let description = validate_description(text.clone()).expect("o limite deveria ser aceito");
+    assert_eq!(description, text);
+    assert!(validate_description(format!("{text} ")).is_err());
+}
 
-        assert_eq!(description, text);
-        assert!(validate_description(format!("{text} ")).is_err());
-    }
+#[test]
+fn creates_task_with_validated_fields() {
+    let task = Task::new(
+        "task-1".to_string(),
+        "  Estudar Rust  ".to_string(),
+        Some("Ler sobre ownership".to_string()),
+    )
+    .expect("a tarefa deveria ser criada");
 
-    #[test]
-    fn creates_task_with_validated_fields() {
+    assert_eq!(task.id, "task-1");
+    assert_eq!(task.name, "Estudar Rust");
+    assert_eq!(task.description, Some("Ler sobre ownership".to_string()));
+}
+
+#[test]
+fn accepts_absent_and_empty_descriptions() {
+    for description in [None, Some(String::new())] {
         let task = Task::new(
             "task-1".to_string(),
-            "  Estudar Rust  ".to_string(),
-            Some("Ler sobre ownership".to_string()),
+            "Estudar Rust".to_string(),
+            description.clone(),
         )
         .expect("a tarefa deveria ser criada");
 
-        assert_eq!(task.id, "task-1");
-        assert_eq!(task.name, "Estudar Rust");
-        assert_eq!(task.description, Some("Ler sobre ownership".to_string()));
-    }
-
-    #[test]
-    fn accepts_absent_and_empty_descriptions() {
-        for description in [None, Some(String::new())] {
-            let task = Task::new(
-                "task-1".to_string(),
-                "Estudar Rust".to_string(),
-                description.clone(),
-            )
-            .expect("a tarefa deveria ser criada");
-
-            assert_eq!(task.description, description);
-        }
-    }
-
-    #[test]
-    fn rejects_task_with_invalid_name() {
-        let result = Task::new("task-1".to_string(), "   ".to_string(), None);
-
-        assert!(result.is_err());
-    }
-
-    #[test]
-    fn rejects_task_with_description_above_limit() {
-        let result = Task::new(
-            "task-1".to_string(),
-            "Estudar Rust".to_string(),
-            Some("a".repeat(MAX_DESCRIPTION_LENGTH + 1)),
-        );
-
-        assert!(result.is_err());
+        assert_eq!(task.description, description);
     }
 }
+
+#[test]
+fn rejects_task_with_invalid_name() {
+    let result = Task::new("task-1".to_string(), "   ".to_string(), None);
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn rejects_task_with_description_above_limit() {
+    let result = Task::new(
+        "task-1".to_string(),
+        "Estudar Rust".to_string(),
+        Some("a".repeat(DESCRIPTION_LIMIT + 1)),
+    );
+
+    assert!(result.is_err());
+}
 `}</Code>
-              <p>O bloco <code>mod tests</code> entrou no fim do arquivo. <code>#[cfg(test)]</code> inclui esse bloco quando o projeto é compilado para executar os testes. Cada função marcada com <code>#[test]</code> vira um caso que o Cargo executa.</p>
-              <p>No primeiro teste, <code>assert_eq!</code> compara o nome limpo com o texto esperado. Os demais conferem nomes inválidos, limites de tamanho e a diferença entre uma descrição vazia e uma descrição ausente.</p>
+              <p>Cada função com <code>#[test]</code> é um cenário. Os testes chamam as funções de validação e o construtor, conferem os limites da tarefa e distinguem uma descrição vazia de uma descrição ausente. <code>assert_eq!</code> compara um resultado com o valor esperado.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test", "tests", "macro_bang", "unwrap"]} />
+            <Glossary terms={["cfg_test", "tests", "macro_bang", "unwrap", "strings", "option", "domain_validation"]} />
           </Chapter>
           <Chapter {...chapters.rodeASuite}>
-            <p>Com os testes no fim de <code>task.rs</code>, rode a suíte dentro de <code>tasks-api</code>.</p>
+            <p>Com o módulo de testes pronto, rode a suíte dentro de <code>tasks-api</code>.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>O Cargo compila o projeto e executa os testes. No resumo do terminal, procure <code>9 passed</code>, que indica <strong>9 testes aprovados</strong>.</p>
@@ -409,15 +362,17 @@ mod tests {
 │   │   └── task/
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       └── mod.rs
 │   └── main.rs
 └── target/
 `}</Code>
-            <p>Os testes que você acabou de rodar ficam dentro de <code>task.rs</code>, no bloco <code>mod tests</code>.</p>
+            <p>Os testes que você acabou de rodar ficam em <code>domain/tests.rs</code>. O arquivo <code>domain/task.rs</code> contém a entidade e suas validações.</p>
             <Glossary terms={["modules", "cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Com as validações testadas, revise como a entidade trata nomes e descrições.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

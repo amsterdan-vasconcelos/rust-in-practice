@@ -4,4 +4,4 @@ pub mod list_tasks;
 pub mod update_task;
 
 #[cfg(test)]
-mod test_repository;
+mod tests;

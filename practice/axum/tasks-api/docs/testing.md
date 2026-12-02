@@ -36,11 +36,11 @@ cargo test app::tests
 
 ## Domínio
 
-Os nove testes inline em domain/task.rs verificam trim, espaços internos, chars() com Unicode, ausência/vazio da descrição e Task::new chamando as validações. São testes de funções simples, sem runtime ou banco. Esta versão mantém campos String e não faz validação de UUID recebido; os IDs curtos das fixtures são válidos para seu contrato atual.
+Os nove testes em `domain/tests.rs` verificam trim, espaços internos, chars() com Unicode, ausência/vazio da descrição e Task::new chamando as validações. São testes de funções simples, sem runtime ou banco. Esta versão mantém campos String e não faz validação de UUID recebido; os IDs curtos das fixtures são válidos para seu contrato atual.
 
 ## Aplicação
 
-Cada caso de uso tem testes próximos do código, e test_repository concentra InMemoryTaskRepository. O fake guarda um vetor em Mutex e possui indicadores de falha para salvar, consultar, atualizar e excluir. Não copia todas as constraints de um banco; unicidade fica no teste real do SQLite.
+Os testes da aplicação ficam em `usecases/tests/`, com um arquivo por operação. `support.rs` contém o `InMemoryTaskRepository`. Um `Arc<Mutex<Vec<Task>>>` permite que o caso de uso e o teste compartilhem o vetor, e os indicadores de falha simulam problemas de gravação, leitura, atualização ou exclusão.
 
 As verificações incluem os efeitos observáveis: criação inválida não salva, atualização inválida e falha de persistência não mudam o registro, tarefa ausente não é inserida e exclusão preserva outras tarefas. A atualização tem cenários separados para uma nova descrição e a remoção do valor anterior; ambos conferem que a segunda tarefa não mudou. Esses testes continuam recebendo strings e validando na aplicação, como exige esta primeira aula.
 
@@ -58,7 +58,7 @@ Cada cenário usa um Database :memory: próprio. Dados inválidos e DROP TABLE s
 
 ## HTTP
 
-app/tests mantém arquivos por operação, declarados por mod.rs. support centraliza o router com banco em memória, o construtor de Request, a leitura de texto/JSON, a contagem de linhas e a criação de dados usados como preparação. Os helpers específicos de PUT/DELETE só definem método/caminho e delegam o envio ao helper comum.
+`app/tests` mantém arquivos por operação, declarados em `mod.rs`. Criação e atualização têm arquivos separados para cenários de sucesso e de erro. support centraliza o router com banco em memória, o construtor de Request, a leitura de texto/JSON, a contagem de linhas e a criação de dados usados como preparação. Os helpers específicos de PUT/DELETE só definem método/caminho e delegam o envio ao helper comum.
 
 Os handlers continuam usando Json e Path nativos do Axum. O helper json_body é exclusivo dos testes: confere Content-Type e lê a resposta; não é ApiJson nem um novo extrator da aplicação. Erros permanecem texto simples e são lidos por text_body.
 
@@ -93,35 +93,35 @@ Os blocos das aulas e o baseline acompanham a revisão para preservar a reprodu�
 ### Domínio — 9
 
 ```text
-features::task::domain::task::tests::accepts_absent_and_empty_descriptions
-features::task::domain::task::tests::counts_name_characters_instead_of_bytes
-features::task::domain::task::tests::creates_task_with_validated_fields
-features::task::domain::task::tests::enforces_description_length_without_trimming
-features::task::domain::task::tests::preserves_description_formatting
-features::task::domain::task::tests::rejects_empty_and_whitespace_only_names
-features::task::domain::task::tests::rejects_task_with_description_above_limit
-features::task::domain::task::tests::rejects_task_with_invalid_name
-features::task::domain::task::tests::trims_name_and_preserves_internal_spaces
+features::task::domain::tests::accepts_absent_and_empty_descriptions
+features::task::domain::tests::counts_name_characters_instead_of_bytes
+features::task::domain::tests::creates_task_with_validated_fields
+features::task::domain::tests::enforces_description_length_without_trimming
+features::task::domain::tests::preserves_description_formatting
+features::task::domain::tests::rejects_empty_and_whitespace_only_names
+features::task::domain::tests::rejects_task_with_description_above_limit
+features::task::domain::tests::rejects_task_with_invalid_name
+features::task::domain::tests::trims_name_and_preserves_internal_spaces
 ```
 
 ### Aplicação — 15
 
 ```text
-features::task::app::usecases::create_task::tests::creates_and_saves_a_valid_task
-features::task::app::usecases::create_task::tests::rejects_invalid_description_without_saving
-features::task::app::usecases::create_task::tests::rejects_invalid_name_without_saving
-features::task::app::usecases::create_task::tests::returns_repository_failure
-features::task::app::usecases::delete_task::tests::deletes_only_requested_task
-features::task::app::usecases::delete_task::tests::missing_task_returns_not_found_without_changing_others
-features::task::app::usecases::delete_task::tests::returns_repository_failure
-features::task::app::usecases::list_tasks::tests::returns_empty_when_no_tasks_exist
-features::task::app::usecases::list_tasks::tests::returns_repository_failure
-features::task::app::usecases::list_tasks::tests::returns_saved_tasks
-features::task::app::usecases::update_task::tests::invalid_fields_leave_task_unchanged
-features::task::app::usecases::update_task::tests::removes_previous_description
-features::task::app::usecases::update_task::tests::returns_none_without_inserting_missing_task
-features::task::app::usecases::update_task::tests::returns_repository_failure
-features::task::app::usecases::update_task::tests::updates_only_requested_task_and_preserves_identity
+features::task::app::usecases::tests::create_task::creates_and_saves_a_valid_task
+features::task::app::usecases::tests::create_task::rejects_invalid_description_without_saving
+features::task::app::usecases::tests::create_task::rejects_invalid_name_without_saving
+features::task::app::usecases::tests::create_task::returns_repository_failure
+features::task::app::usecases::tests::delete_task::deletes_only_requested_task
+features::task::app::usecases::tests::delete_task::missing_task_returns_not_found_without_changing_others
+features::task::app::usecases::tests::delete_task::returns_repository_failure
+features::task::app::usecases::tests::list_tasks::returns_empty_when_no_tasks_exist
+features::task::app::usecases::tests::list_tasks::returns_repository_failure
+features::task::app::usecases::tests::list_tasks::returns_saved_tasks
+features::task::app::usecases::tests::update_task::invalid_fields_leave_task_unchanged
+features::task::app::usecases::tests::update_task::removes_previous_description
+features::task::app::usecases::tests::update_task::returns_none_without_inserting_missing_task
+features::task::app::usecases::tests::update_task::returns_repository_failure
+features::task::app::usecases::tests::update_task::updates_only_requested_task_and_preserves_identity
 ```
 
 ### SQLite — 15
@@ -156,9 +156,9 @@ features::task::infra::services::tests::creates_and_persists_task_through_servic
 app::tests::create_task::accepts_absent_description
 app::tests::create_task::creates_and_persists_task
 app::tests::create_task::native_json_ignores_unknown_fields
-app::tests::create_task::persistence_failure_returns_internal_server_error
-app::tests::create_task::rejects_invalid_fields_without_saving
-app::tests::create_task::uses_native_json_rejections
+app::tests::create_task_errors::persistence_failure_returns_internal_server_error
+app::tests::create_task_errors::rejects_invalid_fields_without_saving
+app::tests::create_task_errors::uses_native_json_rejections
 app::tests::delete_task::deletes_only_requested_task_and_returns_empty_body
 app::tests::delete_task::missing_task_returns_not_found
 app::tests::delete_task::persistence_failure_returns_internal_server_error
@@ -166,9 +166,9 @@ app::tests::list_tasks::listing_failure_returns_internal_server_error
 app::tests::list_tasks::lists_created_tasks
 app::tests::list_tasks::lists_empty_collection
 app::tests::update_task::absent_or_null_description_removes_previous_value
-app::tests::update_task::missing_task_returns_not_found
-app::tests::update_task::persistence_failure_returns_internal_server_error
-app::tests::update_task::rejects_invalid_requests_without_changing_task
+app::tests::update_task_errors::missing_task_returns_not_found
+app::tests::update_task_errors::persistence_failure_returns_internal_server_error
+app::tests::update_task_errors::rejects_invalid_requests_without_changing_task
 app::tests::update_task::updates_task_and_preserves_id
 ```
 

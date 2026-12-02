@@ -102,7 +102,8 @@ pub trait TaskRepository {
 │   │       │   └── mod.rs
 │   │       ├── domain/
 │   │       │   ├── mod.rs
-│   │       │   └── task.rs
+│   │       │   ├── task.rs
+│   │       │   └── tests.rs
 │   │       └── mod.rs
 │   └── main.rs
 └── target/
@@ -110,6 +111,7 @@ pub trait TaskRepository {
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Antes de implementar a criação, confira o que o contrato pede ao repositório.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

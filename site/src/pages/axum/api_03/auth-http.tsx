@@ -466,7 +466,10 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             <Glossary terms={["dto", "extractors", "refresh_token", "router"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
-            <p>As rotas da conta estão prontas. Separe cadastro, login e renovação do logout protegido. Monte as camadas de HTTP e exporte o contrato a partir do mesmo router.</p>
+            <p>As rotas da conta estão prontas. Separe cadastro, login e renovação do logout protegido. Monte as camadas de HTTP e exporte o contrato a partir do mesmo router. Na raiz do projeto, crie a pasta que vai receber o router.</p>
+            <Code language="bash">{`mkdir -p src/app
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app</code>.</p>
             <Subchapter title={<code>src/app/mod.rs</code>}>
               <Code language="rust" path="src/app/mod.rs">{`pub mod router;
 `}</Code>

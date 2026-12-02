@@ -15,11 +15,11 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie as pastas da infraestrutura HTTP" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos HTTP" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Configure as origens com CORS" },
+  { id: "declare-os-modulos", title: "3. Defina os erros do HTTP" },
   { id: "prepare-o-formato-das-rejeicoes-http", title: "4. Prepare o formato das rejeições HTTP" },
-  { id: "defina-host-e-origem", title: "5. Defina host e origem" },
-  { id: "confira-as-politicas-e-as-mensagens", title: "6. Confira as políticas e as mensagens" },
+  { id: "defina-host-e-origem", title: "5. Valide o host da requisição" },
+  { id: "confira-as-politicas-e-as-mensagens", title: "6. Teste os hosts permitidos" },
   { id: "prepare-os-modulos-da-configuracao", title: "7. Prepare a pasta e os módulos de configuração" },
   { id: "valide-as-entradas-do-processo", title: "8. Valide as entradas do processo" },
   { id: "reuna-a-configuracao-da-aplicacao", title: "9. Reúna a configuração da aplicação" },
@@ -41,7 +41,7 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>Ao trocar de máquina, você pode querer outra porta ou outro arquivo de banco. Vamos ler esses valores uma vez na inicialização, validá-los e manter o segredo que assina os tokens fora do código.</p>
           <Chapter {...chapters[0]}>
-            <p>Na pasta authentication-and-configuration, substitua Cargo.toml pela versão abaixo. O Cargo resolve, baixa se necessário e compila as crates quando você roda cargo test ou cargo run.</p>
+            <p>Para ler a configuração e preparar as respostas HTTP, declare as dependências em <code>authentication-and-configuration/Cargo.toml</code>. Substitua o arquivo pela versão completa abaixo. Quando você rodar <code>cargo test</code> ou <code>cargo run</code>, o Cargo baixa as crates que estiverem faltando e compila o projeto.</p>
             <Subchapter title={<code>Cargo.toml</code>}>
               <Code language="toml" path="Cargo.toml" checkpoint>{`[package]
 name = "todo-api"
@@ -63,30 +63,21 @@ url = "2.5.8"
 utoipa = "6"
 uuid = { version = "1.29.2", features = ["v4"] }
 `}</Code>
-              <p>Este é o manifesto cumulativo. Os recursos habilitados nesta aula estão descritos a seguir.</p>
             </Subchapter>
-            <p>macros habilita os testes assíncronos. rt-multi-thread fornece o runtime. time disponibiliza prazos e sync libera primitivas de coordenação.</p>
-            <p>Axum fornece os tipos HTTP e, nas próximas aulas, o roteador e os extratores.</p>
-            <p>dotenvy interpreta a sintaxe do .env, com comentários e valores entre aspas.</p>
-            <p>A feature derive gera Serialize e Deserialize. Vamos usá-las para montar respostas e, adiante, ler o JSON de entrada.</p>
-            <p>serde_json lê e grava JSON. Os testes inspecionam as respostas e o binário vai usá-la para exportar o OpenAPI.</p>
-            <p>cors libera a camada de origens. timeout já entra aqui porque o conversor de erros reconhece o tipo de erro de prazo do Tower HTTP.</p>
-            <p>tracing registra eventos com campos estruturados.</p>
-            <p>A feature env-filter habilita EnvFilter para interpretar expressões de nível como RUST_LOG=info.</p>
-            <p>url ajuda a interpretar as origens HTTP e os nomes aceitos no host.</p>
-            <p>utoipa gera a descrição OpenAPI dos tipos e respostas com ToSchema.</p>
+            <p>As dependências novas cuidam de três partes da aula.</p>
+            <ul>
+              <li><strong>Leitura de configuração.</strong> <code>dotenvy</code> lê o arquivo <code>.env</code>, incluindo comentários e valores entre aspas. <code>url</code> interpreta origens e ajuda a validar os hosts permitidos.</li>
+              <li><strong>Respostas HTTP.</strong> <code>axum</code> fornece tipos como <code>StatusCode</code> e <code>IntoResponse</code>. A feature <code>derive</code> de <code>serde</code> gera implementações de <code>Serialize</code> e <code>Deserialize</code>. Nesta aula usamos <code>Serialize</code> no corpo de erro. <code>serde_json</code> trabalha com JSON e, mais adiante, será usado para exportar o contrato OpenAPI. <code>utoipa</code> descreve o formato desse corpo com <code>ToSchema</code>.</li>
+              <li><strong>Políticas e logs.</strong> Em <code>tower-http</code>, <code>cors</code> disponibiliza <code>CorsLayer</code> e <code>timeout</code> fornece o tipo de erro que identifica um prazo de leitura esgotado. <code>tracing</code> registra eventos com campos estruturados. A feature <code>env-filter</code> de <code>tracing-subscriber</code> disponibiliza <code>EnvFilter</code> para interpretar valores como <code>RUST_LOG=info</code>.</li>
+            </ul>
+            <p>Em <code>tokio</code>, <code>macros</code> habilita <code>#[tokio::test]</code> e <code>rt-multi-thread</code> fornece o runtime multithread. As adições são <code>time</code>, para medir e limitar prazos, e <code>sync</code>, que oferece primitivas de coordenação como o semáforo usado mais adiante.</p>
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Comece pela infraestrutura que vai tratar erros HTTP, hosts e origens. Crie as pastas abaixo na raiz do projeto.</p>
+            <p>Um frontend aberto em <code>http://localhost:5173</code> precisa de permissão para chamar a API em outra origem. Comece pela política de CORS. Na raiz do projeto, crie a pasta que vai receber essa política.</p>
             <Code language="bash">{`mkdir -p src/infra/http/cors
-mkdir -p src/infra/http/error
-mkdir -p src/infra/http/hosts
 `}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Declare a infraestrutura no ponto de entrada e depois registre seus módulos de HTTP.</p>
+            <p>A opção <code>-p</code> também cria as pastas intermediárias. No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/cors</code>.</p>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs">{`mod features;
 mod infra;
@@ -104,11 +95,9 @@ fn main() {
               <p>Esta declaração faz o Rust carregar <code>http</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod cors;
-pub mod error;
-pub mod hosts;
+              <Code language="rust" path="src/infra/http/mod.rs">{`pub mod cors;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>cors</code>, <code>error</code>, <code>hosts</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Registre <code>cors</code> como o primeiro módulo de HTTP. Ele vai expor a configuração de origens para a aplicação.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/cors/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/cors/mod.rs">{`mod config;
@@ -117,30 +106,192 @@ pub use crate::infra::http::cors::config::{CorsConfig, CorsConfigError};
 `}</Code>
               <p>Declare os arquivos que compõem <code>cors</code> nesta etapa.</p>
             </Subchapter>
+            <Subchapter title={<code>src/infra/http/cors/config.rs</code>}>
+              <Code language="rust" path="src/infra/http/cors/config.rs" checkpoint>{`use std::str::FromStr;
+
+use axum::http::{
+    HeaderValue, Method,
+    header::{AUTHORIZATION, CONTENT_TYPE},
+};
+use thiserror::Error;
+use tower_http::cors::CorsLayer;
+use url::Url;
+
+#[derive(Debug)]
+pub struct CorsConfig {
+    pub(super) origins: Vec<HeaderValue>,
+}
+
+#[derive(Debug, Error)]
+pub enum CorsConfigError {
+    #[error("CORS_ALLOWED_ORIGINS deve conter pelo menos uma origem")]
+    EmptyOrigins,
+
+    #[error("origem CORS inválida: {0}; use http(s)://host[:porta], sem caminho ou barra final")]
+    InvalidOrigin(String),
+}
+
+impl CorsConfig {
+    pub fn into_layer(self) -> CorsLayer {
+        CorsLayer::new()
+            .allow_origin(self.origins)
+            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+            .allow_headers([CONTENT_TYPE, AUTHORIZATION])
+    }
+}
+
+impl Default for CorsConfig {
+    fn default() -> Self {
+        Self {
+            origins: vec![
+                HeaderValue::from_static("http://localhost:5173"),
+                HeaderValue::from_static("http://127.0.0.1:5173"),
+            ],
+        }
+    }
+}
+
+impl FromStr for CorsConfig {
+    type Err = CorsConfigError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        if value.trim().is_empty() {
+            return Err(CorsConfigError::EmptyOrigins);
+        }
+
+        let origins = value
+            .split(',')
+            .map(|origin| parse_origin(origin.trim()))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(Self { origins })
+    }
+}
+
+fn parse_origin(value: &str) -> Result<HeaderValue, CorsConfigError> {
+    let invalid = || CorsConfigError::InvalidOrigin(value.to_string());
+    let (_, authority) = value.split_once("://").ok_or_else(invalid)?;
+
+    // Verifica a forma original antes de o parser normalizar caminhos e caracteres.
+    if authority.contains(['/', '\\\\', '?', '#', '@'])
+        || authority.ends_with(':')
+        || value
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+    {
+        return Err(invalid());
+    }
+
+    let url = Url::parse(value).map_err(|_| invalid())?;
+    if !matches!(url.scheme(), "http" | "https") || !url.has_host() {
+        return Err(invalid());
+    }
+
+    HeaderValue::from_str(&url.origin().ascii_serialization()).map_err(|_| invalid())
+}
+`}</Code>
+              <p>Converta a lista de origens em valores reconhecidos pelo navegador e construa a camada CORS. A comparação inclui esquema e porta, por isso localhost em duas portas representa duas origens.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/cors/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/cors/mod.rs" checkpoint>{`mod config;
+
+pub use crate::infra::http::cors::config::{CorsConfig, CorsConfigError};
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão existente de <code>cors/mod.rs</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/cors/tests.rs</code>}>
+              <Code language="rust" path="src/infra/http/cors/tests.rs" checkpoint>{`use crate::infra::http::cors::*;
+
+#[test]
+fn parses_explicit_origins_separated_by_commas() {
+    let config: CorsConfig = " https://todo.example.com, http://localhost:3000 "
+        .parse()
+        .expect("as origens deveriam ser válidas");
+
+    assert_eq!(
+        config.origins,
+        ["https://todo.example.com", "http://localhost:3000"]
+    );
+}
+
+#[test]
+fn rejects_empty_configuration() {
+    assert!(matches!(
+        " ".parse::<CorsConfig>(),
+        Err(CorsConfigError::EmptyOrigins)
+    ));
+}
+
+#[test]
+fn rejects_invalid_origins_before_building_layer() {
+    for origin in [
+        "*",
+        "null",
+        "localhost:5173",
+        "ftp://localhost",
+        "http://:5173",
+        "http://localhost:abc",
+        "http://localhost:99999",
+        "http://localhost:",
+        "http:///localhost",
+        "http://local host:5173",
+        "http://local\\thost:5173",
+        "http://localhost:5173\\\\tasks",
+        "http://localhost:5173/",
+        "http://localhost:5173/tasks",
+        "http://localhost:5173/tasks/..",
+        "http://localhost:5173?",
+        "http://localhost:5173#",
+        "http://localhost:5173?query=1",
+        "http://localhost:5173#fragment",
+        "http://user:password@localhost:5173",
+        "http://@localhost:5173",
+        "http://localhost:5173,",
+        "http://localhost:5173\\nX-Header: invalid",
+    ] {
+        assert!(origin.parse::<CorsConfig>().is_err(), "{origin:?}");
+    }
+}
+
+#[test]
+fn normalizes_origins_to_browser_representation() {
+    for (input, expected) in [
+        ("http://LOCALHOST:80", "http://localhost"),
+        ("HTTPS://TODO.EXAMPLE.COM:443", "https://todo.example.com"),
+        ("http://localhost:5173", "http://localhost:5173"),
+        ("http://[::1]:80", "http://[::1]"),
+        ("http://[::1]:5173", "http://[::1]:5173"),
+    ] {
+        let config: CorsConfig = input.parse().expect("a origem deveria ser válida");
+        assert_eq!(config.origins, [expected], "{input}");
+    }
+}
+`}</Code>
+              <p>Os testes conferem a leitura da lista de origens, a rejeição de uma lista vazia ou inválida e a normalização feita pelo navegador. Por exemplo, <code>http://LOCALHOST:80</code> vira <code>http://localhost</code>, pois a porta 80 já é a padrão de HTTP.</p>
+            </Subchapter>
+            <Glossary terms={["cors", "http", "middleware", "modules", "fallible_conversion", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[2]}>
+            <p>Com CORS definido, prepare o tipo que representa as falhas do HTTP. Na raiz do projeto, crie a pasta de erros e acrescente seu módulo ao lado de <code>cors</code>.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/error
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/error</code>.</p>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs">{`pub mod cors;
+pub mod error;
+`}</Code>
+              <p>Substitua o arquivo por esta versão para manter <code>cors</code> e registrar <code>error</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/error/mod.rs">{`mod api_error;
-mod rejections;
-mod response;
 
 pub use crate::infra::http::error::api_error::ApiError;
-pub use crate::infra::http::error::response::ErrorResponse;
 `}</Code>
-              <p>Declare os arquivos que compõem <code>error</code> nesta etapa.</p>
+              <p>Registre <code>api_error</code> e reexporte <code>ApiError</code> pelo módulo <code>error</code>.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/http/hosts/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/hosts/mod.rs">{`mod authority;
-mod config;
-mod validation;
-
-pub use crate::infra::http::hosts::config::{HostsConfig, HostsConfigError};
-pub use crate::infra::http::hosts::validation::validate;
-`}</Code>
-              <p>Declare os arquivos que compõem <code>hosts</code> nesta etapa.</p>
-            </Subchapter>
-            <Glossary terms={["modules"]} />
-          </Chapter>
-          <Chapter {...chapters[3]}>
-            <p>Comece pelo código global que define como o cliente recebe um erro. O restante do HTTP vai reutilizar o mesmo status e o envelope JSON.</p>
             <Subchapter title={<code>src/infra/http/error/api_error.rs</code>}>
               <Code language="rust" path="src/infra/http/error/api_error.rs" checkpoint>{`use axum::http::StatusCode;
 
@@ -160,7 +311,21 @@ pub enum ApiError {
     Unauthorized(String),
 }
 `}</Code>
-              <p>Este arquivo reúne os tipos e a lógica usados pelos próximos blocos do capítulo. Observe os dados que entram e o resultado que os módulos ao redor podem usar.</p>
+              <p><code>ApiError</code> dá um nome a cada falha. Uma rejeição de JSON guarda o status e a mensagem do extrator, enquanto <code>Internal</code> guarda a causa técnica para os logs. No próximo capítulo, vamos transformar essas variantes em respostas.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "http", "enum_match", "error_source"]} />
+          </Chapter>
+          <Chapter {...chapters[3]}>
+            <p>Com <code>ApiError</code> definido, complete a pasta de erros. A resposta vai ter um status HTTP e um corpo JSON com <code>code</code> e <code>message</code>.</p>
+            <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/error/mod.rs">{`mod api_error;
+mod rejections;
+mod response;
+
+pub use crate::infra::http::error::api_error::ApiError;
+pub use crate::infra::http::error::response::ErrorResponse;
+`}</Code>
+              <p>Acrescente <code>response</code> e <code>rejections</code> para carregar os dois arquivos deste capítulo.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/error/response.rs</code>}>
               <Code language="rust" path="src/infra/http/error/response.rs" checkpoint>{`use crate::{config::http::BODY_TIMEOUT, infra::http::error::ApiError};
@@ -259,7 +424,7 @@ impl IntoResponse for ApiError {
     }
 }
 `}</Code>
-              <p>Concentre aqui o par status e JSON. Quando houver causa técnica, registre-a para diagnóstico e devolva ao cliente um código e uma mensagem estáveis.</p>
+              <p>Use o status para indicar a categoria da falha e o JSON para dar um código estável e uma mensagem ao cliente. A mensagem de prazo usa <code>BODY_TIMEOUT</code>, que será declarado em <code>src/config/http.rs</code> nesta aula.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/error/rejections.rs</code>}>
               <Code language="rust" path="src/infra/http/error/rejections.rs" checkpoint>{`use crate::infra::http::error::ApiError;
@@ -301,10 +466,63 @@ fn is_body_timeout(error: &(dyn std::error::Error + 'static)) -> bool {
 `}</Code>
               <p>O extrator do Axum informa status e mensagem de uma entrada que falhou. Antes de converter uma rejeição JSON, percorra as causas em busca do timeout de leitura para produzir o status adequado.</p>
             </Subchapter>
-            <Glossary terms={["http", "json", "into_response", "error_source"]} />
+            <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/error/mod.rs" checkpoint>{`mod api_error;
+mod rejections;
+mod response;
+
+pub use crate::infra::http::error::api_error::ApiError;
+pub use crate::infra::http::error::response::ErrorResponse;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão existente de <code>error/mod.rs</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/error/tests.rs</code>}>
+              <Code language="rust" path="src/infra/http/error/tests.rs" checkpoint>{`use crate::infra::http::error::*;
+use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
+#[tokio::test]
+async fn internal_error_does_not_expose_its_cause_in_response() {
+    let cause = std::io::Error::other("detalhe interno do banco");
+    let response = ApiError::Internal(Box::new(cause)).into_response();
+
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let body = to_bytes(response.into_body(), 1024)
+        .await
+        .expect("o corpo da resposta de erro deveria ser legível");
+    assert_eq!(
+        body.as_ref(),
+        br#"{"code":"internal_error","message":"erro interno do servidor"}"#
+    );
+}
+`}</Code>
+              <p>O teste injeta um erro com o texto “detalhe interno do banco” e confere o status <code>500</code> e o corpo JSON inteiro. Assim, verifica que a resposta usa a mensagem pública “erro interno do servidor”. Rode a suíte ao fim da aula, quando <code>BODY_TIMEOUT</code> estiver disponível.</p>
+            </Subchapter>
+            <Glossary terms={["http", "json", "into_response", "error_source", "tests"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
-            <p>O host identifica o destino da requisição. A origem indica de qual página parte uma chamada do navegador. Valide cada valor antes de usá-lo para configurar as políticas do servidor.</p>
+            <p>CORS olha a origem da página que fez a chamada. Agora vamos validar o destino informado pela própria requisição. Na raiz do projeto, execute o comando abaixo para criar a pasta <code>hosts</code>. Vamos usar <code>ApiError</code> para rejeitar destinos inválidos ou fora da lista.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/hosts
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/hosts</code>.</p>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod cors;
+pub mod error;
+pub mod hosts;
+`}</Code>
+              <p>Mantenha os módulos anteriores e acrescente <code>hosts</code> para expor a política de destinos.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/hosts/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/hosts/mod.rs">{`mod authority;
+mod config;
+mod validation;
+
+pub use crate::infra::http::hosts::config::{HostsConfig, HostsConfigError};
+pub use crate::infra::http::hosts::validation::validate;
+`}</Code>
+              <p>Declare os arquivos que compõem <code>hosts</code> nesta etapa.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/hosts/authority.rs</code>}>
               <Code language="rust" path="src/infra/http/hosts/authority.rs" checkpoint>{`use std::str::FromStr;
 
@@ -520,109 +738,10 @@ fn resolve_authority(
 `}</Code>
               <p>Compare o destino usado na requisição com a lista de hosts permitidos. O código também evita aceitar uma autoridade ambígua quando mais de uma fonte descreve hosts conflitantes.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/http/cors/config.rs</code>}>
-              <Code language="rust" path="src/infra/http/cors/config.rs" checkpoint>{`use std::str::FromStr;
-
-use axum::http::{
-    HeaderValue, Method,
-    header::{AUTHORIZATION, CONTENT_TYPE},
-};
-use thiserror::Error;
-use tower_http::cors::CorsLayer;
-use url::Url;
-
-#[derive(Debug)]
-pub struct CorsConfig {
-    pub(super) origins: Vec<HeaderValue>,
-}
-
-#[derive(Debug, Error)]
-pub enum CorsConfigError {
-    #[error("CORS_ALLOWED_ORIGINS deve conter pelo menos uma origem")]
-    EmptyOrigins,
-
-    #[error("origem CORS inválida: {0}; use http(s)://host[:porta], sem caminho ou barra final")]
-    InvalidOrigin(String),
-}
-
-impl CorsConfig {
-    pub fn into_layer(self) -> CorsLayer {
-        CorsLayer::new()
-            .allow_origin(self.origins)
-            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
-            .allow_headers([CONTENT_TYPE, AUTHORIZATION])
-    }
-}
-
-impl Default for CorsConfig {
-    fn default() -> Self {
-        Self {
-            origins: vec![
-                HeaderValue::from_static("http://localhost:5173"),
-                HeaderValue::from_static("http://127.0.0.1:5173"),
-            ],
-        }
-    }
-}
-
-impl FromStr for CorsConfig {
-    type Err = CorsConfigError;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        if value.trim().is_empty() {
-            return Err(CorsConfigError::EmptyOrigins);
-        }
-
-        let origins = value
-            .split(',')
-            .map(|origin| parse_origin(origin.trim()))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        Ok(Self { origins })
-    }
-}
-
-fn parse_origin(value: &str) -> Result<HeaderValue, CorsConfigError> {
-    let invalid = || CorsConfigError::InvalidOrigin(value.to_string());
-    let (_, authority) = value.split_once("://").ok_or_else(invalid)?;
-
-    // Verifica a forma original antes de o parser normalizar caminhos e caracteres.
-    if authority.contains(['/', '\\\\', '?', '#', '@'])
-        || authority.ends_with(':')
-        || value
-            .chars()
-            .any(|character| character.is_whitespace() || character.is_control())
-    {
-        return Err(invalid());
-    }
-
-    let url = Url::parse(value).map_err(|_| invalid())?;
-    if !matches!(url.scheme(), "http" | "https") || !url.has_host() {
-        return Err(invalid());
-    }
-
-    HeaderValue::from_str(&url.origin().ascii_serialization()).map_err(|_| invalid())
-}
-`}</Code>
-              <p>Converta a lista de origens em valores reconhecidos pelo navegador e construa a camada CORS. A comparação inclui esquema e porta, por isso localhost em duas portas representa duas origens.</p>
-            </Subchapter>
-            <Glossary terms={["cors", "http", "middleware"]} />
+            <Glossary terms={["http", "fallible_conversion", "middleware", "modules"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
-            <p>Antes de usar as políticas na configuração, verifique quais entradas elas aceitam e o que uma resposta de erro revela ao cliente.</p>
-            <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/error/mod.rs" checkpoint>{`mod api_error;
-mod rejections;
-mod response;
-
-pub use crate::infra::http::error::api_error::ApiError;
-pub use crate::infra::http::error::response::ErrorResponse;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Acrescente o módulo de testes à versão existente de <code>error/mod.rs</code>.</p>
-            </Subchapter>
+            <p>Antes de levar a lista de destinos à configuração da aplicação, confira os hosts padrão e o que acontece quando alguém fornece uma lista própria.</p>
             <Subchapter title={<code>src/infra/http/hosts/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/hosts/mod.rs" checkpoint>{`mod authority;
 mod config;
@@ -635,36 +754,6 @@ pub use crate::infra::http::hosts::validation::validate;
 mod tests;
 `}</Code>
               <p>Acrescente o módulo de testes à versão existente de <code>hosts/mod.rs</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/http/cors/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/cors/mod.rs" checkpoint>{`mod config;
-
-pub use crate::infra::http::cors::config::{CorsConfig, CorsConfigError};
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Acrescente o módulo de testes à versão existente de <code>cors/mod.rs</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/http/error/tests.rs</code>}>
-              <Code language="rust" path="src/infra/http/error/tests.rs" checkpoint>{`use crate::infra::http::error::*;
-use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
-#[tokio::test]
-async fn internal_error_does_not_expose_its_cause_in_response() {
-    let cause = std::io::Error::other("detalhe interno do banco");
-    let response = ApiError::Internal(Box::new(cause)).into_response();
-
-    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
-    let body = to_bytes(response.into_body(), 1024)
-        .await
-        .expect("o corpo da resposta de erro deveria ser legível");
-    assert_eq!(
-        body.as_ref(),
-        br#"{"code":"internal_error","message":"erro interno do servidor"}"#
-    );
-}
-`}</Code>
-              <p>O teste <code>internal_error_does_not_expose_its_cause_in_response</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/hosts/tests.rs</code>}>
               <Code language="rust" path="src/infra/http/hosts/tests.rs" checkpoint>{`use crate::infra::http::hosts::{HostsConfig, HostsConfigError, authority::Hostname};
@@ -724,80 +813,10 @@ fn rejects_empty_configuration_and_invalid_hosts() {
 `}</Code>
               <p>Este arquivo verifica 3 cenários, entre eles <code>defaults_allow_only_local_hosts</code>, <code>parses_explicit_hosts_and_normalizes_names_and_addresses</code>, <code>rejects_empty_configuration_and_invalid_hosts</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/http/cors/tests.rs</code>}>
-              <Code language="rust" path="src/infra/http/cors/tests.rs" checkpoint>{`use crate::infra::http::cors::*;
-
-#[test]
-fn parses_explicit_origins_separated_by_commas() {
-    let config: CorsConfig = " https://todo.example.com, http://localhost:3000 "
-        .parse()
-        .expect("as origens deveriam ser válidas");
-
-    assert_eq!(
-        config.origins,
-        ["https://todo.example.com", "http://localhost:3000"]
-    );
-}
-
-#[test]
-fn rejects_empty_configuration() {
-    assert!(matches!(
-        " ".parse::<CorsConfig>(),
-        Err(CorsConfigError::EmptyOrigins)
-    ));
-}
-
-#[test]
-fn rejects_invalid_origins_before_building_layer() {
-    for origin in [
-        "*",
-        "null",
-        "localhost:5173",
-        "ftp://localhost",
-        "http://:5173",
-        "http://localhost:abc",
-        "http://localhost:99999",
-        "http://localhost:",
-        "http:///localhost",
-        "http://local host:5173",
-        "http://local\\thost:5173",
-        "http://localhost:5173\\\\tasks",
-        "http://localhost:5173/",
-        "http://localhost:5173/tasks",
-        "http://localhost:5173/tasks/..",
-        "http://localhost:5173?",
-        "http://localhost:5173#",
-        "http://localhost:5173?query=1",
-        "http://localhost:5173#fragment",
-        "http://user:password@localhost:5173",
-        "http://@localhost:5173",
-        "http://localhost:5173,",
-        "http://localhost:5173\\nX-Header: invalid",
-    ] {
-        assert!(origin.parse::<CorsConfig>().is_err(), "{origin:?}");
-    }
-}
-
-#[test]
-fn normalizes_origins_to_browser_representation() {
-    for (input, expected) in [
-        ("http://LOCALHOST:80", "http://localhost"),
-        ("HTTPS://TODO.EXAMPLE.COM:443", "https://todo.example.com"),
-        ("http://localhost:5173", "http://localhost:5173"),
-        ("http://[::1]:80", "http://[::1]"),
-        ("http://[::1]:5173", "http://[::1]:5173"),
-    ] {
-        let config: CorsConfig = input.parse().expect("a origem deveria ser válida");
-        assert_eq!(config.origins, [expected], "{input}");
-    }
-}
-`}</Code>
-              <p>Este arquivo verifica 4 cenários, entre eles <code>parses_explicit_origins_separated_by_commas</code>, <code>rejects_empty_configuration</code>, <code>rejects_invalid_origins_before_building_layer</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
-            </Subchapter>
-            <Glossary terms={["tests", "http_tests", "cors"]} />
+            <Glossary terms={["tests", "http_tests", "cfg_test"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
-            <p>Com a infraestrutura HTTP pronta, passe para a leitura das variáveis do processo.</p>
+            <p>Com os módulos de CORS, erros e hosts no lugar, prepare a leitura das variáveis do processo. A configuração vai reunir as políticas HTTP e definir valores compartilhados, como <code>BODY_TIMEOUT</code>.</p>
             <Subchapter title="Crie a pasta desta etapa">
               <Code language="bash">{`mkdir -p src/config
 `}</Code>

@@ -15,9 +15,9 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
-  { id: "cubra-entradas-e-os-casos-de-paginacao", title: "4. Cubra entradas e os casos de paginação" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Teste entradas inválidas e rotas inexistentes" },
+  { id: "declare-os-modulos", title: "3. Confira a paginação" },
+  { id: "cubra-entradas-e-os-casos-de-paginacao", title: "4. Teste limites do corpo e dos campos" },
   { id: "exercite-politicas-de-host-e-origem", title: "5. Exercite políticas de host e origem" },
   { id: "exercite-a-capacidade-e-os-prazos", title: "6. Exercite a capacidade e os prazos" },
   { id: "confira-o-que-entra-no-log", title: "7. Confira o que entra no log" },
@@ -78,31 +78,13 @@ tokio = { version = "1.54.1", features = ["test-util"] }
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/app/tests/concurrency
-mkdir -p src/app/tests/hosts
-mkdir -p src/app/tests/limits
-mkdir -p src/app/tests/pagination
-mkdir -p src/app/tests/request_logs
-`}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <p>Comece pelos erros de entrada e pelas chamadas a rotas inexistentes. Os dois arquivos ficam em <code>src/app/tests/</code>, que já existe.</p>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod authentication;
-mod availability;
-mod concurrency;
-mod cors;
-mod deadlines;
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
 mod fallbacks;
-mod hosts;
-mod limits;
 mod lists;
 mod ownership;
-mod pagination;
 mod refresh;
-mod request_logs;
 mod request_validation;
 mod signin;
 mod signout;
@@ -110,51 +92,8 @@ mod signup;
 mod support;
 mod tasks;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>authentication</code>, <code>availability</code>, <code>concurrency</code>, <code>cors</code>, <code>deadlines</code>, <code>fallbacks</code>, <code>hosts</code>, <code>limits</code>, <code>lists</code>, <code>ownership</code>, <code>pagination</code>, <code>refresh</code>, <code>request_logs</code>, <code>request_validation</code>, <code>signin</code>, <code>signout</code>, <code>signup</code>, <code>support</code>, <code>tasks</code>.</p>
+              <p>Acrescente <code>request_validation</code> e <code>fallbacks</code> para carregar os dois arquivos deste capítulo.</p>
             </Subchapter>
-            <Subchapter title={<code>src/app/tests/concurrency/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/concurrency/mod.rs" checkpoint>{`mod capacity;
-mod recovery;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>capacity</code>, <code>recovery</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/hosts/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/hosts/mod.rs" checkpoint>{`mod authorities;
-mod configuration;
-mod mutations;
-mod requests;
-mod schemas;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>authorities</code>, <code>configuration</code>, <code>mutations</code>, <code>requests</code>, <code>schemas</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/limits/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/limits/mod.rs" checkpoint>{`mod body;
-mod fields;
-mod schemas;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>body</code>, <code>fields</code>, <code>schemas</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/pagination/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/pagination/mod.rs" checkpoint>{`mod pages;
-mod schemas;
-mod support;
-mod validation;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>pages</code>, <code>schemas</code>, <code>support</code>, <code>validation</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/request_logs/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/request_logs/mod.rs" checkpoint>{`mod logging;
-mod paths;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>logging</code>, <code>paths</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
-          </Chapter>
-          <Chapter {...chapters[3]}>
-            <p>O contrato precisa valer tanto para requisições corretas quanto para as inválidas. Teste o envelope de paginação, os códigos de fallback e os erros dos extratores.</p>
             <Subchapter title={<code>src/app/tests/request_validation.rs</code>}>
               <Code language="rust" path="src/app/tests/request_validation.rs" checkpoint>{`use crate::app::tests::support::{default_page, json_body, request, test_app};
 use axum::{Router, http::StatusCode};
@@ -302,6 +241,37 @@ async fn missing_resource_keeps_its_specific_not_found_message() {
 }
 `}</Code>
               <p>Este arquivo verifica 3 cenários, entre eles <code>unknown_routes_return_json_404_for_different_methods</code>, <code>unsupported_methods_return_json_405_and_preserve_allowed_methods</code>, <code>missing_resource_keeps_its_specific_not_found_message</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+            </Subchapter>
+            <Glossary terms={["http_tests", "extractors", "json"]} />
+          </Chapter>
+          <Chapter {...chapters[2]}>
+            <p>Com os erros básicos cobertos, verifique o que a API devolve ao pedir uma página de listas ou tarefas. Na raiz do projeto, crie a pasta de paginação. Prepare os dados de apoio antes dos cenários.</p>
+            <Code language="bash">{`mkdir -p src/app/tests/pagination
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app/tests/pagination</code>.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod fallbacks;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente <code>pagination</code> e preserve os módulos das etapas anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/pagination/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/pagination/mod.rs" checkpoint>{`mod pages;
+mod schemas;
+mod support;
+mod validation;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>pages</code>, <code>schemas</code>, <code>support</code>, <code>validation</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/pagination/support.rs</code>}>
               <Code language="rust" path="src/app/tests/pagination/support.rs" checkpoint>{`use crate::{
@@ -566,6 +536,37 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
 `}</Code>
               <p>O teste <code>rejects_invalid_queries_with_json_errors_before_handlers</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "pagination", "openapi"]} />
+          </Chapter>
+          <Chapter {...chapters[3]}>
+            <p>Agora confira os limites de tamanho. Crie na raiz do projeto a pasta que vai reunir os testes de corpo, campos e documentação desses limites.</p>
+            <Code language="bash">{`mkdir -p src/app/tests/limits
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app/tests/limits</code>.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod fallbacks;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente <code>limits</code> e preserve os módulos das etapas anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/limits/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/limits/mod.rs" checkpoint>{`mod body;
+mod fields;
+mod schemas;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>body</code>, <code>fields</code>, <code>schemas</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/limits/body.rs</code>}>
               <Code language="rust" path="src/app/tests/limits/body.rs" checkpoint>{`use crate::app::tests::support::{json_body, request, seeded_app};
 
@@ -751,10 +752,28 @@ async fn documented_field_limits_match_domain_limits() {
 `}</Code>
               <p>O teste <code>documented_field_limits_match_domain_limits</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
-            <Glossary terms={["http_tests", "pagination", "extractors", "openapi"]} />
+            <Glossary terms={["http_tests", "domain_validation", "openapi"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
-            <p>Diferencie o host da API da origem da página que vai chamá-la. Confira os fluxos aceitos e as rejeições antes de observar o restante das proteções.</p>
+            <p>Um navegador pode fazer chamadas de outra origem, e cada requisição tem um host de destino. Comece pelos casos de CORS no arquivo abaixo.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod cors;
+mod fallbacks;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Mantenha as declarações anteriores e acrescente <code>cors</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/cors.rs</code>}>
               <Code language="rust" path="src/app/tests/cors.rs" checkpoint>{`use crate::{
     app::{
@@ -948,6 +967,39 @@ async fn normalized_origins_authorize_browser_requests() {
 }
 `}</Code>
               <p>Este arquivo verifica 6 cenários, entre eles <code>preflight_allows_local_frontends_and_explicit_methods_and_headers</code>, <code>allowed_origin_can_read_success_and_error_responses</code>, <code>unknown_origins_receive_no_cors_authorization</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+            </Subchapter>
+            <p>Com os testes de origem escritos, crie a pasta dos casos de host na raiz do projeto. Vamos verificar a autoridade enviada na requisição e os destinos aceitos pela configuração.</p>
+            <Code language="bash">{`mkdir -p src/app/tests/hosts
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app/tests/hosts</code>.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod cors;
+mod fallbacks;
+mod hosts;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente <code>hosts</code> e preserve os módulos das etapas anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/hosts/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/hosts/mod.rs" checkpoint>{`mod authorities;
+mod configuration;
+mod mutations;
+mod requests;
+mod schemas;
+mod support;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>authorities</code>, <code>configuration</code>, <code>mutations</code>, <code>requests</code>, <code>schemas</code>, <code>support</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/app/tests/hosts/support.rs</code>}>
               <Code language="rust" path="src/app/tests/hosts/support.rs" checkpoint>{`use axum::{
@@ -1315,10 +1367,31 @@ async fn all_operations_document_host_rejections() {
 `}</Code>
               <p>O teste <code>all_operations_document_host_rejections</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
-            <Glossary terms={["cors", "http_tests", "middleware"]} />
+            <Glossary terms={["http_tests", "cors", "middleware", "openapi"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
-            <p>Uma conexão lenta ou um pico de requisições muda como o sistema responde. Teste o prazo de leitura, o limite de vagas no router e a recuperação depois que uma vaga é liberada.</p>
+            <p>Agora observe a API sob espera e carga. Primeiro teste disponibilidade e prazos nos arquivos abaixo. Depois reúna os cenários que ocupam vagas simultaneamente.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod availability;
+mod cors;
+mod deadlines;
+mod fallbacks;
+mod hosts;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente os testes de disponibilidade e de prazos aos módulos anteriores.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/availability.rs</code>}>
               <Code language="rust" path="src/app/tests/availability.rs" checkpoint>{`use crate::{
     app::{
@@ -1569,6 +1642,39 @@ async fn json_routes_document_request_timeout() {
 `}</Code>
               <p>Este arquivo verifica 3 cenários, entre eles <code>incomplete_bodies_timeout_on_create_and_update_routes</code>, <code>receiving_chunks_does_not_reset_body_deadline</code>, <code>json_routes_document_request_timeout</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <p>Com os prazos cobertos, crie a pasta de concorrência na raiz do projeto. O arquivo de apoio prepara as requisições simultâneas que os cenários de capacidade e recuperação usam.</p>
+            <Code language="bash">{`mkdir -p src/app/tests/concurrency
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app/tests/concurrency</code>.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs">{`mod authentication;
+mod availability;
+mod concurrency;
+mod cors;
+mod deadlines;
+mod fallbacks;
+mod hosts;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente <code>concurrency</code> e preserve os módulos das etapas anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/concurrency/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/concurrency/mod.rs" checkpoint>{`mod capacity;
+mod recovery;
+mod support;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>capacity</code>, <code>recovery</code>, <code>support</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/concurrency/support.rs</code>}>
               <Code language="rust" path="src/app/tests/concurrency/support.rs" checkpoint>{`use crate::app::tests::support::{json_body, request, test_bearer};
 use axum::{
@@ -1750,10 +1856,43 @@ async fn body_timeouts_release_all_request_slots() {
 `}</Code>
               <p>Este arquivo verifica 2 cenários, entre eles <code>success_and_validation_errors_do_not_leak_capacity</code>, <code>body_timeouts_release_all_request_slots</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
-            <Glossary terms={["http_tests", "async", "middleware", "tests"]} />
+            <Glossary terms={["http_tests", "middleware", "tokio"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
-            <p>As requisições têm informações úteis para diagnosticar o servidor e dados que precisam ficar privados. Verifique o padrão de rota e os campos de observabilidade, inclusive para caminhos desconhecidos.</p>
+            <p>Os cenários anteriores conferem as respostas que o cliente recebe. Agora crie na raiz do projeto a pasta dos testes de logs para verificar o que fica registrado no servidor.</p>
+            <Code language="bash">{`mkdir -p src/app/tests/request_logs
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/app/tests/request_logs</code>.</p>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod authentication;
+mod availability;
+mod concurrency;
+mod cors;
+mod deadlines;
+mod fallbacks;
+mod hosts;
+mod limits;
+mod lists;
+mod ownership;
+mod pagination;
+mod refresh;
+mod request_logs;
+mod request_validation;
+mod signin;
+mod signout;
+mod signup;
+mod support;
+mod tasks;
+`}</Code>
+              <p>Acrescente <code>request_logs</code> para incluir os testes deste capítulo. Preserve as declarações anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/request_logs/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/request_logs/mod.rs" checkpoint>{`mod logging;
+mod paths;
+mod support;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>logging</code>, <code>paths</code>, <code>support</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/tests/request_logs/support.rs</code>}>
               <Code language="rust" path="src/app/tests/request_logs/support.rs" checkpoint>{`use std::{
     io,

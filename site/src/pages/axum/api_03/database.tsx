@@ -15,9 +15,9 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie as pastas do SQLite e das migrações" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
-  { id: "defina-o-esquema-e-incorpore-a-migracao", title: "4. Defina o esquema e incorpore a migração" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Escreva o esquema inicial" },
+  { id: "defina-o-esquema-e-incorpore-a-migracao", title: "3. Prepare a incorporação da migração" },
+  { id: "declare-os-modulos", title: "4. Crie a pasta e declare os módulos do SQLite" },
   { id: "classifique-as-falhas-do-sqlite", title: "5. Classifique as falhas do SQLite" },
   { id: "prepare-o-pool-e-a-migracao-transacional", title: "6. Prepare o pool e a migração transacional" },
   { id: "teste-a-migracao-e-prepare-as-fixtures", title: "7. Teste a migração e prepare as fixtures" },
@@ -73,39 +73,10 @@ tempfile = "3.27.0"
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Prepare na raiz do projeto as pastas para o código de conexão e o SQL das migrações.</p>
+            <p>Comece pelo esquema. Ele garante que uma tarefa pertença a uma lista e que a lista tenha um proprietário. Na raiz do projeto, crie a pasta que vai guardar o SQL.</p>
             <Code language="bash">{`mkdir -p migrations
-mkdir -p src/infra/database/sqlite
 `}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/infra/mod.rs</code>}>
-              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
-pub mod http;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>database</code>, <code>http</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/mod.rs</code>}>
-              <Code language="rust" path="src/infra/database/mod.rs" checkpoint>{`pub mod sqlite;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
-mod legacy_schema;
-
-pub mod sql;
-
-pub use crate::infra::database::sqlite::connection::{DatabaseError, open_database};
-`}</Code>
-              <p>Declare a conexão, a verificação de esquema e a classificação de erros SQL.</p>
-            </Subchapter>
-            <Glossary terms={["modules"]} />
-          </Chapter>
-          <Chapter {...chapters[3]}>
-            <p>Comece por um banco vazio, próprio deste projeto. A migração representa os vínculos antes de escrevermos qualquer query. O script de build avisa o Cargo quando é preciso incorporar um SQL atualizado.</p>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force migrations</code>.</p>
             <Subchapter title={<code>migrations/0001_initial.sql</code>}>
               <Code language="sql" path="migrations/0001_initial.sql" checkpoint>{`-- Também aceita bancos SQLite com o mesmo esquema da API já aplicado.
 CREATE TABLE IF NOT EXISTS users (
@@ -151,6 +122,15 @@ SELECT id, user_id, token_hash, expires_at FROM refresh_sessions LIMIT 0;
 `}</Code>
               <p>Leia de cima para baixo. users existe antes de lists, e lists existe antes de tasks. As sessões também apontam para users. ON DELETE CASCADE em tasks garante que elas acompanhem a exclusão de sua lista. O índice de listas começa por owner_id, depois vem a mesma ordem name e id usada nas páginas.</p>
             </Subchapter>
+            <Subchapter title={<code>.gitattributes</code>}>
+              <Code language="text" path=".gitattributes" checkpoint>{`/migrations/*.sql text eol=lf
+`}</Code>
+              <p>Mantenha o SQL com finais de linha LF em todos os sistemas. Isso preserva o checksum que o SQLx usa para identificar a migração aplicada.</p>
+            </Subchapter>
+            <Glossary terms={["database_migration", "sql_schema", "foreign_key", "sql_index"]} />
+          </Chapter>
+          <Chapter {...chapters[2]}>
+            <p>Com o SQL escrito, informe ao Cargo quando ele precisa recompilar o binário. Daqui a pouco a conexão vai incorporar a migração com <code>sqlx::migrate!</code>.</p>
             <Subchapter title={<code>build.rs</code>}>
               <Code language="rust" path="build.rs" checkpoint>{`fn main() {
     println!("cargo:rerun-if-changed=migrations");
@@ -158,12 +138,35 @@ SELECT id, user_id, token_hash, expires_at FROM refresh_sessions LIMIT 0;
 `}</Code>
               <p>O Cargo roda este script antes de compilar o binário. A linha rerun-if-changed manda recompilar a incorporação de sqlx::migrate! quando um arquivo em migrations muda.</p>
             </Subchapter>
-            <Subchapter title={<code>.gitattributes</code>}>
-              <Code language="text" path=".gitattributes" checkpoint>{`/migrations/*.sql text eol=lf
+            <Glossary terms={["database_migration", "cargo"]} />
+          </Chapter>
+          <Chapter {...chapters[3]}>
+            <p>Agora prepare o código Rust que vai abrir o SQLite. Crie este caminho na raiz do projeto e declare os módulos de fora para dentro.</p>
+            <Code language="bash">{`mkdir -p src/infra/database/sqlite
 `}</Code>
-              <p>Mantenha o SQL com finais de linha LF em todos os sistemas. Isso preserva o checksum que o SQLx usa para identificar a migração aplicada.</p>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/database/sqlite</code>.</p>
+            <Subchapter title={<code>src/infra/mod.rs</code>}>
+              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
+pub mod http;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>database</code>, <code>http</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
-            <Glossary terms={["database_migration", "sql_schema", "foreign_key", "sql_index"]} />
+            <Subchapter title={<code>src/infra/database/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/mod.rs" checkpoint>{`pub mod sqlite;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
+mod legacy_schema;
+
+pub mod sql;
+
+pub use crate::infra::database::sqlite::connection::{DatabaseError, open_database};
+`}</Code>
+              <p>Declare a conexão, a verificação de esquema e a classificação de erros SQL.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "sqlx"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>Mesmo uma query correta pode encontrar outro escritor, perder a vaga no pool ou violar uma restrição. Prepare a classificação comum antes de escrever os adaptadores que vão usá-la.</p>
@@ -389,6 +392,45 @@ mod tests;
 pub mod test_support;
 `}</Code>
               <p>Substitua o arquivo para incluir os testes de migração e as fixtures compartilhadas.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/database/sqlite/test_support.rs</code>}>
+              <Code language="rust" path="src/infra/database/sqlite/test_support.rs" checkpoint>{`use sqlx::SqlitePool;
+use uuid::Uuid;
+
+use crate::{infra::database::sqlite::open_database, shared::test_support::TEST_USER_ID};
+
+pub const TEST_SESSION_ID: Uuid = Uuid::from_u128(0x22222222_2222_4222_8222_222222222222);
+
+pub async fn owned_test_database() -> SqlitePool {
+    owned_test_database_at(":memory:").await
+}
+
+pub async fn owned_test_database_at(path: &str) -> SqlitePool {
+    let pool = open_database(path)
+        .await
+        .expect("o banco de teste deveria abrir");
+
+    sqlx::query(
+        "INSERT INTO users (id, name, email, password_hash)
+         VALUES (?1, 'Fixture', 'fixture@example.test', 'hash-de-teste')",
+    )
+    .bind(TEST_USER_ID)
+    .execute(&pool)
+    .await
+    .expect("o dono de teste deveria ser criado");
+    sqlx::query(
+        "INSERT INTO refresh_sessions (id, user_id, token_hash, expires_at)
+         VALUES (?1, ?2, 'hash-de-sessao-de-teste', unixepoch() + 3600)",
+    )
+    .bind(TEST_SESSION_ID.to_string())
+    .bind(TEST_USER_ID)
+    .execute(&pool)
+    .await
+    .expect("a sessão de teste deveria ser criada");
+    pool
+}
+`}</Code>
+              <p>owned_test_database aplica a migração e cria uma conta e uma sessão de teste. A conta usa o mesmo TEST_USER_ID do módulo compartilhado. Os testes que precisam de owner_id partem de uma conta válida e usam um banco independente.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/tests.rs</code>}>
               <Code language="rust" path="src/infra/database/sqlite/tests.rs" checkpoint>{`use std::time::Instant;
@@ -624,45 +666,6 @@ async fn waiting_write_returns_busy_after_timeout() {
 }
 `}</Code>
               <p>Os testes abrem arquivos temporários para observar o histórico, a adoção de um esquema compatível e a rejeição de um esquema incompleto. Dois testes mantêm uma transação de escrita aberta para separar a espera que termina em sucesso daquela que excede o prazo.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/test_support.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/test_support.rs" checkpoint>{`use sqlx::SqlitePool;
-use uuid::Uuid;
-
-use crate::{infra::database::sqlite::open_database, shared::test_support::TEST_USER_ID};
-
-pub const TEST_SESSION_ID: Uuid = Uuid::from_u128(0x22222222_2222_4222_8222_222222222222);
-
-pub async fn owned_test_database() -> SqlitePool {
-    owned_test_database_at(":memory:").await
-}
-
-pub async fn owned_test_database_at(path: &str) -> SqlitePool {
-    let pool = open_database(path)
-        .await
-        .expect("o banco de teste deveria abrir");
-
-    sqlx::query(
-        "INSERT INTO users (id, name, email, password_hash)
-         VALUES (?1, 'Fixture', 'fixture@example.test', 'hash-de-teste')",
-    )
-    .bind(TEST_USER_ID)
-    .execute(&pool)
-    .await
-    .expect("o dono de teste deveria ser criado");
-    sqlx::query(
-        "INSERT INTO refresh_sessions (id, user_id, token_hash, expires_at)
-         VALUES (?1, ?2, 'hash-de-sessao-de-teste', unixepoch() + 3600)",
-    )
-    .bind(TEST_SESSION_ID.to_string())
-    .bind(TEST_USER_ID)
-    .execute(&pool)
-    .await
-    .expect("a sessão de teste deveria ser criada");
-    pool
-}
-`}</Code>
-              <p>owned_test_database aplica a migração e cria uma conta e uma sessão de teste. A conta usa o mesmo TEST_USER_ID do módulo compartilhado. Os testes que precisam de owner_id partem de uma conta válida e usam um banco independente.</p>
             </Subchapter>
             <Glossary terms={["memory_db", "database_migration", "tests", "foreign_key"]} />
           </Chapter>

@@ -14,7 +14,7 @@ const objectives = [
 ]
 
 const chapters = [
-  { id: "declare-os-modulos", title: "1. Declare os módulos" },
+  { id: "declare-os-modulos", title: "1. Declare os serviços de usuários" },
   { id: "conecte-cadastro-e-login-aos-adaptadores", title: "2. Conecte cadastro e login aos adaptadores" },
   { id: "conecte-listas-e-tarefas-aos-repositorios", title: "3. Conecte listas e tarefas aos repositórios" },
   { id: "confira-a-etapa-antes-de-continuar", title: "4. Confira a etapa antes de continuar" },
@@ -34,19 +34,7 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>Cada caso de uso já pode usar o repositório real. Vamos centralizar a montagem antes de escrever os handlers. Assim o HTTP vai chamar serviços prontos, com o mesmo pool de conexões.</p>
           <Chapter {...chapters[0]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
-pub mod services;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
-pub mod services;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
+            <p>Comece pela feature de usuários. Registre <code>services</code> no módulo de infraestrutura para ligar cadastro e login aos adaptadores no próximo capítulo.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
 pub mod repositories;
@@ -197,6 +185,12 @@ mod tests {
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Comece pelo serviço de listas, que o teste de tarefas usa para criar uma lista real. Passe o pool aos serviços e confira se eles observam os mesmos dados.</p>
+            <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
+pub mod services;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/list/infra/services.rs</code>}>
               <Code language="rust" path="src/features/list/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
@@ -260,6 +254,12 @@ mod tests {
 }
 `}</Code>
               <p>O teste <code>creates_and_persists_a_list_through_services</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/infra/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
+pub mod services;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/services.rs</code>}>
               <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;

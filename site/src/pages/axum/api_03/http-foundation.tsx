@@ -18,10 +18,10 @@ const chapters = [
   { id: "declare-os-modulos", title: "2. Declare os módulos dos extratores" },
   { id: "adapte-os-dados-da-requisicao", title: "3. Adapte os dados da requisição" },
   { id: "controle-trabalho-e-acompanhe-requisicoes", title: "4. Controle trabalho e acompanhe requisições" },
-  { id: "crie-os-caminhos-desta-etapa", title: "5. Crie a pasta do servidor HTTP" },
-  { id: "declare-os-modulos-do-servidor", title: "6. Declare os módulos do servidor" },
-  { id: "controle-as-conexoes-do-servidor", title: "7. Controle as conexões do servidor" },
-  { id: "teste-limites-e-encerramento", title: "8. Teste limites e encerramento" },
+  { id: "crie-os-caminhos-desta-etapa", title: "5. Prepare o módulo do servidor HTTP" },
+  { id: "declare-os-modulos-do-servidor", title: "6. Implemente e teste o limite de conexões" },
+  { id: "controle-as-conexoes-do-servidor", title: "7. Ligue o controle de conexões ao servidor" },
+  { id: "teste-limites-e-encerramento", title: "8. Teste o prazo de encerramento" },
   { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
   { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
   { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
@@ -407,13 +407,10 @@ pub fn signal() -> io::Result<impl Future<Output = ()>> {
             <Glossary terms={["middleware", "tokio", "async"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
-            <p>Os extratores e as camadas de requisição estão prontos. Prepare a pasta que vai receber o controle das conexões.</p>
-            <Code language="bash">{`mkdir -p src/infra/http/server/connections
+            <p>Os extratores e as camadas de requisição estão prontos. Crie a pasta do servidor na raiz do projeto e defina os erros que ele poderá devolver.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/server
 `}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[5]}>
-            <p>A pasta do servidor está pronta. Registre a camada que aceita as conexões antes de preencher suas funções.</p>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/server</code>.</p>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
 pub mod concurrency;
@@ -430,26 +427,12 @@ pub mod trace;
               <p>Acrescente <code>server</code> aos módulos HTTP.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
-mod error;
-mod serve;
+              <Code language="rust" path="src/infra/http/server/mod.rs">{`mod error;
 
 pub use crate::infra::http::server::error::ServerError;
-pub use crate::infra::http::server::serve::serve;
 `}</Code>
-              <p>Declare o serviço, o controle das conexões e os erros do servidor.</p>
+              <p>Declare <code>error</code> e reexporte <code>ServerError</code>. Os próximos capítulos vão acrescentar o limite e a função que sobe o servidor.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/connections/mod.rs">{`mod limiter;
-
-pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
-`}</Code>
-              <p>Declare o limitador e disponibilize o tipo para o módulo do servidor.</p>
-            </Subchapter>
-            <Glossary terms={["modules"]} />
-          </Chapter>
-          <Chapter {...chapters[6]}>
-            <p>O limite de requisições atua no router. Agora cuide da outra fronteira, o conjunto de conexões que o processo aceita. Monte o servidor depois que estiverem definidos os erros e o controle de vagas.</p>
             <Subchapter title={<code>src/infra/http/server/error.rs</code>}>
               <Code language="rust" path="src/infra/http/server/error.rs" checkpoint>{`use crate::config::server::SHUTDOWN_TIMEOUT;
 use std::io;
@@ -463,7 +446,29 @@ pub enum ServerError {
     ShutdownTimeout,
 }
 `}</Code>
-              <p>Converta erros da dependência em erros desta camada. Observe a variante escolhida no match e o que fica disponível na causa, no status ou na mensagem de saída.</p>
+              <p><code>Io</code> preserva a causa de uma falha de rede. <code>ShutdownTimeout</code> indica que o servidor teve de ser encerrado à força quando o prazo de encerramento gracioso acabou.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "error_source", "thiserror"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
+            <p>Com os erros definidos, cuide da quantidade de conexões que o processo aceita. Crie a subpasta do controle de vagas na raiz do projeto.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/server/connections
+`}</Code>
+            <p>No PowerShell, use <code>New-Item -ItemType Directory -Force src/infra/http/server/connections</code>.</p>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
+mod error;
+
+pub use crate::infra::http::server::error::ServerError;
+`}</Code>
+              <p>Mantenha <code>error</code> e acrescente o módulo privado <code>connections</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/mod.rs">{`mod limiter;
+
+pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
+`}</Code>
+              <p>Declare o limitador e disponibilize o tipo para o módulo do servidor.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/limiter.rs</code>}>
               <Code language="rust" path="src/infra/http/server/connections/limiter.rs" checkpoint>{`use std::{
@@ -569,76 +574,7 @@ impl AsyncWrite for LimitedConnection {
     }
 }
 `}</Code>
-              <p>Este arquivo reúne os tipos e a lógica usados pelos próximos blocos do capítulo. Observe os dados que entram e o resultado que os módulos ao redor podem usar.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/http/server/serve.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/serve.rs" checkpoint>{`use std::{future::Future, net::SocketAddr};
-
-use axum::Router;
-use axum_server::{Handle, Server};
-use tokio::{net::TcpListener, time::sleep};
-
-use crate::{
-    config::server::{HEADER_READ_TIMEOUT, SHUTDOWN_TIMEOUT},
-    infra::http::server::{ServerError, connections::ConnectionLimit},
-};
-
-pub async fn serve(
-    listener: TcpListener,
-    app: Router,
-    signal: impl Future<Output = ()> + Send + 'static,
-) -> Result<(), ServerError> {
-    let handle = Handle::new();
-    let server = build_server(listener)
-        .handle(handle.clone())
-        .serve(app.into_make_service());
-    let deadline = async {
-        signal.await;
-        handle.graceful_shutdown(None);
-        sleep(SHUTDOWN_TIMEOUT).await;
-    };
-
-    tokio::select! {
-        biased;
-        result = server => result.map_err(ServerError::Io),
-        () = deadline => {
-            handle.shutdown();
-            tracing::error!("prazo de encerramento gracioso esgotado; forçando encerramento");
-            Err(ServerError::ShutdownTimeout)
-        }
-    }
-}
-
-fn build_server(listener: TcpListener) -> Server<SocketAddr, ConnectionLimit> {
-    // Evita a detecção de protocolo antes de iniciar o prazo dos cabeçalhos.
-    let mut server = Server::from_listener(listener)
-        .acceptor(ConnectionLimit::default())
-        .http1_only();
-    server
-        .http_builder()
-        .http1()
-        .header_read_timeout(HEADER_READ_TIMEOUT);
-    server
-}
-`}</Code>
-              <p>Este módulo fornece <code>serve</code>. Crie-o junto aos arquivos que formam esta etapa para disponibilizar essas operações.</p>
-            </Subchapter>
-            <Glossary terms={["tcp_listener", "async", "tokio", "error_source"]} />
-          </Chapter>
-          <Chapter {...chapters[7]}>
-            <p>Use conexões locais e um relógio de teste para conferir vagas e prazos. Assim dá para acionar o encerramento sem esperar o tempo inteiro em cada execução.</p>
-            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
-mod error;
-mod serve;
-
-pub use crate::infra::http::server::error::ServerError;
-pub use crate::infra::http::server::serve::serve;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Substitua o arquivo para incluir os testes do servidor.</p>
+              <p>O limitador usa um semáforo para reservar uma vaga ao aceitar a conexão. A vaga fica junto do stream e volta ao semáforo quando esse stream é descartado.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
               <Code language="rust" path="src/infra/http/server/connections/mod.rs" checkpoint>{`mod limiter;
@@ -749,6 +685,89 @@ async fn clones_share_64_slots_and_dropping_a_socket_releases_capacity() {
 `}</Code>
               <p>Este arquivo verifica 2 cenários, entre eles <code>preserves_vectored_writes_and_sends_buffers_in_order</code>, <code>clones_share_64_slots_and_dropping_a_socket_releases_capacity</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
             </Subchapter>
+            <Glossary terms={["modules", "tcp_listener", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
+            <p>O limitador está pronto. Agora ligue-o ao servidor e use o sinal de encerramento para dar às conexões ativas um prazo para terminar.</p>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
+mod error;
+mod serve;
+
+pub use crate::infra::http::server::error::ServerError;
+pub use crate::infra::http::server::serve::serve;
+`}</Code>
+              <p>Acrescente <code>serve</code> e reexporte a função para que a inicialização da API possa chamá-la.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/serve.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/serve.rs" checkpoint>{`use std::{future::Future, net::SocketAddr};
+
+use axum::Router;
+use axum_server::{Handle, Server};
+use tokio::{net::TcpListener, time::sleep};
+
+use crate::{
+    config::server::{HEADER_READ_TIMEOUT, SHUTDOWN_TIMEOUT},
+    infra::http::server::{ServerError, connections::ConnectionLimit},
+};
+
+pub async fn serve(
+    listener: TcpListener,
+    app: Router,
+    signal: impl Future<Output = ()> + Send + 'static,
+) -> Result<(), ServerError> {
+    let handle = Handle::new();
+    let server = build_server(listener)
+        .handle(handle.clone())
+        .serve(app.into_make_service());
+    let deadline = async {
+        signal.await;
+        handle.graceful_shutdown(None);
+        sleep(SHUTDOWN_TIMEOUT).await;
+    };
+
+    tokio::select! {
+        biased;
+        result = server => result.map_err(ServerError::Io),
+        () = deadline => {
+            handle.shutdown();
+            tracing::error!("prazo de encerramento gracioso esgotado; forçando encerramento");
+            Err(ServerError::ShutdownTimeout)
+        }
+    }
+}
+
+fn build_server(listener: TcpListener) -> Server<SocketAddr, ConnectionLimit> {
+    // Evita a detecção de protocolo antes de iniciar o prazo dos cabeçalhos.
+    let mut server = Server::from_listener(listener)
+        .acceptor(ConnectionLimit::default())
+        .http1_only();
+    server
+        .http_builder()
+        .http1()
+        .header_read_timeout(HEADER_READ_TIMEOUT);
+    server
+}
+`}</Code>
+              <p><code>serve</code> monta o servidor com o limitador e espera pela conclusão ou pelo prazo de encerramento. O contador começa depois que o sinal chega, quando <code>graceful_shutdown</code> pede que as conexões terminem.</p>
+            </Subchapter>
+            <Glossary terms={["tcp_listener", "async", "tokio", "error_source"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>Com o servidor montado, use uma conexão local e o relógio pausado do Tokio para conferir o prazo de encerramento.</p>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
+mod error;
+mod serve;
+
+pub use crate::infra::http::server::error::ServerError;
+pub use crate::infra::http::server::serve::serve;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo para incluir os testes do servidor.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/server/tests.rs</code>}>
               <Code language="rust" path="src/infra/http/server/tests.rs" checkpoint>{`use crate::infra::http::server::{ServerError, serve};
 use axum::{Router, http::StatusCode, routing::get};
@@ -808,7 +827,7 @@ async fn shutdown_deadline_starts_at_signal_and_expires_after_15_seconds() {
 `}</Code>
               <p>O teste <code>shutdown_deadline_starts_at_signal_and_expires_after_15_seconds</code> fixa o comportamento descrito pelo nome. Siga a preparação, a chamada exercitada e as asserções que comparam o resultado.</p>
             </Subchapter>
-            <Glossary terms={["tests", "tokio", "tcp_listener"]} />
+            <Glossary terms={["tcp_listener", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>

@@ -16,11 +16,15 @@ const objectives = [
 
 const chapters = {
   chapter1: { id: "declare-a-feature-de-tarefas", title: "1. Declare a feature de tarefas" },
-  chapter2: { id: "modele-id-nome-e-descricao-da-tarefa", title: "2. Modele ID, nome e descrição da tarefa" },
-  chapter3: { id: "monte-e-teste-a-entidade-task", title: "3. Monte e teste a entidade Task" },
-  chapter4: { id: "confira-esta-versao", title: "4. Confira esta versão" },
-  chapter5: { id: "confira-os-arquivos-da-aula", title: "5. Confira os arquivos da aula" },
-  chapter6: { id: "confira-sua-compreensao", title: "6. Confira sua compreensão" },
+  chapter2: { id: "modele-id-nome-e-descricao-da-tarefa", title: "2. Modele o ID e o nome da tarefa" },
+  taskDescription: { id: "modele-a-descricao-da-tarefa", title: "3. Modele a descrição da tarefa" },
+  chapter3: { id: "monte-e-teste-a-entidade-task", title: "4. Monte a entidade Task" },
+  prepareDomainTests: { id: "declare-os-testes-do-dominio", title: "5. Declare os testes do domínio" },
+  testDomain: { id: "teste-id-e-nome", title: "6. Teste ID e nome" },
+  testDescription: { id: "teste-a-descricao", title: "7. Teste a descrição" },
+  chapter4: { id: "confira-esta-versao", title: "8. Confira esta versão" },
+  chapter5: { id: "confira-os-arquivos-da-aula", title: "9. Confira os arquivos da aula" },
+  chapter6: { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
 }
 
 export default function TaskDomainLesson() {
@@ -52,7 +56,7 @@ pub mod task;
               <p>A feature de tarefas começa pelo módulo <code>domain</code>. A aplicação e a infraestrutura entram nas aulas seguintes.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/domain/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
+              <Code language="rust" path="src/features/task/domain/mod.rs">{`pub mod task;
 pub mod task_description;
 pub mod task_id;
 pub mod task_name;
@@ -88,30 +92,6 @@ impl FromStr for TaskId {
 impl fmt::Display for TaskId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(formatter)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_id::*;
-
-    #[test]
-    fn parses_and_formats_a_uuid_without_changing_its_identity() {
-        let value = "550e8400-e29b-41d4-a716-446655440000";
-        let id: TaskId = value.parse().expect("o UUID de teste deveria ser válido");
-
-        assert_eq!(id.to_string(), value);
-        assert_eq!(
-            id.to_string()
-                .parse::<TaskId>()
-                .expect("o ID formatado deveria poder ser interpretado novamente"),
-            id
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_uuid() {
-        assert!("invalid-id".parse::<TaskId>().is_err());
     }
 }
 `}</Code>
@@ -167,41 +147,13 @@ impl TryFrom<String> for TaskName {
         Ok(Self(name))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_name::*;
-
-    #[test]
-    fn trims_name_and_preserves_internal_spaces() {
-        let name = TaskName::try_from("  Compras  da semana  ".to_string())
-            .expect("o nome de teste deveria ser válido");
-        assert_eq!(name.as_str(), "Compras  da semana");
-    }
-
-    #[test]
-    fn rejects_empty_and_whitespace_only_names() {
-        for value in ["", " ", "\\t\\n"] {
-            assert!(matches!(
-                TaskName::try_from(value.to_string()),
-                Err(TaskNameError::Empty)
-            ));
-        }
-    }
-    #[test]
-    fn enforces_unicode_length_after_trimming() {
-        let text = "á".repeat(TaskName::MAX_LENGTH);
-        let name = TaskName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
-        assert_eq!(name.as_str(), text);
-        assert!(matches!(
-            TaskName::try_from(format!("{text}á")),
-            Err(TaskNameError::TooLong)
-        ));
-    }
-}
 `}</Code>
               <p><code>TryFrom&lt;String&gt;</code> tira os espaços das pontas, preserva os espaços internos e valida o comprimento em caracteres. Os testes incluem nomes vazios e os limites com texto Unicode.</p>
             </Subchapter>
+            <Glossary terms={["newtype", "option", "uuid", "fallible_conversion", "thiserror", "domain_validation", "strings", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.taskDescription}>
+            <p>Com o ID e o nome definidos, modele o texto opcional. Quando a descrição vier preenchida, seu tipo verifica o limite de caracteres.</p>
             <Subchapter title={<code>src/features/task/domain/task_description.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task_description.rs" checkpoint>{`use thiserror::Error;
 
@@ -239,47 +191,13 @@ impl TryFrom<String> for TaskDescription {
         Ok(Self(value))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_description::*;
-
-    #[test]
-    fn preserves_description_formatting() {
-        let text = "  Comprar frutas\\nComparar preços  ";
-        let description =
-            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
-        assert_eq!(description.as_str(), text);
-    }
-
-    #[test]
-    fn accepts_empty_and_whitespace_only_descriptions() {
-        for text in ["", "   ", "\\t\\n"] {
-            let description = TaskDescription::try_from(text.to_string())
-                .expect("a descrição deveria ser válida");
-            assert_eq!(description.as_str(), text);
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_without_trimming() {
-        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
-        let description =
-            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
-        assert_eq!(description.as_str(), text);
-        assert!(matches!(
-            TaskDescription::try_from(format!("{text} ")),
-            Err(TaskDescriptionError::TooLong)
-        ));
-    }
-}
 `}</Code>
               <p>A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.</p>
             </Subchapter>
-            <Glossary terms={["newtype", "option", "uuid", "fallible_conversion", "thiserror", "domain_validation", "strings", "result"]} />
+            <Glossary terms={["newtype", "option", "strings", "thiserror", "fallible_conversion", "domain_validation"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>A entidade junta ID, ListId, nome e uma descrição opcional. Os testes verificam o vínculo e a preservação da descrição.</p>
+            <p>Com os tipos prontos, agrupe o ID da tarefa, o ID da lista, o nome e a descrição opcional na entidade.</p>
             <Subchapter title={<code>src/features/task/domain/task.rs</code>}>
               <Code language="rust" path="src/features/task/domain/task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -298,6 +216,129 @@ pub struct Task {
             </Subchapter>
             <Glossary terms={["newtype", "option", "ownership", "tests"]} />
           </Chapter>
+          <Chapter {...chapters.prepareDomainTests}>
+            <p>Com os tipos e a entidade prontos, declare a suíte que vai conferir as regras do domínio.</p>
+            <Code language="bash">{`mkdir -p src/features/task/domain/tests
+`}</Code>
+            <p>A pasta reúne um arquivo de teste para cada tipo.</p>
+            <Subchapter title={<code>src/features/task/domain/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/mod.rs" checkpoint>{`pub mod task;
+pub mod task_description;
+pub mod task_id;
+pub mod task_name;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente <code>mod tests;</code> no fim. <code>#[cfg(test)]</code> carrega a suíte ao compilar os testes.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/tests/mod.rs" checkpoint>{`mod task_description;
+mod task_id;
+mod task_name;
+`}</Code>
+              <p>Declare os arquivos dos cenários antes de escrevê-los.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testDomain}>
+            <p>Com os módulos declarados, teste primeiro o ID e o nome. Esses tipos validam os valores antes de montar a entidade.</p>
+            <Subchapter title={<code>src/features/task/domain/tests/task_id.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/tests/task_id.rs" checkpoint>{`use crate::features::task::domain::task_id::*;
+
+#[test]
+fn parses_and_formats_a_uuid_without_changing_its_identity() {
+    let value = "550e8400-e29b-41d4-a716-446655440000";
+    let id: TaskId = value.parse().expect("o UUID de teste deveria ser válido");
+
+    assert_eq!(id.to_string(), value);
+    assert_eq!(
+        id.to_string()
+            .parse::<TaskId>()
+            .expect("o ID formatado deveria poder ser interpretado novamente"),
+        id
+    );
+}
+
+#[test]
+fn rejects_invalid_uuid() {
+    assert!("invalid-id".parse::<TaskId>().is_err());
+}
+`}</Code>
+              <p>Os testes interpretam e formatam um UUID válido e conferem a rejeição de um ID inválido.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/domain/tests/task_name.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/tests/task_name.rs" checkpoint>{`use crate::features::task::domain::task_name::*;
+
+#[test]
+fn trims_name_and_preserves_internal_spaces() {
+    let name = TaskName::try_from("  Compras  da semana  ".to_string())
+        .expect("o nome de teste deveria ser válido");
+    assert_eq!(name.as_str(), "Compras  da semana");
+}
+
+#[test]
+fn rejects_empty_and_whitespace_only_names() {
+    for value in ["", " ", "\\t\\n"] {
+        assert!(matches!(
+            TaskName::try_from(value.to_string()),
+            Err(TaskNameError::Empty)
+        ));
+    }
+}
+
+#[test]
+fn enforces_unicode_length_after_trimming() {
+    let text = "á".repeat(TaskName::MAX_LENGTH);
+    let name = TaskName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+    assert_eq!(name.as_str(), text);
+    assert!(matches!(
+        TaskName::try_from(format!("{text}á")),
+        Err(TaskNameError::TooLong)
+    ));
+}
+`}</Code>
+              <p>Os testes verificam a normalização do nome, a rejeição de nomes em branco e o limite contado em caracteres Unicode.</p>
+            </Subchapter>
+            <Glossary terms={["tests", "newtype", "fallible_conversion", "domain_validation", "strings", "unwrap"]} />
+          </Chapter>
+          <Chapter {...chapters.testDescription}>
+            <p>Depois de conferir ID e nome, verifique a preservação e os limites da descrição opcional.</p>
+            <Subchapter title={<code>src/features/task/domain/tests/task_description.rs</code>}>
+              <Code language="rust" path="src/features/task/domain/tests/task_description.rs" checkpoint>{`use crate::features::task::domain::task_description::*;
+
+#[test]
+fn preserves_description_formatting() {
+    let text = "  Comprar frutas\\nComparar preços  ";
+    let description =
+        TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+    assert_eq!(description.as_str(), text);
+}
+
+#[test]
+fn accepts_empty_and_whitespace_only_descriptions() {
+    for text in ["", "   ", "\\t\\n"] {
+        let description =
+            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+        assert_eq!(description.as_str(), text);
+    }
+}
+
+#[test]
+fn enforces_unicode_length_without_trimming() {
+    let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
+    let description = TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
+    assert_eq!(description.as_str(), text);
+    assert!(matches!(
+        TaskDescription::try_from(format!("{text} ")),
+        Err(TaskDescriptionError::TooLong)
+    ));
+}
+`}</Code>
+              <p>Os cenários conferem formatação, espaços, texto vazio e o limite de caracteres. Uma descrição vazia ainda é texto presente.</p>
+            </Subchapter>
+            <Glossary terms={["tests", "newtype", "fallible_conversion", "domain_validation", "strings", "unwrap"]} />
+          </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
@@ -306,11 +347,11 @@ pub struct Task {
             <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>O resultado esperado é 62 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <p>O resultado esperado é 33 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
     └── features/
@@ -321,12 +362,18 @@ pub struct Task {
             │   ├── task.rs
             │   ├── task_description.rs
             │   ├── task_id.rs
-            │   └── task_name.rs
+            │   ├── task_name.rs
+            │   └── tests/
+            │       ├── mod.rs
+            │       ├── task_description.rs
+            │       ├── task_id.rs
+            │       └── task_name.rs
             └── mod.rs
 `}</Code>
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
+            <p>Com as regras testadas, revise os tipos da tarefa e como ela se vincula a uma lista.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

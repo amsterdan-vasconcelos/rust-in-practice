@@ -20,12 +20,12 @@ Use uma pasta de estudo nova, separada da implementação de referência. Instal
 | 02 | [Criar uma API independente com Cargo](lessons/00-project.md) | 0 | nenhuma |
 | 03 | [Domínio de listas com ListId e ListName](lessons/01-list-domain.md) | 5 | thiserror, uuid |
 | 04 | [Contratos, casos de uso e paginação sem frameworks](lessons/02-list-application.md) | 25 | tokio (dev) |
-| 05 | [Persistência de listas com SQLite e SQLx](lessons/03-list-sqlite.md) | 37 | sqlx |
-| 06 | [Montagem dos serviços de listas](lessons/04-list-services.md) | 38 | nenhuma |
-| 07 | [HTTP de listas e adaptadores compartilhados](lessons/05-list-http.md) | 54 | tokio (produção), axum, serde, tower (dev), serde_json (dev) |
-| 08 | [Domínio de tarefas e vínculo com listas](lessons/06-task-domain.md) | 62 | nenhuma |
-| 09 | [Casos de uso de tarefas com repositório em memória](lessons/07-task-application.md) | 77 | nenhuma |
-| 10 | [Persistência de tarefas, integridade e reabertura](lessons/08-task-sqlite.md) | 102 | nenhuma |
+| 05 | [Domínio de tarefas e vínculo com listas](lessons/06-task-domain.md) | 33 | nenhuma |
+| 06 | [Casos de uso de tarefas com repositório em memória](lessons/07-task-application.md) | 48 | nenhuma |
+| 07 | [Persistência de listas com SQLite e SQLx](lessons/03-list-sqlite.md) | 63 | sqlx |
+| 08 | [Montagem dos serviços de listas](lessons/04-list-services.md) | 64 | nenhuma |
+| 09 | [HTTP de listas e adaptadores compartilhados](lessons/05-list-http.md) | 80 | tokio (produção), axum, serde, tower (dev), serde_json (dev) |
+| 10 | [Persistência de tarefas e integridade referencial](lessons/08-task-sqlite.md) | 102 | nenhuma |
 | 11 | [Montagem dos serviços de tarefas](lessons/09-task-services.md) | 103 | nenhuma |
 | 12 | [HTTP de tarefas, cascata e paginação ponta a ponta](lessons/10-task-http.md) | 128 | nenhuma |
 | 13 | [Verificação final e preparação editorial](lessons/11-quality.md) | 128 | nenhuma |

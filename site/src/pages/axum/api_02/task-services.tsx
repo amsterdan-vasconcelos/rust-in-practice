@@ -132,7 +132,7 @@ mod tests {
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
     └── features/
@@ -144,6 +144,7 @@ mod tests {
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
+            <p>Antes de expor as tarefas, revise como os casos de uso recebem o repositório concreto.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

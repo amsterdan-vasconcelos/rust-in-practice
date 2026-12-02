@@ -106,31 +106,55 @@
     },
     {
       "path": "src/features/list/app/usecases/create_list.rs",
-      "sha256": "edcb369b909373acc8b37e7d4f314d7ae8faedbbf7b1e2f735fa88958940a321"
+      "sha256": "f16dfea9075e8b9d010d1a27756bb79bdda2ee6109e9497eb3e37524e244dad2"
     },
     {
       "path": "src/features/list/app/usecases/delete_list.rs",
-      "sha256": "194add1e015ec9c3b67a725c21e043538690188d42fd2cfa7404ead72b4bd88c"
+      "sha256": "94490386fe421e23af25d5e6dec487b4d0505468ecc913c68f236146653fb082"
     },
     {
       "path": "src/features/list/app/usecases/get_list.rs",
-      "sha256": "48453fce5bfbd268da4041d381d2df3c3f4992b84a40ea0926de50b78f64e20a"
+      "sha256": "082ec21f325372d34029f9645087f9495f8d57560a78d94b7c6bfe47310e775a"
     },
     {
       "path": "src/features/list/app/usecases/list_lists.rs",
-      "sha256": "24392fb3daba6d977bd30e2d8cc3e58889325d4d87625ee42db64beaeea3c87f"
+      "sha256": "57dd9380440b5ff021e54f7a1eea27304dbeb8b563d9eb261c35d2e739cb1425"
     },
     {
       "path": "src/features/list/app/usecases/mod.rs",
-      "sha256": "47f7cc774cb4d3e0fe102f5edf3032185d418b69f5d4469ee9e33d8cad7080f2"
+      "sha256": "508fe3e58e4dfa7f39535c62dd93f7bdbd53f259e1ce6f92395532393fc570d9"
     },
     {
-      "path": "src/features/list/app/usecases/test_repository.rs",
-      "sha256": "3171b97f13d37df533e5fa2550f9c3fcd125548a35ce99170b6672e121552501"
+      "path": "src/features/list/app/usecases/tests/create_list.rs",
+      "sha256": "56e9f4868d7e6869d40a40175f929a35422a15c8c93c497b51738e84882907b4"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/delete_list.rs",
+      "sha256": "f9231e59c1c3c02047b2f0d68cc44d1d784eb432f3703227fe0a70dd4696e636"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/get_list.rs",
+      "sha256": "abd1eaffc298a3361b91a985ddf0ceb354b3def2dca17ec86af45bf173d4ca45"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/list_lists.rs",
+      "sha256": "8e23553361f1e06046301bd5c5c245391cbf371cf009e173c98162caea887a0d"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/mod.rs",
+      "sha256": "b29bb9f95a929095c5b97361e21e6dfdd9d0b21141defae533c58adef3818870"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/support.rs",
+      "sha256": "65a710e8ebfeaff699fa7b11cdf193f62dccc3398c23e35997d6134cc1f4c20d"
+    },
+    {
+      "path": "src/features/list/app/usecases/tests/update_list.rs",
+      "sha256": "037ed3fe71c99e05f2fee476d964cb6094c6e4b078ef78296a7c85a446a97d6a"
     },
     {
       "path": "src/features/list/app/usecases/update_list.rs",
-      "sha256": "3bf1681a388438ff70dfe8093ab36d58fc9553b25480163379d34b73349fff1b"
+      "sha256": "428c26480f3881550eb4753b8fe48fcca1e5642e914b687c2616524d37f453d8"
     },
     {
       "path": "src/features/list/domain/list.rs",
@@ -138,15 +162,27 @@
     },
     {
       "path": "src/features/list/domain/list_id.rs",
-      "sha256": "9b56fa52a7943a3b70be5938db1e612dd10306bc05dc53a6d441ac0eb97ee763"
+      "sha256": "67d70ee9bdac35c2367c2c4e226197a78cc5f1444a3d5578e9dd76ec3ec5c722"
     },
     {
       "path": "src/features/list/domain/list_name.rs",
-      "sha256": "9fb590abef744dc3e836fd1b816ae62e294a93a4f8c1e72b9f388ede3181ae40"
+      "sha256": "a63b0724bb6ed0c14a50fdc6f50fd611851d30fe75006d53d4c6ab9ef6b3a7f1"
     },
     {
       "path": "src/features/list/domain/mod.rs",
-      "sha256": "82c27e918e7fdb159d1bbfdac227b5edf567f61100b596b963fe9ee7ddc689c3"
+      "sha256": "6f152e98e4b55151b731e9e2a31119765f35b28d98bf64053358a82a1728e738"
+    },
+    {
+      "path": "src/features/list/domain/tests/list_id.rs",
+      "sha256": "c524590ffeb2070ed673b56fc5d62a86fb26fa05a84d57e2741404aba0b9c39f"
+    },
+    {
+      "path": "src/features/list/domain/tests/list_name.rs",
+      "sha256": "a67b48e72bdab2a71a644d0812d7ce948fbbe7cac8eec9ea49578e5f168f2454"
+    },
+    {
+      "path": "src/features/list/domain/tests/mod.rs",
+      "sha256": "e522744a9c1d8819a0cfdc189e4e675ca3d2b600db683fde3c12d2d60e080e5e"
     },
     {
       "path": "src/features/list/infra/http/create_list.rs",
@@ -326,7 +362,7 @@
     },
     {
       "path": "src/features/task/domain/mod.rs",
-      "sha256": "61dc149a8e94315eb54ece16ddca02dd606d5422bce99638c142f6a5caa8e856"
+      "sha256": "b3adbb17240d131ec7a57a1bc38bc1f168a814a68527e85a1c45df209b37fd4c"
     },
     {
       "path": "src/features/task/domain/task.rs",
@@ -334,15 +370,31 @@
     },
     {
       "path": "src/features/task/domain/task_description.rs",
-      "sha256": "3561e626e4a7617437db9f3924df4d8ea2adac0aa857b822b41c2935f885b8d2"
+      "sha256": "b3b35a0e745d1e6a6c8c682d0f3b8f43aa08b3b29783b0c32c0fc3b8a57c4f78"
     },
     {
       "path": "src/features/task/domain/task_id.rs",
-      "sha256": "4a43ab8b966174a3b90141052e8c35f6c67a93383ee6f0b81e0da2fc6d85a970"
+      "sha256": "a071d7faac68fd4233f3f12f13266b18ad1e6b4d0eca9aa115e3f6972bd8f55c"
     },
     {
       "path": "src/features/task/domain/task_name.rs",
-      "sha256": "f2dc01e85cccdfb6abfe6e9f8c74d66a65aee6c510a0d85f79aeada1b6c53a32"
+      "sha256": "37cc896a54c247d9409c2092a6d61cf429812088e399bb2d2b16673fc50cf3d6"
+    },
+    {
+      "path": "src/features/task/domain/tests/mod.rs",
+      "sha256": "273455fdfe205fbdeb84eb8267bf5da2a388fc2f555baf18beca0bc2cfaf4b7d"
+    },
+    {
+      "path": "src/features/task/domain/tests/task_description.rs",
+      "sha256": "50963cc3094bf348dd178b375926150553fb8a0cc520523b61142a84429d160f"
+    },
+    {
+      "path": "src/features/task/domain/tests/task_id.rs",
+      "sha256": "335c7096005bcfe432e7f452c77e56ed5bad706719f3c190a1f0cef74d8836d8"
+    },
+    {
+      "path": "src/features/task/domain/tests/task_name.rs",
+      "sha256": "e26a2219321d1cf769576f975a47e17ec53264f6ce2ab740a8031975cfb94573"
     },
     {
       "path": "src/features/task/infra/http/create_task.rs",
@@ -485,20 +537,32 @@
       "sha256": "db877ee66e5e15378cf9c71010d339075c911d48561a0f2ada36fc1cd9cc6d48"
     },
     {
-      "path": "src/infra/database/sqlite/tests.rs",
-      "sha256": "15efd12981924d9df7610d317105ea4d630275e214473fdb705e12568eb2f509"
+      "path": "src/infra/database/sqlite/tests/foreign_keys.rs",
+      "sha256": "49fc2e5f61d39ef23c57ef85453a3d179ebaa956d30ca944145a93592e9931b2"
+    },
+    {
+      "path": "src/infra/database/sqlite/tests/migrations.rs",
+      "sha256": "778416ef560e155be84c0332a989f726dce271bdd783d74eb67bcc12fcddfafe"
+    },
+    {
+      "path": "src/infra/database/sqlite/tests/mod.rs",
+      "sha256": "f6e08b591dcc7f3954f5fcba079a7c5176b7f8335db4b57bb73db9b973db3b2a"
+    },
+    {
+      "path": "src/infra/database/sqlite/tests/support.rs",
+      "sha256": "36d308a42d2f32eaea5e1e500f37f86d6b6e5e2ee3bad69dc955330aa2ac5713"
     },
     {
       "path": "src/infra/http/error.rs",
-      "sha256": "056acbce45aeebbac770f9a54007d03a47d9720059eb84a3d41a243fb37a62a1"
+      "sha256": "6816c7e662bba5ccfaf865cb47c91128d92780b55b86a80b0f911884ac5ce50a"
     },
     {
       "path": "src/infra/http/json.rs",
-      "sha256": "bb78709a345b461ab40d815a548596abef993abf1c11e64223c058bad8ad6548"
+      "sha256": "a3c3dd535f97845cc79d4a252896f3775d18ddd96ae3bc453c9bc36b9498237a"
     },
     {
       "path": "src/infra/http/mod.rs",
-      "sha256": "1983a1285aa29dba74dfb17a3f6daf08201e9274ed532bd8076d32d642dffebe"
+      "sha256": "f6401f9877f899254a5b96e54adcb0933930814e9b2aa3215b7191422ff072d6"
     },
     {
       "path": "src/infra/http/pagination.rs",
@@ -506,7 +570,23 @@
     },
     {
       "path": "src/infra/http/path.rs",
-      "sha256": "944a42760091f487e16425cc9ba7def3ab453aa2787d91a53c885c42957343db"
+      "sha256": "69528280308ef4ae6c396dd3c71a827bd9761a20c667a1e1355e15bedc7be5d3"
+    },
+    {
+      "path": "src/infra/http/tests/error.rs",
+      "sha256": "b4f07e8f8029bf870416c611adada024c41c7484f4ce3a4c2a2810f048ffe40b"
+    },
+    {
+      "path": "src/infra/http/tests/json.rs",
+      "sha256": "c7cfe0cc9fd3b8b64b6aeac5f81e82b82b3baa2c76f41a28a42d7f5d198db610"
+    },
+    {
+      "path": "src/infra/http/tests/mod.rs",
+      "sha256": "b6dfc15ed1ff9bec9b013f8852ecb5384c25996344a1abfd28b596ac24c05ae4"
+    },
+    {
+      "path": "src/infra/http/tests/path.rs",
+      "sha256": "1a166c57ab323493b081594575e696afd9e76bbd07508dc926f7ccfb14a23c29"
     },
     {
       "path": "src/infra/mod.rs",
@@ -518,11 +598,19 @@
     },
     {
       "path": "src/shared/mod.rs",
-      "sha256": "83684c15cf1e8b553fd67c78299d552fddf6b6aedf4e48b392078032514b169c"
+      "sha256": "6498658ec63fca00ce53437b8d8f05a4d5d7503cd9b1a02f2ba6e52396fb8ae3"
     },
     {
       "path": "src/shared/pagination.rs",
-      "sha256": "fea9664be3e27e85d985fa09678bfa526750392ad8718d5fcdedb1afc7c4862d"
+      "sha256": "da4913312fc2148d05a7da877f7011dfc01925f38f5eb45f0ebbc558d4d41106"
+    },
+    {
+      "path": "src/shared/tests/mod.rs",
+      "sha256": "ac62cb7c857ed2ce7350c94d01e00c360955f2aed6c28db10882419195e31b6b"
+    },
+    {
+      "path": "src/shared/tests/pagination.rs",
+      "sha256": "a0b480816bc3d9920ff201b0ee471e2499da53df214aba2ad7c63568b171a074"
     }
   ],
   "tests": [
@@ -560,26 +648,26 @@
     "app::tests::tasks::updates::rejects_misspelled_description_without_changing_task",
     "app::tests::tasks::updates::returns_not_found_for_missing_task",
     "app::tests::tasks::updates::updates_name_and_description",
-    "features::list::app::usecases::create_list::tests::creates_a_list_with_a_valid_name",
-    "features::list::app::usecases::create_list::tests::propagates_repository_failure",
-    "features::list::app::usecases::delete_list::tests::deletes_existing_list",
-    "features::list::app::usecases::delete_list::tests::propagates_repository_failure",
-    "features::list::app::usecases::delete_list::tests::returns_not_found_for_missing_id",
-    "features::list::app::usecases::get_list::tests::propagates_repository_failure",
-    "features::list::app::usecases::get_list::tests::returns_existing_list",
-    "features::list::app::usecases::get_list::tests::returns_none_for_missing_id",
-    "features::list::app::usecases::list_lists::tests::applies_offset_and_detects_next_page",
-    "features::list::app::usecases::list_lists::tests::propagates_repository_failure",
-    "features::list::app::usecases::list_lists::tests::returns_empty_when_no_lists_exist",
-    "features::list::app::usecases::list_lists::tests::returns_saved_lists",
-    "features::list::app::usecases::update_list::tests::propagates_repository_failure",
-    "features::list::app::usecases::update_list::tests::returns_none_for_missing_id",
-    "features::list::app::usecases::update_list::tests::updates_existing_list_name",
-    "features::list::domain::list_id::tests::parses_and_formats_a_uuid_without_changing_its_identity",
-    "features::list::domain::list_id::tests::rejects_invalid_uuid",
-    "features::list::domain::list_name::tests::enforces_unicode_length_after_trimming",
-    "features::list::domain::list_name::tests::rejects_empty_and_whitespace_only_names",
-    "features::list::domain::list_name::tests::trims_name_and_preserves_internal_spaces",
+    "features::list::app::usecases::tests::create_list::creates_a_list_with_a_valid_name",
+    "features::list::app::usecases::tests::create_list::propagates_repository_failure",
+    "features::list::app::usecases::tests::delete_list::deletes_existing_list",
+    "features::list::app::usecases::tests::delete_list::propagates_repository_failure",
+    "features::list::app::usecases::tests::delete_list::returns_not_found_for_missing_id",
+    "features::list::app::usecases::tests::get_list::propagates_repository_failure",
+    "features::list::app::usecases::tests::get_list::returns_existing_list",
+    "features::list::app::usecases::tests::get_list::returns_none_for_missing_id",
+    "features::list::app::usecases::tests::list_lists::applies_offset_and_detects_next_page",
+    "features::list::app::usecases::tests::list_lists::propagates_repository_failure",
+    "features::list::app::usecases::tests::list_lists::returns_empty_when_no_lists_exist",
+    "features::list::app::usecases::tests::list_lists::returns_saved_lists",
+    "features::list::app::usecases::tests::update_list::propagates_repository_failure",
+    "features::list::app::usecases::tests::update_list::returns_none_for_missing_id",
+    "features::list::app::usecases::tests::update_list::updates_existing_list_name",
+    "features::list::domain::tests::list_id::parses_and_formats_a_uuid_without_changing_its_identity",
+    "features::list::domain::tests::list_id::rejects_invalid_uuid",
+    "features::list::domain::tests::list_name::enforces_unicode_length_after_trimming",
+    "features::list::domain::tests::list_name::rejects_empty_and_whitespace_only_names",
+    "features::list::domain::tests::list_name::trims_name_and_preserves_internal_spaces",
     "features::list::infra::http::create_list::tests::validates_list_name_during_extraction",
     "features::list::infra::repositories::sqlite::tests::deletes::delete_returns_not_found_for_missing_id",
     "features::list::infra::repositories::sqlite::tests::deletes::deletes_existing_list",
@@ -609,14 +697,14 @@
     "features::task::app::usecases::tests::update_task::propagates_repository_failure_without_changing_task",
     "features::task::app::usecases::tests::update_task::removes_previous_description",
     "features::task::app::usecases::tests::update_task::updates_only_requested_task_and_preserves_identity",
-    "features::task::domain::task_description::tests::accepts_empty_and_whitespace_only_descriptions",
-    "features::task::domain::task_description::tests::enforces_unicode_length_without_trimming",
-    "features::task::domain::task_description::tests::preserves_description_formatting",
-    "features::task::domain::task_id::tests::parses_and_formats_a_uuid_without_changing_its_identity",
-    "features::task::domain::task_id::tests::rejects_invalid_uuid",
-    "features::task::domain::task_name::tests::enforces_unicode_length_after_trimming",
-    "features::task::domain::task_name::tests::rejects_empty_and_whitespace_only_names",
-    "features::task::domain::task_name::tests::trims_name_and_preserves_internal_spaces",
+    "features::task::domain::tests::task_description::accepts_empty_and_whitespace_only_descriptions",
+    "features::task::domain::tests::task_description::enforces_unicode_length_without_trimming",
+    "features::task::domain::tests::task_description::preserves_description_formatting",
+    "features::task::domain::tests::task_id::parses_and_formats_a_uuid_without_changing_its_identity",
+    "features::task::domain::tests::task_id::rejects_invalid_uuid",
+    "features::task::domain::tests::task_name::enforces_unicode_length_after_trimming",
+    "features::task::domain::tests::task_name::rejects_empty_and_whitespace_only_names",
+    "features::task::domain::tests::task_name::trims_name_and_preserves_internal_spaces",
     "features::task::infra::repositories::sqlite::tests::deletes::deletes_only_requested_task_and_keeps_list",
     "features::task::infra::repositories::sqlite::tests::deletes::deleting_list_cascades_to_tasks",
     "features::task::infra::repositories::sqlite::tests::deletes::missing_task_returns_not_found",
@@ -640,19 +728,19 @@
     "features::task::infra::repositories::sqlite::tests::updates::rolls_back_update_when_the_returned_task_is_invalid",
     "features::task::infra::repositories::sqlite::tests::updates::updates_name_and_description",
     "features::task::infra::services::tests::create_and_list_services_share_the_same_database",
-    "infra::database::sqlite::tests::each_connection_rejects_tasks_without_an_existing_list",
-    "infra::database::sqlite::tests::initializes_legacy_database_without_losing_existing_lists",
-    "infra::database::sqlite::tests::reopening_database_preserves_lists_and_tasks",
-    "infra::http::error::tests::errors_use_expected_status_code_message_and_json_content_type",
-    "infra::http::json::tests::preserves_command_validation_error",
-    "infra::http::json::tests::preserves_json_rejection_statuses",
-    "infra::http::json::tests::returns_converted_command_from_valid_json",
-    "infra::http::path::tests::converts_route_parameter_to_requested_type",
-    "infra::http::path::tests::invalid_value_or_encoding_returns_json_bad_request",
-    "shared::pagination::tests::accepts_boundary_limits_and_preserves_maximum_offset",
-    "shared::pagination::tests::defaults_to_fifty_items_starting_at_zero",
-    "shared::pagination::tests::empty_partial_and_exact_pages_have_no_next_page",
-    "shared::pagination::tests::extra_record_marks_next_page_and_is_removed_from_items",
-    "shared::pagination::tests::rejects_limits_outside_supported_range"
+    "infra::database::sqlite::tests::foreign_keys::each_connection_rejects_tasks_without_an_existing_list",
+    "infra::database::sqlite::tests::migrations::initializes_legacy_database_without_losing_existing_lists",
+    "infra::database::sqlite::tests::migrations::reopening_database_preserves_lists_and_tasks",
+    "infra::http::tests::error::errors_use_expected_status_code_message_and_json_content_type",
+    "infra::http::tests::json::preserves_command_validation_error",
+    "infra::http::tests::json::preserves_json_rejection_statuses",
+    "infra::http::tests::json::returns_converted_command_from_valid_json",
+    "infra::http::tests::path::converts_route_parameter_to_requested_type",
+    "infra::http::tests::path::invalid_value_or_encoding_returns_json_bad_request",
+    "shared::tests::pagination::accepts_boundary_limits_and_preserves_maximum_offset",
+    "shared::tests::pagination::defaults_to_fifty_items_starting_at_zero",
+    "shared::tests::pagination::empty_partial_and_exact_pages_have_no_next_page",
+    "shared::tests::pagination::extra_record_marks_next_page_and_is_removed_from_items",
+    "shared::tests::pagination::rejects_limits_outside_supported_range"
   ]
 }

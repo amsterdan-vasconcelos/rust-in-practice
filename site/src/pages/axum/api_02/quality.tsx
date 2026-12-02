@@ -48,6 +48,7 @@ export default function QualityLesson() {
             <p>Você construiu duas features completas, do domínio às rotas, e conferiu o vínculo entre elas com testes. Obrigado por acompanhar o curso. Até a próxima!</p>
           </Chapter>
           <Chapter {...chapters.review}>
+            <p>Antes de encerrar, confira o que cada uma das verificações confirma sobre o projeto.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

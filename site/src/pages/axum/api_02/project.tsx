@@ -39,6 +39,7 @@ export default function ProjectLesson() {
             <Code language="bash">{`mkdir lists-and-tasks
 cd lists-and-tasks
 `}</Code>
+            <p>Os comandos das próximas etapas partem de dentro de <code>lists-and-tasks</code>.</p>
           </Chapter>
           <Chapter {...chapters.inicieOProjetoRust}>
             <p>Dentro de <code>lists-and-tasks</code>, inicialize o projeto com o Cargo.</p>
@@ -80,13 +81,13 @@ edition = "2024"
             <Code language="text">{`lists-and-tasks/
 ├── Cargo.lock
 ├── Cargo.toml
-├── src/
-│   └── main.rs
-└── target/
+└── src/
+    └── main.rs
 `}</Code>
             <Glossary terms={["cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.confiraSuaCompreensao}>
+            <p>Com o programa rodando, revise o que o Cargo prepara no projeto e como verificar a primeira execução.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

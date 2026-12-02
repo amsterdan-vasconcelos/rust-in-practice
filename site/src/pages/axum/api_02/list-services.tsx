@@ -108,11 +108,11 @@ mod tests {
             <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>O resultado esperado é 38 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <p>O resultado esperado é 64 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
     └── features/
@@ -124,6 +124,7 @@ mod tests {
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
+            <p>Antes de expor as rotas, revise como os serviços entregam o mesmo banco a cada caso de uso.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

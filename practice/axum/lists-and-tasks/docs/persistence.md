@@ -54,7 +54,7 @@ A abertura aplica o esquema em uma transação. Se um script falhar, o SQLx desf
 
 Use um arquivo de banco vazio para começar o projeto.
 
-Na trilha didática, a aula 05 usa só tabela/índice de listas. A aula 10 completa os scripts e testa tarefas. Isso evita introduzir tabelas sem o domínio correspondente. Na versão concluída, os quatro arquivos são sempre carregados.
+Na aula de persistência de listas, prepare o esquema global com as quatro migrações e rode os testes de abertura, reabertura e chaves estrangeiras. Na aula de persistência de tarefas, use o mesmo esquema para implementar e testar o segundo repositório.
 
 ## Contratos e SQL por operação
 

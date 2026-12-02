@@ -1,4 +1,4 @@
-# 09 — Casos de uso de tarefas com repositório em memória
+# 06 — Casos de uso de tarefas com repositório em memória
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,19 +10,21 @@
 
 ## Construção e decisões
 
-CreateTask recebe CreateTaskCommand, gera o TaskId e converte SaveTaskOutcome::ListNotFound em erro de negócio. ListTasks recebe um resultado Option<Vec<Task>>: None é lista inexistente; Some(vec![]) é lista existente vazia. Seus erros tipados preservam a categoria do erro técnico, sem Box nem #[source]. Os testes ficam em tests/mod.rs e arquivos por operação; support concentra o fake e as fixtures. A flag unavailable é verificada em todos os métodos do fake. Rode os testes antes de instalar qualquer outro adaptador para esta feature.
+Defina o contrato e escreva os quatro casos de uso da feature. Depois, verifique a criação, a listagem, a atualização e a exclusão com o repositório em memória.
 
-Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
-
-## Defina a interface do repositório de tarefas
+## 1. Defina a interface do repositório de tarefas
 
 O contrato de tarefas distingue lista ausente, tarefa ausente e falha de persistência. Comece pela interface que todos os casos de uso vão chamar.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/task/app/interfaces
 ```
+
+`mkdir -p` prepara `src/features/task/app/interfaces` e cria as pastas pais que estiverem faltando.
 
 Declare `app`, depois `interfaces` e `task_repository`. Por enquanto, `app/mod.rs` declara apenas `interfaces`.
 
@@ -36,7 +38,7 @@ pub mod domain;
 
 O novo módulo `app` reúne os contratos e os casos de uso da feature de tarefas.
 
-### `src/features/task/app/mod.rs` nesta etapa
+### `src/features/task/app/mod.rs`
 
 ```rust
 pub mod interfaces;
@@ -117,15 +119,19 @@ pub trait TaskRepository {
 
 Na listagem por lista, None indica que a lista não existe. Some com um vetor vazio indica que existe, mas não há itens para devolver naquela página.
 
-## Implemente os casos de uso
+## 2. Implemente criação e listagem
 
-Com a interface pronta, implemente as operações que a aplicação oferece. Cada caso de uso delega o acesso aos dados ao repositório.
+Com o contrato definido, declare os quatro casos de uso. Implemente primeiro a criação e a listagem, que recebem o identificador da lista.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/task/app/usecases
 ```
+
+`mkdir -p` prepara `src/features/task/app/usecases` e cria as pastas pais que estiverem faltando.
 
 Atualize `app/mod.rs` para registrar `usecases` e declare os quatro módulos de produção.
 
@@ -139,7 +145,7 @@ pub mod usecases;
 
 Com o contrato pronto, exponha `usecases` junto de `interfaces` para registrar as operações da aplicação.
 
-### `src/features/task/app/usecases/mod.rs` nesta etapa
+### `src/features/task/app/usecases/mod.rs`
 
 ```rust
 pub mod create_task;
@@ -271,6 +277,10 @@ impl From<TaskRepositoryError> for ListTasksError {
 
 O caso de uso pede ao repositório as tarefas da lista indicada. `None` vira o erro de lista inexistente e uma coleção, mesmo vazia, passa por `Page::from_fetched` para montar a página.
 
+## 3. Implemente atualização e exclusão
+
+Com a criação e a listagem prontas, implemente as operações que alteram ou removem tarefas.
+
 ### `src/features/task/app/usecases/update_task.rs`
 
 <!-- file: src/features/task/app/usecases/update_task.rs -->
@@ -334,15 +344,19 @@ impl<R: TaskRepository> DeleteTask<R> {
 
 O caso de uso passa o ID ao repositório e deixa o chamador distinguir `Deleted`, `NotFound` e uma falha técnica.
 
-## Prepare o repositório em memória
+## 4. Declare os módulos de teste
 
 Com os casos de uso implementados, prepare a estrutura dos testes e o repositório em memória antes dos cenários. Ele também permite simular lista ausente e falha técnica.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/task/app/usecases/tests
 ```
+
+`mkdir -p` prepara `src/features/task/app/usecases/tests` e cria as pastas pais que estiverem faltando.
 
 Atualize `usecases/mod.rs` para incluir os testes e declare os arquivos da suíte em `tests/mod.rs`.
 
@@ -373,6 +387,10 @@ mod update_task;
 ```
 
 O módulo registra os testes das quatro operações. `support` concentra o repositório em memória e os dados de apoio da suíte.
+
+## 5. Monte o repositório em memória
+
+Com os módulos de teste declarados, escreva o repositório em memória e as funções auxiliares que vão montar os comandos e as tarefas.
 
 ### `src/features/task/app/usecases/tests/support.rs`
 
@@ -503,9 +521,11 @@ pub fn task(list_id: ListId, name: &str) -> Task {
 
 Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
 
-## Teste criação e listagem
+Quando o teste clona o repositório, o `Arc` compartilha o mesmo vetor com o caso de uso. O `Mutex` dá acesso exclusivo ao vetor enquanto ele está travado. Se `lock()` falhar, `unwrap()` interrompe o teste, porque ele já não pode confiar no repositório de apoio.
 
-Use o repositório em memória para conferir criação, ausência da lista, página vazia e propagação dos erros.
+## 6. Crie tarefas nos testes
+
+Com o apoio pronto, confira o resultado da criação e a ausência da lista pai.
 
 ### `src/features/task/app/usecases/tests/create_task.rs`
 
@@ -590,6 +610,10 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 
 A suíte verifica criação com e sem descrição, além de distinguir lista ausente de falha no repositório. O cenário de lista ausente confere que nenhuma tarefa foi salva.
 
+## 7. Teste a listagem
+
+Depois da criação, teste as páginas, os erros e o resultado para uma lista inexistente.
+
 ### `src/features/task/app/usecases/tests/list_tasks.rs`
 
 <!-- file: src/features/task/app/usecases/tests/list_tasks.rs -->
@@ -667,9 +691,9 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 
 Os testes verificam que uma lista vazia produz uma página vazia, que o deslocamento e `has_more` funcionam e que lista ausente e falha de persistência produzem erros diferentes.
 
-## Teste atualização e exclusão
+## 8. Teste a atualização
 
-Confira se a atualização preserva o ID e o vínculo com a lista, e se a exclusão remove apenas a tarefa indicada.
+Com os cenários de leitura prontos, confira a substituição dos campos e o resultado de uma busca sem tarefa.
 
 ### `src/features/task/app/usecases/tests/update_task.rs`
 
@@ -788,6 +812,10 @@ async fn propagates_repository_failure_without_changing_task() {
 
 Os testes conferem que o novo conteúdo preserva o ID e o vínculo com a lista, que a descrição pode ser removida e que ausências e falhas não alteram a coleção.
 
+## 9. Teste a exclusão
+
+Depois, confira a exclusão seletiva e a propagação dos erros do repositório.
+
 ### `src/features/task/app/usecases/tests/delete_task.rs`
 
 <!-- file: src/features/task/app/usecases/tests/delete_task.rs -->
@@ -863,18 +891,57 @@ async fn propagates_repository_failure_without_deleting() {
 
 Os testes verificam a remoção seletiva, o `NotFound` ao repetir a exclusão ou usar um ID ausente e a preservação das tarefas quando o repositório falha.
 
-## Verificação antes de avançar
+## 10. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **77 testes aprovados**.
+O resultado esperado é 48 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+## 11. Confira os arquivos da aula
 
-## Confira sua compreensão
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+└── src/
+    └── features/
+        └── task/
+            ├── app/
+            │   ├── interfaces/
+            │   │   ├── mod.rs
+            │   │   └── task_repository.rs
+            │   ├── mod.rs
+            │   └── usecases/
+            │       ├── create_task.rs
+            │       ├── delete_task.rs
+            │       ├── list_tasks.rs
+            │       ├── mod.rs
+            │       ├── tests/
+            │       │   ├── create_task.rs
+            │       │   ├── delete_task.rs
+            │       │   ├── list_tasks.rs
+            │       │   ├── mod.rs
+            │       │   ├── support.rs
+            │       │   └── update_task.rs
+            │       └── update_task.rs
+            └── mod.rs
+```
+
+## 12. Confira sua compreensão
+
+Antes de passar ao SQLite, retome os resultados dos casos de uso e a finalidade dos dublês de teste.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 

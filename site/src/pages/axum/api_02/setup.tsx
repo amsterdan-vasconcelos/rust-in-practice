@@ -24,6 +24,7 @@ export default function SetupLesson() {
         <LessonBody>
           <EnvironmentSetup exercise="criar e consultar listas" rustRequirement="Use Rust 1.94 ou superior para compilar o SQLx usado no curso." />
           <Chapter {...chapters.review}>
+            <p>Antes de criar o projeto, retome como cada uma das ferramentas será usada nas aulas.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

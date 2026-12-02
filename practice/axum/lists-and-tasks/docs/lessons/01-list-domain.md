@@ -10,19 +10,11 @@
 
 ## Construção e decisões
 
-Começamos pelas listas. O padrão newtype usa uma struct de tupla com um único campo para envolver um tipo existente. `ListId(Uuid)` cria um tipo próprio para o identificador. Uma função que recebe `ListId` exige esse tipo, mesmo que o valor interno seja um `Uuid`. Um alias como `type ListName = String;` dá um segundo nome ao mesmo tipo. [Padrão newtype no Rust Book](https://doc.rust-lang.org/book/ch20-04-advanced-types.html#type-safety-and-abstraction-with-the-newtype-pattern)
+ListId e ListName carregam as regras de ID e nome. A entidade List reúne os dois tipos. Depois de implementar o domínio, execute a suíte que verifica esses valores.
 
-Em `pub struct ListName(String)`, o tipo é público e o campo continua privado. Fora do módulo, use `ListName::try_from(...)` para validar e construir o valor. A conversão aplica `trim` e conta os caracteres com `chars()`. A entidade `List` recebe um ID e um nome já validados.
+## 1. Declare as dependências do domínio
 
-## Dependências
-
-Declare as bibliotecas em `[dependencies]` no `Cargo.toml`. O manifesto abaixo pede versões compatíveis com a série 2 de `thiserror` e com a série 1 de `uuid`. A feature `v4` habilita a geração dos IDs das listas.
-
-Ao executar `cargo test` no fim da aula, o Cargo resolve as versões, baixa as dependências que ainda não estiverem no cache e compila o projeto. O `Cargo.lock` registra as versões exatas escolhidas para reutilização nas próximas execuções.
-
-## Arquivos completos
-
-Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
+O domínio de listas precisa gerar IDs e representar erros de validação. Em Rust, é comum declarar as bibliotecas que o projeto usa na seção `[dependencies]` do `Cargo.toml`. Salve o arquivo completo abaixo.
 
 ### `Cargo.toml`
 
@@ -38,11 +30,22 @@ thiserror = "2"
 uuid = { version = "1", features = ["v4"] }
 ```
 
-Na raiz de `lists-and-tasks`, crie a pasta do domínio. Depois declare os módulos abaixo, do pai para o filho.
+- `thiserror = "2"` pede uma versão compatível com a série 2. Vamos usar `#[derive(thiserror::Error)]` e `#[error(...)]` nos erros de domínio para implementar `Error` e definir suas mensagens de `Display`.
+- `uuid` usa a série 1. A opção `features = ["v4"]` habilita a geração dos UUIDs v4 que vamos usar como IDs das listas.
+
+Quando você rodar `cargo test` no fim da aula, o Cargo resolve as versões compatíveis, baixa o que ainda não estiver no cache e compila o projeto com as dependências. Comandos como `cargo build` e `cargo run` também preparam as dependências quando necessário. O `Cargo.lock` registra as versões exatas resolvidas para que o Cargo possa reutilizá-las nas próximas execuções.
+
+## 2. Declare os módulos da feature
+
+Comece na raiz da crate e vá até o domínio da lista. Cada mod registra um arquivo ou uma pasta na árvore lógica de Rust.
+
+Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.
 
 ```bash
 mkdir -p src/features/list/domain
 ```
+
+`mkdir -p` prepara `src/features/list/domain` e cria as pastas pais que estiverem faltando.
 
 ### `src/main.rs`
 
@@ -75,7 +78,6 @@ Exponha o módulo `domain` da feature para que os casos de uso possam importar s
 
 ### `src/features/list/domain/mod.rs`
 
-<!-- file: src/features/list/domain/mod.rs -->
 ```rust
 pub mod list;
 pub mod list_id;
@@ -84,7 +86,13 @@ pub mod list_name;
 
 Declare os três arquivos que formam o domínio de listas. `list` contém a entidade e os outros dois módulos contêm os tipos dos seus campos.
 
-Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
+## 3. Crie os tipos do ID e do nome
+
+Vamos criar tipos próprios para o ID e o nome de uma lista. **Newtype** é um padrão de modelagem em Rust. Usamos uma *struct de tupla* com um único campo para envolver um tipo existente. Em `struct ListId(Uuid)`, os parênteses declaram o campo, que pode ser lido como `self.0` dentro de uma implementação do tipo. [Padrão newtype no Rust Book](https://doc.rust-lang.org/book/ch20-04-advanced-types.html#type-safety-and-abstraction-with-the-newtype-pattern).
+
+Uma função que recebe `ListId` exige esse tipo. Passar um `Uuid` diretamente gera um erro de compilação. Já um alias como `type ListName = String;` dá outro nome ao mesmo tipo e ainda permite passar qualquer `String`.
+
+Em `pub struct ListName(String)`, `pub` torna o tipo acessível, e o campo entre parênteses continua privado. Fora do módulo, você cria o valor com `ListName::try_from(...)`. A conversão remove os espaços nas pontas e aceita de 1 a 100 caracteres. Para `ListId`, você pode gerar um UUID novo ou interpretar um ID recebido em texto.
 
 ### `src/features/list/domain/list_id.rs`
 
@@ -116,32 +124,11 @@ impl fmt::Display for ListId {
         self.0.fmt(formatter)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::domain::list_id::*;
-
-    #[test]
-    fn parses_and_formats_a_uuid_without_changing_its_identity() {
-        let value = "550e8400-e29b-41d4-a716-446655440000";
-        let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
-
-        assert_eq!(id.to_string(), value);
-
-        assert_eq!(
-            id.to_string()
-                .parse::<ListId>()
-                .expect("o ID formatado deveria poder ser interpretado novamente"),
-            id
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_uuid() {
-        assert!("invalid-id".parse::<ListId>().is_err());
-    }
-}
 ```
+
+FromStr permite escrever value.parse::<ListId>(). Display permite apresentar o mesmo ID em texto. O Uuid continua dentro do newtype.
+
+O atributo `derive` gera as implementações que o ID precisa. `Debug` permite inspecioná-lo com `format!("{id:?}")`. `Clone` permite chamar `id.clone()`, e `Copy` permite escrever `let outro = id;` e continuar usando `id`. `PartialEq` disponibiliza `id == outro`. `Eq` indica que a igualdade é total para o tipo.
 
 ### `src/features/list/domain/list_name.rs`
 
@@ -196,44 +183,13 @@ impl TryFrom<String> for ListName {
         Ok(Self(name))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::domain::list_name::*;
-
-    #[test]
-    fn trims_name_and_preserves_internal_spaces() {
-        let name = ListName::try_from("  Compras  da semana  ".to_string())
-            .expect("o nome de teste deveria ser válido");
-
-        assert_eq!(name.as_str(), "Compras  da semana");
-    }
-
-    #[test]
-    fn rejects_empty_and_whitespace_only_names() {
-        for value in ["", " ", "\t\n"] {
-            assert!(matches!(
-                ListName::try_from(value.to_string()),
-                Err(ListNameError::Empty)
-            ));
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_after_trimming() {
-        let text = "á".repeat(ListName::MAX_LENGTH);
-
-        let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
-
-        assert_eq!(name.as_str(), text);
-
-        assert!(matches!(
-            ListName::try_from(format!("{text}á")),
-            Err(ListNameError::TooLong)
-        ));
-    }
-}
 ```
+
+TryFrom<String> só constrói ListName se a validação passar. chars().count() conta valores Unicode após trim, em vez de contar os bytes da string.
+
+## 4. Monte a entidade List
+
+Com os dois tipos disponíveis, monte a lista com seu ID e um nome validado. A entidade recebe os valores já tipados.
 
 ### `src/features/list/domain/list.rs`
 
@@ -250,18 +206,160 @@ pub struct List {
 
 A entidade junta um `ListId` e um `ListName`. Quando uma `List` é construída, cada campo já tem o tipo que representa seu valor no domínio.
 
-## Verificação antes de avançar
+## 5. Declare os testes do domínio
+
+Com os tipos e a entidade prontos, declare a suíte que vai conferir as regras do domínio.
+
+```bash
+mkdir -p src/features/list/domain/tests
+```
+
+A pasta reúne um arquivo de teste para cada tipo.
+
+### `src/features/list/domain/mod.rs`
+
+<!-- file: src/features/list/domain/mod.rs -->
+```rust
+pub mod list;
+pub mod list_id;
+pub mod list_name;
+
+#[cfg(test)]
+mod tests;
+```
+
+Acrescente `mod tests;` no fim. `#[cfg(test)]` carrega a suíte ao compilar os testes.
+
+### `src/features/list/domain/tests/mod.rs`
+
+<!-- file: src/features/list/domain/tests/mod.rs -->
+```rust
+mod list_id;
+mod list_name;
+```
+
+Declare os arquivos dos cenários antes de escrevê-los.
+
+## 6. Teste ID e nome
+
+Com os módulos declarados, teste primeiro o ID e o nome. Esses tipos validam os valores antes de montar a entidade.
+
+### `src/features/list/domain/tests/list_id.rs`
+
+<!-- file: src/features/list/domain/tests/list_id.rs -->
+```rust
+use crate::features::list::domain::list_id::*;
+
+#[test]
+fn parses_and_formats_a_uuid_without_changing_its_identity() {
+    let value = "550e8400-e29b-41d4-a716-446655440000";
+    let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
+
+    assert_eq!(id.to_string(), value);
+
+    assert_eq!(
+        id.to_string()
+            .parse::<ListId>()
+            .expect("o ID formatado deveria poder ser interpretado novamente"),
+        id
+    );
+}
+
+#[test]
+fn rejects_invalid_uuid() {
+    assert!("invalid-id".parse::<ListId>().is_err());
+}
+```
+
+Os testes conferem que um UUID válido mantém sua identidade no caminho de ida e volta e que um texto inválido produz erro.
+
+### `src/features/list/domain/tests/list_name.rs`
+
+<!-- file: src/features/list/domain/tests/list_name.rs -->
+```rust
+use crate::features::list::domain::list_name::*;
+
+#[test]
+fn trims_name_and_preserves_internal_spaces() {
+    let name = ListName::try_from("  Compras  da semana  ".to_string())
+        .expect("o nome de teste deveria ser válido");
+
+    assert_eq!(name.as_str(), "Compras  da semana");
+}
+
+#[test]
+fn rejects_empty_and_whitespace_only_names() {
+    for value in ["", " ", "\t\n"] {
+        assert!(matches!(
+            ListName::try_from(value.to_string()),
+            Err(ListNameError::Empty)
+        ));
+    }
+}
+
+#[test]
+fn enforces_unicode_length_after_trimming() {
+    let text = "á".repeat(ListName::MAX_LENGTH);
+
+    let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+
+    assert_eq!(name.as_str(), text);
+
+    assert!(matches!(
+        ListName::try_from(format!("{text}á")),
+        Err(ListNameError::TooLong)
+    ));
+}
+```
+
+Os cenários conferem o corte de espaços nas pontas, a rejeição de nomes vazios e a contagem de caracteres Unicode.
+
+## 7. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **5 testes aprovados**.
+O resultado esperado é 5 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+## 8. Confira os arquivos da aula
 
-## Confira sua compreensão
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+├── Cargo.lock
+├── Cargo.toml
+└── src/
+    ├── features/
+    │   ├── list/
+    │   │   ├── domain/
+    │   │   │   ├── list.rs
+    │   │   │   ├── list_id.rs
+    │   │   │   ├── list_name.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests/
+    │   │   │       ├── list_id.rs
+    │   │   │       ├── list_name.rs
+    │   │   │       └── mod.rs
+    │   │   └── mod.rs
+    │   └── mod.rs
+    └── main.rs
+```
+
+## 9. Confira sua compreensão
+
+Com o domínio testado, revise o papel dos newtypes e a validação do nome.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 

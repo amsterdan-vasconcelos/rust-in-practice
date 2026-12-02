@@ -16,13 +16,17 @@ const objectives = [
 
 const chapters = {
   chapter1: { id: "declare-os-modulos-e-defina-o-contrato", title: "1. Defina a interface do repositório de tarefas" },
-  chapter2: { id: "implemente-os-casos-de-uso", title: "2. Implemente os casos de uso" },
-  chapter3: { id: "prepare-o-repositorio-em-memoria", title: "3. Prepare o repositório em memória" },
-  chapter4: { id: "teste-criacao-e-listagem", title: "4. Teste criação e listagem" },
-  chapter5: { id: "teste-atualizacao-e-exclusao", title: "5. Teste atualização e exclusão" },
-  chapter6: { id: "confira-esta-versao", title: "6. Confira esta versão" },
-  chapter7: { id: "confira-os-arquivos-da-aula", title: "7. Confira os arquivos da aula" },
-  chapter8: { id: "confira-sua-compreensao", title: "8. Confira sua compreensão" },
+  chapter2: { id: "implemente-os-casos-de-uso", title: "2. Implemente criação e listagem" },
+  implementTaskWrites: { id: "implemente-atualizacao-e-exclusao", title: "3. Implemente atualização e exclusão" },
+  chapter3: { id: "prepare-o-repositorio-em-memoria", title: "4. Declare os módulos de teste" },
+  buildTaskDouble: { id: "monte-o-repositorio-em-memoria", title: "5. Monte o repositório em memória" },
+  chapter4: { id: "teste-criacao-e-listagem", title: "6. Crie tarefas nos testes" },
+  testTaskList: { id: "teste-list-task", title: "7. Teste a listagem" },
+  chapter5: { id: "teste-atualizacao-e-exclusao", title: "8. Teste a atualização" },
+  testTaskDelete: { id: "teste-delete-task", title: "9. Teste a exclusão" },
+  chapter6: { id: "confira-esta-versao", title: "10. Confira esta versão" },
+  chapter7: { id: "confira-os-arquivos-da-aula", title: "11. Confira os arquivos da aula" },
+  chapter8: { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
 }
 
 export default function TaskApplicationLesson() {
@@ -124,7 +128,7 @@ pub trait TaskRepository {
             <Glossary terms={["modules", "trait", "enum_match", "thiserror", "result", "option", "async", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
-            <p>Com a interface pronta, implemente as operações que a aplicação oferece. Cada caso de uso delega o acesso aos dados ao repositório.</p>
+            <p>Com o contrato definido, declare os quatro casos de uso. Implemente primeiro a criação e a listagem, que recebem o identificador da lista.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/app/usecases
@@ -259,6 +263,10 @@ impl From<TaskRepositoryError> for ListTasksError {
 `}</Code>
               <p>O caso de uso pede ao repositório as tarefas da lista indicada. <code>None</code> vira o erro de lista inexistente e uma coleção, mesmo vazia, passa por <code>Page::from_fetched</code> para montar a página.</p>
             </Subchapter>
+            <Glossary terms={["modules", "generics", "trait", "result", "option", "enum_match", "async", "question_mark", "pagination"]} />
+          </Chapter>
+          <Chapter {...chapters.implementTaskWrites}>
+            <p>Com a criação e a listagem prontas, implemente as operações que alteram ou removem tarefas.</p>
             <Subchapter title={<code>src/features/task/app/usecases/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
@@ -314,7 +322,7 @@ impl<R: TaskRepository> DeleteTask<R> {
 `}</Code>
               <p>O caso de uso passa o ID ao repositório e deixa o chamador distinguir <code>Deleted</code>, <code>NotFound</code> e uma falha técnica.</p>
             </Subchapter>
-            <Glossary terms={["modules", "generics", "trait", "result", "option", "enum_match", "async", "question_mark", "pagination"]} />
+            <Glossary terms={["async", "trait", "enum_match", "result", "question_mark", "option"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
             <p>Com os casos de uso implementados, prepare a estrutura dos testes e o repositório em memória antes dos cenários. Ele também permite simular lista ausente e falha técnica.</p>
@@ -345,6 +353,10 @@ mod update_task;
 `}</Code>
               <p>O módulo registra os testes das quatro operações. <code>support</code> concentra o repositório em memória e os dados de apoio da suíte.</p>
             </Subchapter>
+            <Glossary terms={["modules", "cfg_test", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.buildTaskDouble}>
+            <p>Com os módulos de teste declarados, escreva o repositório em memória e as funções auxiliares que vão montar os comandos e as tarefas.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
@@ -471,10 +483,10 @@ pub fn task(list_id: ListId, name: &str) -> Task {
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
               <p>Quando o teste clona o repositório, o <code>Arc</code> compartilha o mesmo vetor com o caso de uso. O <code>Mutex</code> dá acesso exclusivo ao vetor enquanto ele está travado. Se <code>lock()</code> falhar, <code>unwrap()</code> interrompe o teste, porque ele já não pode confiar no repositório de apoio.</p>
             </Subchapter>
-            <Glossary terms={["arc", "mutex", "unwrap", "clone", "vec", "iterators", "closures", "sort_keys", "pagination", "let_else"]} />
+            <Glossary terms={["test_double", "arc", "mutex", "unwrap", "clone", "vec", "ownership", "closures", "option", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
-            <p>Use o repositório em memória para conferir criação, ausência da lista, página vazia e propagação dos erros.</p>
+            <p>Com o apoio pronto, confira o resultado da criação e a ausência da lista pai.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -554,6 +566,10 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 `}</Code>
               <p>A suíte verifica criação com e sem descrição, além de distinguir lista ausente de falha no repositório. O cenário de lista ausente confere que nenhuma tarefa foi salva.</p>
             </Subchapter>
+            <Glossary terms={["tests", "tokio", "test_double", "option", "result", "enum_match", "pagination"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskList}>
+            <p>Depois da criação, teste as páginas, os erros e o resultado para uma lista inexistente.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/list_tasks.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/list_tasks.rs" checkpoint>{`use crate::{
     features::{
@@ -627,10 +643,10 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
 `}</Code>
               <p>Os testes verificam que uma lista vazia produz uma página vazia, que o deslocamento e <code>has_more</code> funcionam e que lista ausente e falha de persistência produzem erros diferentes.</p>
             </Subchapter>
-            <Glossary terms={["tokio", "tests", "test_double", "option", "result", "enum_match", "unwrap", "pagination"]} />
+            <Glossary terms={["tests", "tokio", "test_double", "option", "result", "enum_match", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
-            <p>Confira se a atualização preserva o ID e o vínculo com a lista, e se a exclusão remove apenas a tarefa indicada.</p>
+            <p>Com os cenários de leitura prontos, confira a substituição dos campos e o resultado de uma busca sem tarefa.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/update_task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -744,6 +760,10 @@ async fn propagates_repository_failure_without_changing_task() {
 `}</Code>
               <p>Os testes conferem que o novo conteúdo preserva o ID e o vínculo com a lista, que a descrição pode ser removida e que ausências e falhas não alteram a coleção.</p>
             </Subchapter>
+            <Glossary terms={["tests", "tokio", "test_double", "option", "result", "enum_match", "pagination"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskDelete}>
+            <p>Depois, confira a exclusão seletiva e a propagação dos erros do repositório.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/delete_task.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -815,7 +835,7 @@ async fn propagates_repository_failure_without_deleting() {
 `}</Code>
               <p>Os testes verificam a remoção seletiva, o <code>NotFound</code> ao repetir a exclusão ou usar um ID ausente e a preservação das tarefas quando o repositório falha.</p>
             </Subchapter>
-            <Glossary terms={["tokio", "tests", "test_double", "enum_match", "option", "unwrap", "clone", "ownership"]} />
+            <Glossary terms={["tests", "tokio", "test_double", "option", "result", "enum_match", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -825,11 +845,11 @@ async fn propagates_repository_failure_without_deleting() {
             <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>O resultado esperado é 77 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <p>O resultado esperado é 48 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
     └── features/
@@ -857,6 +877,7 @@ async fn propagates_repository_failure_without_deleting() {
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
+            <p>Antes de passar ao SQLite, retome os resultados dos casos de uso e a finalidade dos dublês de teste.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

@@ -30,49 +30,61 @@ Há uma dependência explícita entre features: Task contém ListId. Isso repres
 ```text
 src/
 ├── app/
-│   ├── tests/
-│   │   ├── lists/
-│   │   │   ├── creation.rs
-│   │   │   ├── deletes.rs
-│   │   │   ├── listing.rs
-│   │   │   ├── mod.rs
-│   │   │   └── updates.rs
-│   │   ├── pagination/
-│   │   │   ├── mod.rs
-│   │   │   ├── pages.rs
-│   │   │   ├── support.rs
-│   │   │   └── validation.rs
-│   │   ├── tasks/
-│   │   │   ├── creation.rs
-│   │   │   ├── deletes.rs
-│   │   │   ├── listing.rs
-│   │   │   ├── mod.rs
-│   │   │   └── updates.rs
-│   │   ├── errors.rs
-│   │   ├── mod.rs
-│   │   └── support.rs
 │   ├── mod.rs
-│   └── router.rs
+│   ├── router.rs
+│   └── tests/
+│       ├── errors.rs
+│       ├── lists/
+│       │   ├── creation.rs
+│       │   ├── deletes.rs
+│       │   ├── listing.rs
+│       │   ├── mod.rs
+│       │   └── updates.rs
+│       ├── mod.rs
+│       ├── pagination/
+│       │   ├── mod.rs
+│       │   ├── pages.rs
+│       │   ├── support.rs
+│       │   └── validation.rs
+│       ├── support.rs
+│       └── tasks/
+│           ├── creation.rs
+│           ├── deletes.rs
+│           ├── listing.rs
+│           ├── mod.rs
+│           └── updates.rs
+├── app_state.rs
 ├── features/
 │   ├── list/
 │   │   ├── app/
 │   │   │   ├── interfaces/
 │   │   │   │   ├── list_repository.rs
 │   │   │   │   └── mod.rs
-│   │   │   ├── usecases/
-│   │   │   │   ├── create_list.rs
-│   │   │   │   ├── delete_list.rs
-│   │   │   │   ├── get_list.rs
-│   │   │   │   ├── list_lists.rs
-│   │   │   │   ├── mod.rs
-│   │   │   │   ├── test_repository.rs
-│   │   │   │   └── update_list.rs
-│   │   │   └── mod.rs
+│   │   │   ├── mod.rs
+│   │   │   └── usecases/
+│   │   │       ├── create_list.rs
+│   │   │       ├── delete_list.rs
+│   │   │       ├── get_list.rs
+│   │   │       ├── list_lists.rs
+│   │   │       ├── mod.rs
+│   │   │       ├── tests/
+│   │   │       │   ├── create_list.rs
+│   │   │       │   ├── delete_list.rs
+│   │   │       │   ├── get_list.rs
+│   │   │       │   ├── list_lists.rs
+│   │   │       │   ├── mod.rs
+│   │   │       │   ├── support.rs
+│   │   │       │   └── update_list.rs
+│   │   │       └── update_list.rs
 │   │   ├── domain/
 │   │   │   ├── list.rs
 │   │   │   ├── list_id.rs
 │   │   │   ├── list_name.rs
-│   │   │   └── mod.rs
+│   │   │   ├── mod.rs
+│   │   │   └── tests/
+│   │   │       ├── list_id.rs
+│   │   │       ├── list_name.rs
+│   │   │       └── mod.rs
 │   │   ├── infra/
 │   │   │   ├── http/
 │   │   │   │   ├── create_list.rs
@@ -84,17 +96,10 @@ src/
 │   │   │   │   ├── mod.rs
 │   │   │   │   ├── routes.rs
 │   │   │   │   └── update_list.rs
+│   │   │   ├── mod.rs
 │   │   │   ├── repositories/
 │   │   │   │   ├── mod.rs
 │   │   │   │   └── sqlite/
-│   │   │   │       ├── tests/
-│   │   │   │       │   ├── deletes.rs
-│   │   │   │       │   ├── mod.rs
-│   │   │   │       │   ├── queries.rs
-│   │   │   │       │   ├── query_plans.rs
-│   │   │   │       │   ├── saves.rs
-│   │   │   │       │   ├── support.rs
-│   │   │   │       │   └── updates.rs
 │   │   │   │       ├── delete_list.rs
 │   │   │   │       ├── error.rs
 │   │   │   │       ├── find_list.rs
@@ -103,48 +108,6 @@ src/
 │   │   │   │       ├── mod.rs
 │   │   │   │       ├── save_list.rs
 │   │   │   │       ├── sqlite_list_repository.rs
-│   │   │   │       └── update_list.rs
-│   │   │   ├── mod.rs
-│   │   │   └── services.rs
-│   │   └── mod.rs
-│   ├── task/
-│   │   ├── app/
-│   │   │   ├── interfaces/
-│   │   │   │   ├── mod.rs
-│   │   │   │   └── task_repository.rs
-│   │   │   ├── usecases/
-│   │   │   │   ├── tests/
-│   │   │   │   │   ├── create_task.rs
-│   │   │   │   │   ├── delete_task.rs
-│   │   │   │   │   ├── list_tasks.rs
-│   │   │   │   │   ├── mod.rs
-│   │   │   │   │   ├── support.rs
-│   │   │   │   │   └── update_task.rs
-│   │   │   │   ├── create_task.rs
-│   │   │   │   ├── delete_task.rs
-│   │   │   │   ├── list_tasks.rs
-│   │   │   │   ├── mod.rs
-│   │   │   │   └── update_task.rs
-│   │   │   └── mod.rs
-│   │   ├── domain/
-│   │   │   ├── mod.rs
-│   │   │   ├── task.rs
-│   │   │   ├── task_description.rs
-│   │   │   ├── task_id.rs
-│   │   │   └── task_name.rs
-│   │   ├── infra/
-│   │   │   ├── http/
-│   │   │   │   ├── create_task.rs
-│   │   │   │   ├── delete_task.rs
-│   │   │   │   ├── error.rs
-│   │   │   │   ├── list_tasks.rs
-│   │   │   │   ├── mod.rs
-│   │   │   │   ├── routes.rs
-│   │   │   │   ├── task_response.rs
-│   │   │   │   └── update_task.rs
-│   │   │   ├── repositories/
-│   │   │   │   ├── mod.rs
-│   │   │   │   └── sqlite/
 │   │   │   │       ├── tests/
 │   │   │   │       │   ├── deletes.rs
 │   │   │   │       │   ├── mod.rs
@@ -153,25 +116,73 @@ src/
 │   │   │   │       │   ├── saves.rs
 │   │   │   │       │   ├── support.rs
 │   │   │   │       │   └── updates.rs
-│   │   │   │       ├── delete_task.rs
-│   │   │   │       ├── error.rs
-│   │   │   │       ├── find_tasks_by_list.rs
-│   │   │   │       ├── mod.rs
-│   │   │   │       ├── save_task.rs
-│   │   │   │       ├── task_row.rs
-│   │   │   │       ├── sqlite_task_repository.rs
-│   │   │   │       └── update_task.rs
-│   │   │   ├── mod.rs
+│   │   │   │       └── update_list.rs
 │   │   │   └── services.rs
 │   │   └── mod.rs
-│   └── mod.rs
+│   ├── mod.rs
+│   └── task/
+│       ├── app/
+│       │   ├── interfaces/
+│       │   │   ├── mod.rs
+│       │   │   └── task_repository.rs
+│       │   ├── mod.rs
+│       │   └── usecases/
+│       │       ├── create_task.rs
+│       │       ├── delete_task.rs
+│       │       ├── list_tasks.rs
+│       │       ├── mod.rs
+│       │       ├── tests/
+│       │       │   ├── create_task.rs
+│       │       │   ├── delete_task.rs
+│       │       │   ├── list_tasks.rs
+│       │       │   ├── mod.rs
+│       │       │   ├── support.rs
+│       │       │   └── update_task.rs
+│       │       └── update_task.rs
+│       ├── domain/
+│       │   ├── mod.rs
+│       │   ├── task.rs
+│       │   ├── task_description.rs
+│       │   ├── task_id.rs
+│       │   ├── task_name.rs
+│       │   └── tests/
+│       │       ├── mod.rs
+│       │       ├── task_description.rs
+│       │       ├── task_id.rs
+│       │       └── task_name.rs
+│       ├── infra/
+│       │   ├── http/
+│       │   │   ├── create_task.rs
+│       │   │   ├── delete_task.rs
+│       │   │   ├── error.rs
+│       │   │   ├── list_tasks.rs
+│       │   │   ├── mod.rs
+│       │   │   ├── routes.rs
+│       │   │   ├── task_response.rs
+│       │   │   └── update_task.rs
+│       │   ├── mod.rs
+│       │   ├── repositories/
+│       │   │   ├── mod.rs
+│       │   │   └── sqlite/
+│       │   │       ├── delete_task.rs
+│       │   │       ├── error.rs
+│       │   │       ├── find_tasks_by_list.rs
+│       │   │       ├── mod.rs
+│       │   │       ├── save_task.rs
+│       │   │       ├── sqlite_task_repository.rs
+│       │   │       ├── task_row.rs
+│       │   │       ├── tests/
+│       │   │       │   ├── deletes.rs
+│       │   │       │   ├── mod.rs
+│       │   │       │   ├── queries.rs
+│       │   │       │   ├── query_plans.rs
+│       │   │       │   ├── saves.rs
+│       │   │       │   ├── support.rs
+│       │   │       │   └── updates.rs
+│       │   │       └── update_task.rs
+│       │   └── services.rs
+│       └── mod.rs
 ├── infra/
-│   ├── http/
-│   │   ├── error.rs
-│   │   ├── json.rs
-│   │   ├── mod.rs
-│   │   ├── pagination.rs
-│   │   └── path.rs
 │   ├── database/
 │   │   ├── mod.rs
 │   │   └── sqlite/
@@ -183,13 +194,30 @@ src/
 │   │       │   ├── 0003_create_tasks.sql
 │   │       │   └── 0004_index_tasks.sql
 │   │       ├── mod.rs
-│   │       └── tests.rs
+│   │       └── tests/
+│   │           ├── foreign_keys.rs
+│   │           ├── migrations.rs
+│   │           ├── mod.rs
+│   │           └── support.rs
+│   ├── http/
+│   │   ├── error.rs
+│   │   ├── json.rs
+│   │   ├── mod.rs
+│   │   ├── pagination.rs
+│   │   ├── path.rs
+│   │   └── tests/
+│   │       ├── error.rs
+│   │       ├── json.rs
+│   │       ├── mod.rs
+│   │       └── path.rs
 │   └── mod.rs
-├── shared/
-│   ├── mod.rs
-│   └── pagination.rs
-├── app_state.rs
-└── main.rs
+├── main.rs
+└── shared/
+    ├── mod.rs
+    ├── pagination.rs
+    └── tests/
+        ├── mod.rs
+        └── pagination.rs
 ```
 
 ## Responsabilidade dos principais pontos
@@ -215,7 +243,7 @@ src/
 
 Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da pasta: app/mod.rs, app/tests/mod.rs, app/tests/pagination/mod.rs e infra/database/sqlite/mod.rs. Um módulo simples pode continuar em um arquivo, como shared/pagination.rs. Um pequeno bloco #[cfg(test)] inline não exige criar uma pasta só para ele.
 
-Os imports que começam em crate são agrupados em um use por escopo quando possível. list_routes e task_routes são aliases para os módulos de rotas, deixando a composição legível sem conflito entre as funções router.
+Agrupe os imports internos em um único `use crate::...` por escopo. list_routes e task_routes são aliases para os módulos de rotas, deixando a composição legível sem conflito entre as funções router.
 
 Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios SQLite, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de teste ficam em módulos privados e usam `pub` para que os módulos de teste vizinhos possam chamá-los. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
 

@@ -8,18 +8,18 @@ A base tem **128 funções de teste executadas pelo Cargo**. Esse número inclui
 
 | Local | O que comprova | O que não substitui |
 | --- | --- | --- |
-| features/*/domain, inline | Newtypes, normalização, limites e UUIDs | HTTP ou SQL |
+| features/*/domain/tests | Newtypes, normalização, limites e UUIDs | HTTP ou SQL |
 | features/*/app/usecases | Orquestração, ausência versus falha e paginação com fake | Compatibilidade com driver/schema reais |
 | features/*/infra/repositories/sqlite/tests | SQL real, linhas e valores, mapeamento e restrições | Rede TCP, carga ou concorrência de produção |
 | features/*/infra/services | Montagem concreta e compartilhamento da base | Todos os cenários de cada caso de uso |
-| infra/http, inline | Conversão de extratores e formato de erros sem features | Router completo com autenticação/configuração inexistentes |
+| infra/http/tests | Conversão de extratores e formato de erros sem features | Router completo com autenticação/configuração inexistentes |
 | app/tests | Rotas reais, extratores, serviços e SQLite em memória | Servidor em uma porta de rede |
-| infra/database/sqlite/tests.rs | Base antiga, reabertura em disco e FK por conexão | Histórico de migrations para esquemas arbitrários |
-| shared/pagination, inline | Defaults, limites, registro extra e truncate | Interpretação de query ou LIMIT/OFFSET no SQL |
+| infra/database/sqlite/tests/ | Base antiga, reabertura em disco e FK por conexão | Histórico de migrations para esquemas arbitrários |
+| shared/tests/pagination.rs | Defaults, limites, registro extra e truncate | Interpretação de query ou LIMIT/OFFSET no SQL |
 
 ## Organização e fixtures
 
-Os módulos com subarquivos usam tests/mod.rs. app/tests separa lists, tasks, errors e pagination. Os casos de uso de task também usam arquivos por operação; os de list têm blocos inline pequenos e um test_repository compartilhado. Testes de domínio permanecem inline, próximos das regras que explicam.
+Os módulos com subarquivos usam `tests/mod.rs`. Em cada feature, `usecases/tests/` contém um arquivo por operação e `support.rs` concentra os repositórios de teste. `app/tests/` reúne os testes de integração de listas, tarefas, erros e paginação.
 
 support prepara dados necessários ao cenário, sem realizar escondido as verificações principais de outra operação. No SQLite de tarefas, saved_task grava por repositório e confere o pré-requisito Created; as verificações de colunas estão em saves.rs. A camada de aplicação não chama SQLite para comprovar sua regra. A camada SQL chama o adaptador diretamente, não precisa executar o caso de uso para toda fixture.
 
@@ -81,31 +81,31 @@ Os nomes abaixo são os identificadores que o Cargo apresenta. Use um prefixo pa
 ### Domínio de listas — 5
 
 ```text
-features::list::domain::list_id::tests::parses_and_formats_a_uuid_without_changing_its_identity
-features::list::domain::list_id::tests::rejects_invalid_uuid
-features::list::domain::list_name::tests::enforces_unicode_length_after_trimming
-features::list::domain::list_name::tests::rejects_empty_and_whitespace_only_names
-features::list::domain::list_name::tests::trims_name_and_preserves_internal_spaces
+features::list::domain::tests::list_id::parses_and_formats_a_uuid_without_changing_its_identity
+features::list::domain::tests::list_id::rejects_invalid_uuid
+features::list::domain::tests::list_name::enforces_unicode_length_after_trimming
+features::list::domain::tests::list_name::rejects_empty_and_whitespace_only_names
+features::list::domain::tests::list_name::trims_name_and_preserves_internal_spaces
 ```
 
 ### Aplicação de listas — 15
 
 ```text
-features::list::app::usecases::create_list::tests::creates_a_list_with_a_valid_name
-features::list::app::usecases::create_list::tests::propagates_repository_failure
-features::list::app::usecases::delete_list::tests::deletes_existing_list
-features::list::app::usecases::delete_list::tests::propagates_repository_failure
-features::list::app::usecases::delete_list::tests::returns_not_found_for_missing_id
-features::list::app::usecases::get_list::tests::propagates_repository_failure
-features::list::app::usecases::get_list::tests::returns_existing_list
-features::list::app::usecases::get_list::tests::returns_none_for_missing_id
-features::list::app::usecases::list_lists::tests::applies_offset_and_detects_next_page
-features::list::app::usecases::list_lists::tests::propagates_repository_failure
-features::list::app::usecases::list_lists::tests::returns_empty_when_no_lists_exist
-features::list::app::usecases::list_lists::tests::returns_saved_lists
-features::list::app::usecases::update_list::tests::propagates_repository_failure
-features::list::app::usecases::update_list::tests::returns_none_for_missing_id
-features::list::app::usecases::update_list::tests::updates_existing_list_name
+features::list::app::usecases::tests::create_list::creates_a_list_with_a_valid_name
+features::list::app::usecases::tests::create_list::propagates_repository_failure
+features::list::app::usecases::tests::delete_list::deletes_existing_list
+features::list::app::usecases::tests::delete_list::propagates_repository_failure
+features::list::app::usecases::tests::delete_list::returns_not_found_for_missing_id
+features::list::app::usecases::tests::get_list::propagates_repository_failure
+features::list::app::usecases::tests::get_list::returns_existing_list
+features::list::app::usecases::tests::get_list::returns_none_for_missing_id
+features::list::app::usecases::tests::list_lists::applies_offset_and_detects_next_page
+features::list::app::usecases::tests::list_lists::propagates_repository_failure
+features::list::app::usecases::tests::list_lists::returns_empty_when_no_lists_exist
+features::list::app::usecases::tests::list_lists::returns_saved_lists
+features::list::app::usecases::tests::update_list::propagates_repository_failure
+features::list::app::usecases::tests::update_list::returns_none_for_missing_id
+features::list::app::usecases::tests::update_list::updates_existing_list_name
 ```
 
 ### SQLite de listas — 12
@@ -140,14 +140,14 @@ features::list::infra::http::create_list::tests::validates_list_name_during_extr
 ### Domínio de tarefas — 8
 
 ```text
-features::task::domain::task_description::tests::accepts_empty_and_whitespace_only_descriptions
-features::task::domain::task_description::tests::enforces_unicode_length_without_trimming
-features::task::domain::task_description::tests::preserves_description_formatting
-features::task::domain::task_id::tests::parses_and_formats_a_uuid_without_changing_its_identity
-features::task::domain::task_id::tests::rejects_invalid_uuid
-features::task::domain::task_name::tests::enforces_unicode_length_after_trimming
-features::task::domain::task_name::tests::rejects_empty_and_whitespace_only_names
-features::task::domain::task_name::tests::trims_name_and_preserves_internal_spaces
+features::task::domain::tests::task_description::accepts_empty_and_whitespace_only_descriptions
+features::task::domain::tests::task_description::enforces_unicode_length_without_trimming
+features::task::domain::tests::task_description::preserves_description_formatting
+features::task::domain::tests::task_id::parses_and_formats_a_uuid_without_changing_its_identity
+features::task::domain::tests::task_id::rejects_invalid_uuid
+features::task::domain::tests::task_name::enforces_unicode_length_after_trimming
+features::task::domain::tests::task_name::rejects_empty_and_whitespace_only_names
+features::task::domain::tests::task_name::trims_name_and_preserves_internal_spaces
 ```
 
 ### Aplicação de tarefas — 15
@@ -245,28 +245,28 @@ app::tests::tasks::updates::updates_name_and_description
 ### Adaptadores HTTP globais — 6
 
 ```text
-infra::http::error::tests::errors_use_expected_status_code_message_and_json_content_type
-infra::http::json::tests::preserves_command_validation_error
-infra::http::json::tests::preserves_json_rejection_statuses
-infra::http::json::tests::returns_converted_command_from_valid_json
-infra::http::path::tests::converts_route_parameter_to_requested_type
-infra::http::path::tests::invalid_value_or_encoding_returns_json_bad_request
+infra::http::tests::error::errors_use_expected_status_code_message_and_json_content_type
+infra::http::tests::json::preserves_command_validation_error
+infra::http::tests::json::preserves_json_rejection_statuses
+infra::http::tests::json::returns_converted_command_from_valid_json
+infra::http::tests::path::converts_route_parameter_to_requested_type
+infra::http::tests::path::invalid_value_or_encoding_returns_json_bad_request
 ```
 
 ### Abertura e conexões do banco — 3
 
 ```text
-infra::database::sqlite::tests::each_connection_rejects_tasks_without_an_existing_list
-infra::database::sqlite::tests::initializes_legacy_database_without_losing_existing_lists
-infra::database::sqlite::tests::reopening_database_preserves_lists_and_tasks
+infra::database::sqlite::tests::foreign_keys::each_connection_rejects_tasks_without_an_existing_list
+infra::database::sqlite::tests::migrations::initializes_legacy_database_without_losing_existing_lists
+infra::database::sqlite::tests::migrations::reopening_database_preserves_lists_and_tasks
 ```
 
 ### Paginação sem frameworks — 5
 
 ```text
-shared::pagination::tests::accepts_boundary_limits_and_preserves_maximum_offset
-shared::pagination::tests::defaults_to_fifty_items_starting_at_zero
-shared::pagination::tests::empty_partial_and_exact_pages_have_no_next_page
-shared::pagination::tests::extra_record_marks_next_page_and_is_removed_from_items
-shared::pagination::tests::rejects_limits_outside_supported_range
+shared::tests::pagination::accepts_boundary_limits_and_preserves_maximum_offset
+shared::tests::pagination::defaults_to_fifty_items_starting_at_zero
+shared::tests::pagination::empty_partial_and_exact_pages_have_no_next_page
+shared::tests::pagination::extra_record_marks_next_page_and_is_removed_from_items
+shared::tests::pagination::rejects_limits_outside_supported_range
 ```

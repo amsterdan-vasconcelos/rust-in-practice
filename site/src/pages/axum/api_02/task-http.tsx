@@ -21,12 +21,18 @@ const chapters = {
   chapter3: { id: "atualize-e-exclua-tarefas", title: "4. Atualize e exclua tarefas" },
   taskRoutes: { id: "monte-as-rotas-da-feature-de-tarefas", title: "5. Monte as rotas da feature de tarefas" },
   chapter4: { id: "ligue-os-servicos-ao-estado-e-ao-router", title: "6. Conecte as rotas de tarefas ao router principal" },
-  chapter5: { id: "teste-as-rotas-de-tarefas", title: "7. Teste as rotas de tarefas" },
-  chapter6: { id: "teste-paginacao-e-cascata-pelas-rotas", title: "8. Teste paginação e cascata pelas rotas" },
-  chapter7: { id: "confira-esta-versao", title: "9. Confira esta versão" },
-  chapter8: { id: "confira-os-arquivos-da-aula", title: "10. Confira os arquivos da aula" },
-  chapter9: { id: "experimente-pelo-terminal", title: "11. Experimente pelo terminal" },
-  chapter10: { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
+  chapter5: { id: "teste-as-rotas-de-tarefas", title: "7. Prepare o apoio dos testes HTTP de tarefas" },
+  testTaskCreation: { id: "teste-http-tarefas-creation", title: "8. Teste a criação de tarefas" },
+  testTaskListing: { id: "teste-http-tarefas-listing", title: "9. Teste a listagem de tarefas" },
+  testTaskUpdates: { id: "teste-http-tarefas-updates", title: "10. Teste a atualização de tarefas" },
+  testTaskDeletes: { id: "teste-http-tarefas-deletes", title: "11. Teste a exclusão de tarefas" },
+  chapter6: { id: "teste-paginacao-e-cascata-pelas-rotas", title: "12. Teste a exclusão em cascata" },
+  preparePaginationTests: { id: "prepare-os-testes-de-paginacao-http", title: "13. Prepare os testes de paginação HTTP" },
+  testHttpPagination: { id: "teste-a-paginacao-http", title: "14. Teste páginas e parâmetros inválidos" },
+  chapter7: { id: "confira-esta-versao", title: "15. Confira esta versão" },
+  chapter8: { id: "confira-os-arquivos-da-aula", title: "16. Confira os arquivos da aula" },
+  chapter9: { id: "experimente-pelo-terminal", title: "17. Experimente pelo terminal" },
+  chapter10: { id: "confira-sua-compreensao", title: "18. Confira sua compreensão" },
 }
 
 export default function TaskHttpLesson() {
@@ -402,14 +408,13 @@ pub fn router(state: AppState) -> Router {
             <Glossary terms={["router", "state", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter5}>
-            <p>Com as rotas conectadas, prepare a suíte de tarefas. Primeiro declare os módulos e atualize o apoio compartilhado, depois envie as requisições pelos testes.</p>
+            <p>Com as rotas de tarefas no router principal, prepare os módulos e o helper usado para cadastrar tarefas nos testes.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app/tests/tasks
 `}</Code>
               <p><code>mkdir -p</code> prepara <code>src/app/tests/tasks</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
-            <p>Registre <code>tasks</code> em <code>app/tests/mod.rs</code> e declare os cenários em <code>tasks/mod.rs</code>. O módulo de paginação entra na próxima etapa.</p>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs">{`mod errors;
 mod lists;
@@ -507,6 +512,10 @@ pub async fn create_task(
 `}</Code>
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
             </Subchapter>
+            <Glossary terms={["modules", "http_tests", "memory_db", "router", "tokio", "json"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskCreation}>
+            <p>Com o apoio no lugar, confira a criação e as respostas para dados inválidos ou uma lista ausente.</p>
             <Subchapter title={<code>src/app/tests/tasks/creation.rs</code>}>
               <Code language="rust" path="src/app/tests/tasks/creation.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, json_body, request, test_app};
 use axum::http::StatusCode;
@@ -593,6 +602,10 @@ async fn rejects_empty_name() {
 `}</Code>
               <p>O helper verifica o corpo da resposta de criação. Os cenários cobrem descrições opcionais e rejeições por lista ausente ou excluída, ID inválido e nome vazio.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "path_query", "json", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskListing}>
+            <p>Depois de criar tarefas, confira que o GET usa o ID da lista e devolve uma coleção na ordem esperada.</p>
             <Subchapter title={<code>src/app/tests/tasks/listing.rs</code>}>
               <Code language="rust" path="src/app/tests/tasks/listing.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
@@ -646,6 +659,10 @@ async fn rejects_invalid_list_id() {
 `}</Code>
               <p>Os testes garantem que a resposta só inclui tarefas da lista pedida. Eles também distinguem página vazia, lista inexistente e ID inválido.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "path_query", "json", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskUpdates}>
+            <p>Depois da consulta, verifique a substituição dos campos e a resposta para IDs ausentes.</p>
             <Subchapter title={<code>src/app/tests/tasks/updates.rs</code>}>
               <Code language="rust" path="src/app/tests/tasks/updates.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
@@ -759,6 +776,10 @@ async fn rejects_misspelled_description_without_changing_task() {
 `}</Code>
               <p>Os casos conferem a alteração dos campos, a remoção da descrição com <code>null</code> ou omissão e as respostas para IDs e corpos inválidos. Após uma atualização rejeitada, a tarefa continua com os valores originais.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "path_query", "json", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testTaskDeletes}>
+            <p>Por fim, confira que o DELETE remove a tarefa selecionada e informa quando ela já está ausente.</p>
             <Subchapter title={<code>src/app/tests/tasks/deletes.rs</code>}>
               <Code language="rust" path="src/app/tests/tasks/deletes.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
@@ -816,10 +837,10 @@ async fn rejects_invalid_id() {
 `}</Code>
               <p>Os testes conferem 204 para a remoção seletiva, 404 para uma tarefa ausente e 400 para um ID que não pode ser interpretado.</p>
             </Subchapter>
-            <Glossary terms={["http_tests", "http", "json_format", "path_query", "memory_db", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["http", "http_tests", "path_query", "json", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
-            <p>Com as rotas de tarefas cobertas, verifique primeiro a cascata no teste de exclusão de listas. Depois prepare a suíte de paginação para conferir o isolamento entre listas e o formato das páginas.</p>
+            <p>Com a exclusão individual verificada, confira o efeito de apagar a lista inteira pelo router.</p>
             <Subchapter title={<code>src/app/tests/lists/deletes.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/deletes.rs" checkpoint>{`use crate::app::tests::support::{
     create_list_id, create_task, default_page, json_body, request, test_app,
@@ -891,13 +912,16 @@ async fn deleting_list_removes_tasks_and_preserves_other_lists() {
 `}</Code>
               <p>O novo cenário exclui uma lista pelo HTTP e confirma que a tarefa vinculada também sumiu. Em seguida, consulta outra lista e suas tarefas para verificar que elas foram preservadas.</p>
             </Subchapter>
+            <Glossary terms={["http_tests", "http", "foreign_key", "tests", "tokio"]} />
+          </Chapter>
+          <Chapter {...chapters.preparePaginationTests}>
+            <p>Com o vínculo entre listas e tarefas coberto, prepare dados reais para exercitar os limites das páginas.</p>
             <Subchapter title="Crie a pasta dos testes de paginação">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app/tests/pagination
 `}</Code>
               <p><code>mkdir -p</code> prepara <code>src/app/tests/pagination</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
-            <p>Atualize <code>app/tests/mod.rs</code> para incluir <code>pagination</code>, declare seus módulos e implemente o apoio antes dos cenários.</p>
             <Subchapter title={<code>src/app/tests/mod.rs</code>}>
               <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod errors;
 mod lists;
@@ -1002,6 +1026,10 @@ pub fn item_ids(page: &Value) -> Vec<String> {
 `}</Code>
               <p>O helper grava IDs conhecidos em ordem inversa e repete nomes para testar o desempate. Também grava uma tarefa em outra lista para conferir que a listagem fica restrita ao ID solicitado.</p>
             </Subchapter>
+            <Glossary terms={["modules", "http_tests", "pagination", "memory_db", "sqlx", "tokio"]} />
+          </Chapter>
+          <Chapter {...chapters.testHttpPagination}>
+            <p>Com o apoio pronto, envie requisições ao router para conferir as páginas e os parâmetros rejeitados.</p>
             <Subchapter title={<code>src/app/tests/pagination/pages.rs</code>}>
               <Code language="rust" path="src/app/tests/pagination/pages.rs" checkpoint>{`use crate::app::tests::{
     pagination::support::{item_ids, seeded_collections},
@@ -1119,7 +1147,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
 `}</Code>
               <p>Os testes passam consultas inválidas ao router e conferem a resposta JSON 400 devolvida pelo extrator, antes de o handler receber a paginação.</p>
             </Subchapter>
-            <Glossary terms={["foreign_key", "pagination", "http_tests", "http", "json_format", "path_query", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["http_tests", "pagination", "path_query", "http", "json", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1133,14 +1161,20 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
     ├── app/
+    │   ├── mod.rs
     │   ├── router.rs
     │   └── tests/
+    │       ├── errors.rs
     │       ├── lists/
-    │       │   └── deletes.rs
+    │       │   ├── creation.rs
+    │       │   ├── deletes.rs
+    │       │   ├── listing.rs
+    │       │   ├── mod.rs
+    │       │   └── updates.rs
     │       ├── mod.rs
     │       ├── pagination/
     │       │   ├── mod.rs
@@ -1155,19 +1189,21 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
     │           ├── mod.rs
     │           └── updates.rs
     ├── app_state.rs
-    └── features/
-        └── task/
-            └── infra/
-                ├── http/
-                │   ├── create_task.rs
-                │   ├── delete_task.rs
-                │   ├── error.rs
-                │   ├── list_tasks.rs
-                │   ├── mod.rs
-                │   ├── routes.rs
-                │   ├── task_response.rs
-                │   └── update_task.rs
-                └── mod.rs
+    ├── features/
+    │   └── task/
+    │       └── infra/
+    │           ├── http/
+    │           │   ├── create_task.rs
+    │           │   ├── delete_task.rs
+    │           │   ├── error.rs
+    │           │   ├── list_tasks.rs
+    │           │   ├── mod.rs
+    │           │   ├── routes.rs
+    │           │   ├── task_response.rs
+    │           │   └── update_task.rs
+    │           ├── mod.rs
+    │           └── services.rs
+    └── main.rs
 `}</Code>
             <Glossary terms={["modules"]} />
           </Chapter>
@@ -1189,6 +1225,7 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
             <Glossary terms={["cargo_commands", "xh", "http", "path_query", "json_format"]} />
           </Chapter>
           <Chapter {...chapters.chapter10}>
+            <p>Depois de experimentar as rotas, revise o efeito das validações e das operações sobre os registros.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

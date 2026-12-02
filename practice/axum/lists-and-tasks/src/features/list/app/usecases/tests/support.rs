@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use crate::{
     features::list::{
         app::interfaces::list_repository::{
@@ -7,11 +9,10 @@ use crate::{
     },
     shared::pagination::Pagination,
 };
-use std::sync::Mutex;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryListRepository {
-    pub lists: Mutex<Vec<List>>,
+    pub lists: Arc<Mutex<Vec<List>>>,
 }
 
 impl ListRepository for InMemoryListRepository {

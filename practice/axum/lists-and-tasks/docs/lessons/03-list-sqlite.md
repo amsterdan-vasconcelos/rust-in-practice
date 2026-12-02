@@ -1,4 +1,4 @@
-# 05 — Persistência de listas com SQLite e SQLx
+# 07 — Persistência de listas com SQLite e SQLx
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,11 +10,9 @@
 
 ## Construção e decisões
 
-O adaptador implementa `ListRepository` com SQL parametrizado pelo SQLx. `ListRow` recebe as colunas das consultas e valida os dados ao reconstruir uma `List`. Nesta etapa, `open_database` executa os dois scripts de listas. Os scripts e os testes de tarefas entram na aula 10.
+Os domínios e os casos de uso de listas e tarefas já foram testados. Prepare agora as quatro migrações, a conexão e as verificações globais. Em seguida, implemente e teste o repositório de listas.
 
-Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
-
-## Adicione SQLx e SQLite
+## 1. Adicione SQLx e SQLite
 
 Agora as listas precisam sobreviver ao fim do programa. O SQLite guarda os dados em um arquivo local e o SQLx executa as instruções SQL a partir do Rust. Declare o SQLx no manifesto. O Cargo baixa e compila a dependência quando você rodar `cargo test`.
 
@@ -34,20 +32,24 @@ uuid = { version = "1", features = ["v4"] }
 
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt"] }
 ```
 
 `default-features = false` desliga os recursos opcionais padrão do SQLx. `runtime-tokio` integra o driver ao runtime assíncrono, `sqlite` habilita o banco local e `derive` disponibiliza `#[derive(sqlx::FromRow)]` para mapear os resultados das consultas.
 
-## Declare os módulos globais do banco
+## 2. Declare os módulos globais do banco
 
 A conexão e as migrações serão usadas pelas duas features. Comece pela estrutura de `src/infra/database/sqlite`.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/infra/database/sqlite/migrations
 ```
+
+`mkdir -p` prepara `src/infra/database/sqlite/migrations` e cria as pastas pais que estiverem faltando.
 
 Declare `infra` no `main.rs` e siga até os módulos `connection` e `error`.
 
@@ -84,7 +86,6 @@ A declaração `sqlite` identifica a implementação de banco escolhida para est
 
 ### `src/infra/database/sqlite/mod.rs`
 
-<!-- file: src/infra/database/sqlite/mod.rs -->
 ```rust
 pub mod connection;
 pub mod error;
@@ -92,9 +93,9 @@ pub mod error;
 
 `connection` expõe a abertura do banco. `error` expõe a função que classifica erros do driver para os repositórios.
 
-## Crie o esquema, abra a conexão e classifique os erros
+## 3. Crie o esquema de listas e tarefas
 
-Com os módulos globais declarados, crie a tabela de listas no script `0001` e o índice no `0002`. Depois implemente a conexão que aplica as migrações e a função que identifica violações de restrição.
+Com os módulos declarados, escreva primeiro o esquema de listas e depois o de tarefas. Cada índice entra depois da tabela que ele organiza.
 
 ### `src/infra/database/sqlite/migrations/0001_create_lists.sql`
 
@@ -116,6 +117,33 @@ CREATE INDEX IF NOT EXISTS lists_name_id_idx ON lists(name, id);
 ```
 
 O índice acompanha os campos usados para filtrar ou ordenar a página.
+
+### `src/infra/database/sqlite/migrations/0003_create_tasks.sql`
+
+<!-- file: src/infra/database/sqlite/migrations/0003_create_tasks.sql -->
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+ id TEXT PRIMARY KEY NOT NULL,
+ list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+ name TEXT NOT NULL,
+ description TEXT
+);
+```
+
+Cada tarefa guarda a chave da lista em list_id. A restrição impede referências a listas inexistentes.
+
+### `src/infra/database/sqlite/migrations/0004_index_tasks.sql`
+
+<!-- file: src/infra/database/sqlite/migrations/0004_index_tasks.sql -->
+```sql
+CREATE INDEX IF NOT EXISTS tasks_list_name_id_idx ON tasks(list_id, name, id);
+```
+
+O índice acompanha os campos usados para filtrar ou ordenar a página.
+
+## 4. Abra o banco e classifique os erros
+
+Com as quatro migrações disponíveis, abra o banco, aplique o esquema na ordem dos arquivos e classifique as falhas do SQLite.
 
 ### `src/infra/database/sqlite/connection.rs`
 
@@ -145,6 +173,8 @@ pub async fn open_database(path: &str) -> Result<SqlitePool, sqlx::Error> {
     for statement in [
         include_str!("migrations/0001_create_lists.sql"),
         include_str!("migrations/0002_index_lists.sql"),
+        include_str!("migrations/0003_create_tasks.sql"),
+        include_str!("migrations/0004_index_tasks.sql"),
     ] {
         sqlx::query(statement).execute(&mut *transaction).await?;
     }
@@ -158,11 +188,11 @@ pub async fn open_database(path: &str) -> Result<SqlitePool, sqlx::Error> {
 `open_database` prepara o banco e devolve um `SqlitePool` para os serviços compartilharem.
 
 1. **Escolha o banco.** `filename(path)` recebe o caminho do arquivo. O servidor abre `todo.db` e `create_if_missing(true)` permite criá-lo na primeira execução. O caminho especial `:memory:` abre um banco temporário para cada teste.
-2. **Configure as chaves estrangeiras.** `foreign_keys(true)` faz o SQLx ativar essa regra em cada conexão que abrir. A regra será usada para vincular cada tarefa a uma lista existente e excluir as tarefas quando a lista for removida.
+2. **Configure as chaves estrangeiras.** `foreign_keys(true)` faz o SQLx ativar essa regra em cada conexão que abrir. A regra vincula cada tarefa a uma lista existente e excluir as tarefas quando a lista for removida.
 3. **Compartilhe a conexão pelo pool.** `SqlitePool` empresta uma conexão às operações e a recebe de volta quando elas terminam. Aqui, `max_connections(1)` basta para executar as consultas em sequência. `idle_timeout(None)` e `max_lifetime(None)` mantêm essa conexão aberta entre as chamadas. Nos testes, fechar a conexão descartaria o banco em memória.
-4. **Aplique o esquema em uma transação.** `include_str!` incorpora o conteúdo de cada arquivo ao binário. O `for` executa primeiro o script da tabela e depois o do índice. `commit()` confirma os dois juntos. Se um comando falhar, `?` devolve o erro e o SQLx desfaz as alterações da transação. `IF NOT EXISTS` permite reaplicar o esquema e preservar o que já existe.
+4. **Aplique o esquema em uma transação.** `include_str!` incorpora o conteúdo de cada arquivo ao binário. O `for` executa os quatro scripts, criando cada tabela antes do índice correspondente. `commit()` confirma os comandos juntos. Se um comando falhar, `?` devolve o erro e o SQLx desfaz as alterações da transação. `IF NOT EXISTS` permite reaplicar o esquema e preservar o que já existe.
 
-### [src/infra/database/sqlite/error.rs](../../src/infra/database/sqlite/error.rs)
+### `src/infra/database/sqlite/error.rs`
 
 <!-- file: src/infra/database/sqlite/error.rs -->
 ```rust
@@ -198,15 +228,255 @@ Imagine que um `INSERT` tente repetir um ID de lista. O SQLite rejeita a gravaç
 2. **Leia o código primário.** `code()` devolve o código como texto, se houver um. `parse::<u32>().ok()` tenta interpretá-lo como número, e `& 0xff` conserva os oito bits inferiores. Assim, um código detalhado de chave primária ou estrangeira ainda é reconhecido como uma violação de restrição.
 3. **Classifique o erro.** `5` ou `6` indica que o banco está ocupado ou bloqueado. `19` indica uma restrição violada. Os demais casos viram `Persistence`. Os adaptadores usam essas categorias para devolver seus próprios tipos de erro.
 
-## Declare os módulos e prepare os erros do repositório
+## 5. Prepare os testes do banco global
+
+Com a conexão pronta, prepare bancos descartáveis para testar a inicialização em disco.
+
+```bash
+mkdir -p src/infra/database/sqlite/tests
+```
+
+A pasta guarda os cenários de migração e de integridade.
+
+### `src/infra/database/sqlite/mod.rs`
+
+<!-- file: src/infra/database/sqlite/mod.rs -->
+```rust
+pub mod connection;
+pub mod error;
+
+#[cfg(test)]
+mod tests;
+```
+
+Acrescente `mod tests;` após os módulos públicos. O atributo carrega a suíte apenas em testes.
+
+### `src/infra/database/sqlite/tests/mod.rs`
+
+<!-- file: src/infra/database/sqlite/tests/mod.rs -->
+```rust
+mod foreign_keys;
+mod migrations;
+mod support;
+```
+
+Declare os módulos de migração e chaves estrangeiras junto do apoio.
+
+### `src/infra/database/sqlite/tests/support.rs`
+
+<!-- file: src/infra/database/sqlite/tests/support.rs -->
+```rust
+use std::path::PathBuf;
+
+use uuid::Uuid;
+
+pub struct TemporaryDatabase {
+    directory: PathBuf,
+}
+
+impl TemporaryDatabase {
+    pub fn new() -> Self {
+        let directory =
+            std::env::temp_dir().join(format!("lists-and-tasks-test-{}", Uuid::new_v4()));
+        std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
+        Self { directory }
+    }
+
+    pub fn path(&self) -> String {
+        self.directory
+            .join("test.db")
+            .to_str()
+            .expect("o caminho deveria conter texto válido")
+            .to_owned()
+    }
+}
+
+impl Drop for TemporaryDatabase {
+    fn drop(&mut self) {
+        // Limpeza também ao encerrar um teste com panic, sem provocar um segundo panic.
+        let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+```
+
+`TemporaryDatabase::new()` cria um diretório temporário com nome único. `path()` retorna o caminho do banco de teste. A implementação de `Drop` tenta apagar o diretório quando o valor sai de escopo.
+
+## 6. Teste migração e integridade
+
+Com os arquivos temporários preparados, confira que a abertura preserva os dados e configura as chaves estrangeiras em cada conexão.
+
+### `src/infra/database/sqlite/tests/migrations.rs`
+
+<!-- file: src/infra/database/sqlite/tests/migrations.rs -->
+```rust
+use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
+use uuid::Uuid;
+
+use crate::infra::database::sqlite::{
+    connection::open_database, tests::support::TemporaryDatabase,
+};
+
+#[tokio::test]
+async fn initializes_legacy_database_without_losing_existing_lists() {
+    let temporary = TemporaryDatabase::new();
+    let path = temporary.path();
+    let list_id = Uuid::new_v4().to_string();
+    {
+        let options = SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true);
+        let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
+        sqlx::query(include_str!("../migrations/0001_create_lists.sql"))
+            .execute(&mut connection)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO lists (id, name) VALUES (?1, ?2)")
+            .bind(list_id.as_str())
+            .bind("Já existente")
+            .execute(&mut connection)
+            .await
+            .unwrap();
+        connection.close().await.unwrap();
+    }
+
+    let database = open_database(&path)
+        .await
+        .expect("o banco antigo deveria ser inicializado");
+    let rows: Vec<(String, String)> = sqlx::query_as("SELECT id, name FROM lists")
+        .fetch_all(&database)
+        .await
+        .unwrap();
+    assert_eq!(rows, vec![(list_id.clone(), "Já existente".to_owned())]);
+
+    sqlx::query("INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, NULL)")
+        .bind(Uuid::new_v4().to_string())
+        .bind(list_id)
+        .bind("Estudar".to_string())
+        .execute(&database)
+        .await
+        .expect("a migração deveria disponibilizar a tabela de tarefas");
+    database.close().await;
+}
+
+#[tokio::test]
+async fn reopening_database_preserves_lists_and_tasks() {
+    let temporary = TemporaryDatabase::new();
+    let path = temporary.path();
+    let list_id = Uuid::new_v4().to_string();
+    let task_id = Uuid::new_v4().to_string();
+    {
+        let database = open_database(&path).await.unwrap();
+        sqlx::query("INSERT INTO lists (id, name) VALUES (?1, ?2)")
+            .bind(list_id.as_str())
+            .bind("Escola")
+            .execute(&database)
+            .await
+            .unwrap();
+        sqlx::query("INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, ?4)")
+            .bind(task_id.as_str())
+            .bind(list_id.as_str())
+            .bind("Estudar")
+            .bind("Descrição persistida")
+            .execute(&database)
+            .await
+            .unwrap();
+        database.close().await;
+    }
+
+    for reopening in 1..=2 {
+        let database = open_database(&path)
+            .await
+            .expect("o banco deveria reabrir sem repetir ou apagar dados");
+        let rows: Vec<(String, String, String, String, Option<String>)> = sqlx::query_as(
+            "SELECT lists.id, lists.name, tasks.id, tasks.name, tasks.description
+             FROM lists JOIN tasks ON tasks.list_id = lists.id",
+        )
+        .fetch_all(&database)
+        .await
+        .unwrap();
+        assert_eq!(
+            rows,
+            vec![(
+                list_id.clone(),
+                "Escola".to_owned(),
+                task_id.clone(),
+                "Estudar".to_owned(),
+                Some("Descrição persistida".to_owned())
+            )],
+            "reabertura {reopening}"
+        );
+        database.close().await;
+    }
+}
+```
+
+Um teste começa com um banco que só tem a tabela de listas. O outro reabre um banco completo e confere que a tarefa continua ligada à lista, sem duplicar registros.
+
+### `src/infra/database/sqlite/tests/foreign_keys.rs`
+
+<!-- file: src/infra/database/sqlite/tests/foreign_keys.rs -->
+```rust
+use uuid::Uuid;
+
+use crate::infra::database::sqlite::{
+    connection::open_database,
+    error::{QueryFailure, classify},
+    tests::support::TemporaryDatabase,
+};
+
+#[tokio::test]
+async fn each_connection_rejects_tasks_without_an_existing_list() {
+    let temporary = TemporaryDatabase::new();
+    let path = temporary.path();
+    let first = open_database(&path).await.unwrap();
+    let second = open_database(&path).await.unwrap();
+
+    for database in [&first, &second] {
+        let error = sqlx::query("INSERT INTO tasks (id, list_id, name) VALUES (?1, ?2, ?3)")
+            .bind(Uuid::new_v4().to_string())
+            .bind(Uuid::new_v4().to_string())
+            .bind("Órfã")
+            .execute(database)
+            .await
+            .expect_err("cada conexão deveria aplicar a chave estrangeira");
+        assert!(matches!(classify(&error), QueryFailure::Constraint));
+    }
+
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
+        .fetch_one(&first)
+        .await
+        .unwrap();
+    assert_eq!(count, 0);
+    first.close().await;
+    second.close().await;
+}
+```
+
+Os dois pools apontam para o mesmo arquivo e emprestam conexões distintas. Cada tentativa de inserir uma tarefa órfã deve falhar, e a contagem final continua valendo zero.
+
+### Rode os testes desta etapa
+
+Na raiz de `lists-and-tasks`, execute o comando.
+
+```bash
+cargo test infra::database::sqlite::tests
+```
+
+O filtro seleciona os testes deste módulo. Espere **3 testes aprovados**.
+
+## 7. Declare os módulos e prepare os erros do repositório
 
 Com a infraestrutura global do banco pronta, passe para a feature de listas. O diretório `repositories/sqlite` reúne os arquivos que implementam o contrato usando esse banco.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/list/infra/repositories/sqlite
 ```
+
+`mkdir -p` prepara `src/features/list/infra/repositories/sqlite` e cria as pastas pais que estiverem faltando.
 
 Declare `infra` na feature e siga até os módulos do repositório.
 
@@ -241,7 +511,6 @@ O módulo `sqlite` reúne a implementação de persistência escolhida para list
 
 ### `src/features/list/infra/repositories/sqlite/mod.rs`
 
-<!-- file: src/features/list/infra/repositories/sqlite/mod.rs -->
 ```rust
 mod delete_list;
 mod error;
@@ -252,12 +521,9 @@ mod save_list;
 mod update_list;
 
 pub mod sqlite_list_repository;
-
-#[cfg(test)]
-mod tests;
 ```
 
-Os arquivos de SQL, conversão de linhas e erros ficam privados. O módulo público `sqlite_list_repository` expõe o adaptador, e `tests` só é declarado nas compilações de teste.
+Os arquivos de SQL, conversão de linhas e erros ficam privados. O módulo público `sqlite_list_repository` expõe o adaptador, e os testes entram depois da implementação do adaptador.
 
 ### `src/features/list/infra/repositories/sqlite/error.rs`
 
@@ -279,9 +545,9 @@ impl From<sqlx::Error> for ListRepositoryError {
 }
 ```
 
-As chamadas a `execute` e `fetch_optional` podem produzir um `sqlx::Error`. O operador `?` usa este `From` para convertê-lo em `ListRepositoryError`. Implemente a conversão antes de escrever as operações.
+As chamadas ao SQLx, como `execute(...).await` e `fetch_optional(...).await`, podem devolver um `sqlx::Error`. O operador `?` usa este `From` para converter a falha em `ListRepositoryError` antes de devolvê-la. Crie a conversão antes de escrever as operações.
 
-## Converta as linhas e implemente a criação e as consultas
+## 8. Converta as linhas e implemente a criação e as consultas
 
 Com a conversão de erros pronta, implemente `ListRow`, que converte os dados entre o banco e o domínio. Em seguida, escreva o INSERT com parâmetros e use esse modelo nas consultas.
 
@@ -313,6 +579,8 @@ impl ListRow {
 ```
 
 Os campos vêm do banco como texto. A conversão chama os construtores do domínio e pode falhar mesmo quando a consulta SQL foi bem-sucedida.
+
+`#[derive(sqlx::FromRow)]` gera a leitura das colunas pelo nome de cada campo. Por isso `query_as::<_, ListRow>(...)` pode montar uma `ListRow` a partir de `id` e `name`. `Debug` permite inspecionar a linha com `format!("{row:?}")`.
 
 ### `src/features/list/infra/repositories/sqlite/save_list.rs`
 
@@ -391,9 +659,9 @@ pub async fn find_lists(
 }
 ```
 
-A consulta solicita até limit + 1 linhas. Ordenar por nome e depois por ID desempata listas com nomes iguais.
+`query_as` converte cada linha em `ListRow`, e `fetch_all` entrega um vetor. A consulta solicita até `limit + 1` linhas. Ordenar por nome e depois por ID desempata listas com nomes iguais.
 
-## Implemente atualização, exclusão e conecte o contrato
+## 9. Implemente atualização, exclusão e conecte o contrato
 
 Com a criação e as consultas prontas, implemente a atualização e a exclusão usando a mesma conversão de erros. Por último, conecte essas operações à implementação de `ListRepository`.
 
@@ -457,7 +725,7 @@ pub async fn delete_list(
 }
 ```
 
-Quando a tabela de tarefas entrar no curso, `tasks.list_id` vai referenciar `lists.id` com `ON DELETE CASCADE`. Ao excluir uma lista, o SQLite exclui também as tarefas que apontam para ela. O `DELETE` usa o pool já configurado com `foreign_keys(true)`, por isso a regra vale na conexão que executa a exclusão.
+No esquema, `tasks.list_id` referencia `lists.id` com `ON DELETE CASCADE`. Ao excluir uma lista, o SQLite exclui também as tarefas que apontam para ela. Vamos exercitar a cascata com tarefas gravadas pelos casos de uso nas próximas aulas. O `DELETE` usa o pool já configurado com `foreign_keys(true)`, por isso a regra vale na conexão que executa a exclusão.
 
 ### `src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs`
 
@@ -519,9 +787,11 @@ impl ListRepository for SqliteListRepository {
 
 O adaptador guarda um `SqlitePool` e implementa `ListRepository`. Cada método repassa o banco e os argumentos à operação correspondente, de modo que os casos de uso dependam do contrato.
 
-## Teste a persistência com SQLite em memória
+## 10. Prepare os testes do repositório
 
-Com o adaptador completo, verifique a gravação, as consultas, as alterações e o uso do índice com um banco em memória.
+Com o repositório ligado ao contrato, monte o banco em memória para os testes do adaptador.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
@@ -529,7 +799,27 @@ Na raiz de `lists-and-tasks`, execute o comando abaixo.
 mkdir -p src/features/list/infra/repositories/sqlite/tests
 ```
 
-Declare os módulos de teste e prepare o banco usado pelos cenários.
+`mkdir -p` prepara `src/features/list/infra/repositories/sqlite/tests` e cria as pastas pais que estiverem faltando.
+
+### `src/features/list/infra/repositories/sqlite/mod.rs`
+
+<!-- file: src/features/list/infra/repositories/sqlite/mod.rs -->
+```rust
+mod delete_list;
+mod error;
+mod find_list;
+mod find_lists;
+mod list_row;
+mod save_list;
+mod update_list;
+
+pub mod sqlite_list_repository;
+
+#[cfg(test)]
+mod tests;
+```
+
+Acrescente o módulo de testes à versão completa. `#[cfg(test)]` o inclui somente nas compilações de teste.
 
 ### `src/features/list/infra/repositories/sqlite/tests/mod.rs`
 
@@ -560,6 +850,10 @@ pub async fn test_database() -> SqlitePool {
 ```
 
 Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
+
+## 11. Teste a gravação
+
+Com o banco de teste preparado, confira o que a gravação persiste e como o adaptador trata falhas.
 
 ### `src/features/list/infra/repositories/sqlite/tests/saves.rs`
 
@@ -619,6 +913,10 @@ async fn rejects_a_duplicate_list_id() {
 ```
 
 O primeiro teste consulta diretamente a linha salva para conferir os valores no banco. O segundo repete um ID e verifica se o erro do banco vira `ConstraintViolation`.
+
+## 12. Teste as consultas
+
+Depois da gravação, confira as leituras, a ordenação e os casos sem resultados.
 
 ### `src/features/list/infra/repositories/sqlite/tests/queries.rs`
 
@@ -725,6 +1023,10 @@ async fn returns_none_for_missing_id() {
 
 Os testes conferem buscas por ID, listagem vazia e lista ausente. Também inserem dados inválidos diretamente no banco para verificar se o repositório rejeita uma linha que não consegue reconstruir como `List`.
 
+## 13. Verifique o plano de consulta
+
+Com os resultados verificados, confira o índice que o SQLite escolhe para a consulta.
+
 ### `src/features/list/infra/repositories/sqlite/tests/query_plans.rs`
 
 <!-- file: src/features/list/infra/repositories/sqlite/tests/query_plans.rs -->
@@ -754,14 +1056,20 @@ async fn listing_uses_its_composite_index() {
 }
 ```
 
-Um plano de consulta descreve como o banco pretende executar um comando SQL. O teste reaproveita a constante `SQL` do repositório. Como o texto é montado somente com `EXPLAIN QUERY PLAN` e essa constante, usamos `AssertSqlSafe`. Os valores dos parâmetros continuam chegando com `bind`. A consulta devolve quatro colunas por linha. A quarta, `detail`, descreve a etapa do plano que os asserts conferem. [Documentação de EXPLAIN QUERY PLAN](https://sqlite.org/eqp.html)
+Um plano de consulta descreve como o banco pretende executar um comando SQL.
 
-A consulta pede `ORDER BY name, id`. O índice `lists_name_id_idx` organiza as entradas por nome e usa o ID para desempatar, de modo que o SQLite pode percorrê-lo nessa ordem.
+O teste reaproveita a constante `SQL` do repositório. Como o texto é montado somente com `EXPLAIN QUERY PLAN` e essa constante, usamos `AssertSqlSafe`. Os valores dos parâmetros continuam chegando com `bind`. A consulta devolve quatro colunas por linha. A quarta, `detail`, descreve a etapa do plano que os asserts conferem.
+
+A consulta pede `ORDER BY name, id`. Como o índice `lists_name_id_idx` já organiza as entradas por nome e usa o ID para desempatar, o SQLite pode percorrê-lo nessa ordem e evitar uma etapa extra de ordenação.
 
 1. `assert!(plan.contains("lists_name_id_idx"), "{plan}")` verifica se o SQLite escolheu o índice esperado.
-2. `assert!(!plan.contains("ORDER BY"), "{plan}")` verifica se o plano ficou sem uma etapa separada de ordenação. O `ORDER BY name, id` continua no `SELECT` e define a ordem dos resultados.
+2. `assert!(!plan.contains("ORDER BY"), "{plan}")` verifica se o plano ficou sem uma etapa separada de ordenação. O `ORDER BY name, id` continua no `SELECT`, onde define a ordem dos resultados.
 
-Se uma condição falhar, o teste mostra o texto do plano. Assim, ele pode detectar a perda do índice mesmo quando os testes que conferem a ordem dos dados continuam passando.
+Se uma dessas condições falhar, o teste mostra o texto do plano. Assim, ele pode detectar que a listagem deixou de usar o índice mesmo quando os testes que conferem a ordem dos dados continuam passando.
+
+## 14. Teste a atualização
+
+Depois de verificar as consultas, confira se a alteração preserva os outros registros.
 
 ### `src/features/list/infra/repositories/sqlite/tests/updates.rs`
 
@@ -831,6 +1139,10 @@ async fn update_returns_not_found_for_missing_id() {
 
 O teste consulta a linha após a atualização para confirmar o novo nome. Com um ID ausente, espera `NotFound`.
 
+## 15. Teste a exclusão
+
+Por fim, confira a remoção e o resultado para um ID ausente.
+
 ### `src/features/list/infra/repositories/sqlite/tests/deletes.rs`
 
 <!-- file: src/features/list/infra/repositories/sqlite/tests/deletes.rs -->
@@ -897,18 +1209,82 @@ async fn delete_returns_not_found_for_missing_id() {
 
 Os testes verificam se a lista escolhida some e se o repositório devolve `NotFound` ao tentar excluir um ID que não existe.
 
-## Verificação antes de avançar
+## 16. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **37 testes aprovados**.
+O resultado esperado é 63 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+## 17. Confira os arquivos da aula
 
-## Confira sua compreensão
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+├── Cargo.lock
+├── Cargo.toml
+└── src/
+    ├── features/
+    │   └── list/
+    │       ├── infra/
+    │       │   ├── mod.rs
+    │       │   └── repositories/
+    │       │       ├── mod.rs
+    │       │       └── sqlite/
+    │       │           ├── delete_list.rs
+    │       │           ├── error.rs
+    │       │           ├── find_list.rs
+    │       │           ├── find_lists.rs
+    │       │           ├── list_row.rs
+    │       │           ├── mod.rs
+    │       │           ├── save_list.rs
+    │       │           ├── sqlite_list_repository.rs
+    │       │           ├── tests/
+    │       │           │   ├── deletes.rs
+    │       │           │   ├── mod.rs
+    │       │           │   ├── queries.rs
+    │       │           │   ├── query_plans.rs
+    │       │           │   ├── saves.rs
+    │       │           │   ├── support.rs
+    │       │           │   └── updates.rs
+    │       │           └── update_list.rs
+    │       └── mod.rs
+    ├── infra/
+    │   ├── database/
+    │   │   ├── mod.rs
+    │   │   └── sqlite/
+    │   │       ├── connection.rs
+    │   │       ├── error.rs
+    │   │       ├── migrations/
+    │   │       │   ├── 0001_create_lists.sql
+    │   │       │   ├── 0002_index_lists.sql
+    │   │       │   ├── 0003_create_tasks.sql
+    │   │       │   └── 0004_index_tasks.sql
+    │   │       ├── mod.rs
+    │   │       └── tests/
+    │   │           ├── foreign_keys.rs
+    │   │           ├── migrations.rs
+    │   │           ├── mod.rs
+    │   │           └── support.rs
+    │   └── mod.rs
+    └── main.rs
+```
+
+## 18. Confira sua compreensão
+
+Com a infraestrutura e o repositório de listas testados, retome a ordem do esquema, a cascata e a leitura do plano de consulta.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 
@@ -934,7 +1310,7 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 <details>
 <summary>Ver resposta</summary>
 
-**A.** O SQLx aplica foreign_keys(true) a cada conexão. Quando a tabela de tarefas for acrescentada, ON DELETE CASCADE permitirá ao SQLite excluir as tarefas vinculadas.
+**A.** O SQLx aplica foreign_keys(true) a cada conexão. A tabela de tarefas usa ON DELETE CASCADE para que o SQLite exclua as tarefas vinculadas.
 
 </details>
 

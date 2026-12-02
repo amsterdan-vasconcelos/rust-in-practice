@@ -1,4 +1,4 @@
-# 07 — HTTP de listas e adaptadores compartilhados
+# 09 — HTTP de listas e adaptadores compartilhados
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,11 +10,9 @@
 
 ## Construção e decisões
 
-Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e SQLite em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. A aula 12 acrescenta as rotas de tarefas.
+Os adaptadores compartilhados definem o formato de erro e leem o JSON, a query de paginação e o parâmetro de rota. Depois de testá-los, monte as rotas de listas e conecte o router ao servidor.
 
-Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
-
-## Adicione as dependências HTTP
+## 1. Adicione as dependências HTTP
 
 Agora precisamos do Axum, de Tokio para o servidor e de Serde para JSON. Tower e serde_json ficam nas dependências dos testes de rota.
 
@@ -44,15 +42,19 @@ A feature `derive` do Serde habilita `Serialize` e `Deserialize` via `#[derive(.
 
 `default-features = false` desliga os recursos opcionais padrão do SQLx. `runtime-tokio` integra o driver ao runtime assíncrono, `sqlite` habilita o banco local e `derive` disponibiliza `#[derive(sqlx::FromRow)]` para mapear os resultados das consultas.
 
-## Declare os módulos HTTP compartilhados
+## 2. Declare os módulos HTTP compartilhados
 
 Comece pela infraestrutura HTTP global. Os adaptadores de erro, corpo JSON, paginação e parâmetros de URL serão usados pelas duas features.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/infra/http
 ```
+
+`mkdir -p` prepara `src/infra/http` e cria as pastas pais que estiverem faltando.
 
 Registre `http` em `src/infra/mod.rs` e declare seus quatro módulos.
 
@@ -68,7 +70,6 @@ A infraestrutura compartilhada mantém `database` e acrescenta `http` para que o
 
 ### `src/infra/http/mod.rs`
 
-<!-- file: src/infra/http/mod.rs -->
 ```rust
 pub mod error;
 pub mod json;
@@ -78,9 +79,9 @@ pub mod path;
 
 Este módulo expõe o formato de erro e os extratores de corpo JSON, paginação e parâmetros de caminho para listas e tarefas.
 
-## Padronize erros e adapte as entradas HTTP
+## 3. Padronize os erros HTTP
 
-Implemente primeiro `ApiError`, que define o formato das falhas. Em seguida, use esse formato nos adaptadores de corpo JSON, paginação e parâmetros de URL.
+As rotas vão devolver erros no mesmo formato. Prepare esse tipo antes dos extratores que retornam essas falhas.
 
 ### `src/infra/http/error.rs`
 
@@ -153,68 +154,6 @@ impl IntoResponse for ApiError {
         (status, Json(ErrorResponse { code, message })).into_response()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::error::ApiError;
-    use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
-    use serde_json::json;
-
-    #[tokio::test]
-    async fn errors_use_expected_status_code_message_and_json_content_type() {
-        for (error, expected_status, expected_code, expected_message) in [
-            (
-                ApiError::BadRequest("entrada inválida".to_string()),
-                StatusCode::BAD_REQUEST,
-                "invalid_request",
-                "entrada inválida",
-            ),
-            (
-                ApiError::NotFound("item não encontrado".to_string()),
-                StatusCode::NOT_FOUND,
-                "not_found",
-                "item não encontrado",
-            ),
-            (
-                ApiError::MethodNotAllowed,
-                StatusCode::METHOD_NOT_ALLOWED,
-                "method_not_allowed",
-                "método não permitido",
-            ),
-            (
-                ApiError::InvalidJson {
-                    status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                    message: "JSON esperado".to_string(),
-                },
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                "invalid_json",
-                "JSON esperado",
-            ),
-            (
-                ApiError::ServiceUnavailable,
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "serviço temporariamente indisponível",
-            ),
-            (
-                ApiError::Internal,
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal_error",
-                "erro interno do servidor",
-            ),
-        ] {
-            let response = error.into_response();
-            assert_eq!(response.status(), expected_status, "{expected_code}");
-            assert_eq!(response.headers()["content-type"], "application/json");
-            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(
-                body,
-                json!({"code": expected_code, "message": expected_message})
-            );
-        }
-    }
-}
 ```
 
 Comece distinguindo os dois tipos deste arquivo. `ApiError` é o erro que o código Rust devolve. `ErrorResponse` é o DTO de saída, uma estrutura que descreve os campos `code` e `message` do JSON enviado ao cliente.
@@ -222,6 +161,10 @@ Comece distinguindo os dois tipos deste arquivo. `ApiError` é o erro que o cód
 1. **Defina o código e a mensagem.** O primeiro `match` usa `&self` para ler a variante e escolher um código estável, como `invalid_request`. O segundo consome `self` para obter o status HTTP e aproveitar a `String` da mensagem quando ela já vem na variante. Por exemplo, `BadRequest("nome obrigatório".to_string())` produz status 400 e corpo `{"code":"invalid_request","message":"nome obrigatório"}`.
 2. **Converta a rejeição do Axum.** `From<JsonRejection>` guarda o status e o texto da rejeição em `InvalidJson`. Um JSON malformado pode resultar em 400 e um corpo JSON válido sem um campo obrigatório, em 422. Os dois saem com `code: "invalid_json"`, cada um com o status da rejeição original.
 3. **Monte a resposta HTTP.** `#[derive(Serialize)]` permite ao Serde serializar `ErrorResponse`. A tupla `(status, Json(...))` aplica o status ao corpo JSON. O teste confere as quatro partes do contrato, que são o status, o cabeçalho `Content-Type`, o código e a mensagem.
+
+## 4. Adapte o corpo JSON
+
+Com o formato de erro definido, prepare o extrator que lê JSON e entrega um comando ao handler.
 
 ### `src/infra/http/json.rs`
 
@@ -255,89 +198,19 @@ where
         Ok(Self(value.into_command()?))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::{
-        error::ApiError,
-        json::{ApiJson, IntoCommand},
-    };
-    use axum::{
-        body::Body,
-        extract::{FromRequest, Request},
-        http::StatusCode,
-    };
-    use serde::Deserialize;
-
-    #[derive(Deserialize)]
-    struct ExampleRequest {
-        name: String,
-    }
-
-    impl IntoCommand for ExampleRequest {
-        type Command = String;
-
-        fn into_command(self) -> Result<Self::Command, ApiError> {
-            let name = self.name.trim();
-            if name.is_empty() {
-                return Err(ApiError::BadRequest("nome obrigatório".to_string()));
-            }
-            Ok(name.to_string())
-        }
-    }
-
-    async fn extract(body: &str, content_type: &str) -> Result<ApiJson<ExampleRequest>, ApiError> {
-        let request = Request::builder()
-            .header("content-type", content_type)
-            .body(Body::from(body.to_owned()))
-            .unwrap();
-        ApiJson::<ExampleRequest>::from_request(request, &()).await
-    }
-
-    #[tokio::test]
-    async fn returns_converted_command_from_valid_json() {
-        let ApiJson(name) = extract(r#"{"name":"  Exemplo  "}"#, "application/json")
-            .await
-            .unwrap();
-        assert_eq!(name, "Exemplo");
-    }
-
-    #[tokio::test]
-    async fn preserves_command_validation_error() {
-        let result = extract(r#"{"name":"   "}"#, "application/json").await;
-        assert!(
-            matches!(result, Err(ApiError::BadRequest(message)) if message == "nome obrigatório")
-        );
-    }
-
-    #[tokio::test]
-    async fn preserves_json_rejection_statuses() {
-        for (body, content_type, expected_status) in [
-            (r#"{"name":"#, "application/json", StatusCode::BAD_REQUEST),
-            ("{}", "application/json", StatusCode::UNPROCESSABLE_ENTITY),
-            (
-                r#"{"name":"Exemplo"}"#,
-                "text/plain",
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            ),
-        ] {
-            let result = extract(body, content_type).await;
-            assert!(
-                matches!(result, Err(ApiError::InvalidJson { status, .. }) if status == expected_status),
-                "status incorreto para {content_type}: {body}"
-            );
-        }
-    }
-}
 ```
 
 `ApiJson<T>` recebe o tipo do DTO de entrada em `T`. O valor guardado no campo da struct de tupla é `T::Command`, o tipo que o DTO declara como resultado da conversão em `IntoCommand`.
 
 1. **Leia o corpo como DTO.** Ao encontrar `ApiJson` como argumento de um handler, o Axum chama `FromRequest`. `Json::<T>::from_request` lê o corpo e o desserializa. A restrição `DeserializeOwned` permite construir um `T` que não toma emprestados dados do corpo original. O padrão `let Json(value) = ...` tira o DTO do wrapper `Json`. Como esse extrator consome o corpo, coloque-o por último na assinatura do handler.
-2. **Valide e transforme.** Com o DTO em mãos, `value.into_command()` aplica as regras de conversão. No teste, `ExampleRequest` recebe `{"name":"  Exemplo  "}` e devolve a `String` `"Exemplo"`. Um nome só com espaços já é JSON válido, mas falha nessa segunda etapa com `ApiError::BadRequest`. Nas rotas de listas, esse passo entregará um `ListName` validado.
+2. **Valide e transforme.** Com o DTO em mãos, `value.into_command()` aplica as regras de conversão. No teste, `ExampleRequest` recebe `{"name":" Exemplo "}` e devolve a `String` `"Exemplo"`. Um nome só com espaços já é JSON válido, mas falha nessa segunda etapa com `ApiError::BadRequest`. Nas rotas de listas, esse passo entregará um `ListName` validado.
 3. **Propague a falha da etapa certa.** O primeiro `?` usa o `From<JsonRejection>` do arquivo anterior. O segundo `?` propaga o `ApiError` que `into_command` já devolve. Se as duas etapas derem certo, `Self(...)` guarda o valor convertido em `ApiJson`.
 
 [Extração do corpo com Json no Axum](https://docs.rs/axum/0.8.9/axum/struct.Json.html)
+
+## 5. Adapte os parâmetros da URL
+
+Depois do corpo JSON, adapte os parâmetros que chegam na URL. A query configura a paginação e o caminho identifica o recurso.
 
 ### `src/infra/http/pagination.rs`
 
@@ -451,85 +324,281 @@ where
         Ok(Self(value))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::path::ApiPath;
-    use axum::{
-        Json, Router,
-        body::{Body, to_bytes},
-        http::{Request, StatusCode},
-        response::Response,
-        routing::get,
-    };
-    use serde_json::json;
-    use tower::ServiceExt;
-
-    async fn show_id(ApiPath(id): ApiPath<u32>) -> Json<u32> {
-        Json(id)
-    }
-
-    async fn response_for(id: &str) -> Response {
-        Router::new()
-            .route("/items/{id}", get(show_id))
-            .oneshot(
-                Request::builder()
-                    .uri(format!("/items/{id}"))
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap()
-    }
-
-    #[tokio::test]
-    async fn converts_route_parameter_to_requested_type() {
-        let response = response_for("42").await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
-        assert_eq!(serde_json::from_slice::<u32>(&bytes).unwrap(), 42);
-    }
-
-    #[tokio::test]
-    async fn invalid_value_or_encoding_returns_json_bad_request() {
-        for id in ["invalid", "%FF"] {
-            let response = response_for(id).await;
-            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{id}");
-            assert_eq!(response.headers()["content-type"], "application/json");
-            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-            let error: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(error["code"], json!("invalid_request"));
-            assert!(
-                error["message"]
-                    .as_str()
-                    .is_some_and(|value| !value.is_empty())
-            );
-        }
-    }
-}
 ```
 
 `ApiPath<T>` extrai um parâmetro da rota e o transforma no tipo que o handler pediu. Para `/items/42`, por exemplo, `42` é o segmento capturado pela rota. Em uma rota de listas real, o handler pede `ApiPath<ListId>` e espera um UUID.
 
-1. **Extraia o segmento como texto.** `Path::<String>` localiza o parâmetro da rota e o decodifica. O padrão `let Path(value) = ...` entrega uma `String`. Se o Axum rejeitar o segmento, como no teste com `%FF`, o primeiro `map_err` transforma a rejeição em `ApiError::BadRequest`.
+1. **Extraia o segmento como texto.** `Path::<String>` localiza o parâmetro da rota e o decodifica. O padrão `let Path(value) = ...` entrega uma `String`. Se o Axum rejeitar o segmento, por exemplo com o segmento inválido `%FF`, o primeiro `map_err` transforma a rejeição em `ApiError::BadRequest`.
 2. **Converta para o tipo do handler.** `T: FromStr` permite chamar `value.parse()`. O Rust infere `T` porque `Self(value)` precisa de um valor desse tipo. Na rota de teste, `ApiPath<u32>` transforma `"42"` em `42`. A entrada `"invalid"` chega como texto, falha no `parse()` e também recebe status 400. Um `ApiPath<ListId>` usará a implementação de `FromStr` do ID de lista.
 3. **Entregue o valor tipado.** Se as duas etapas derem certo, o handler recebe `ApiPath(id)` e pode passar o ID ao caso de uso. O teste envia requisições ao router em memória e verifica o valor serializado no caso válido e o corpo de erro JSON nos outros casos.
 
-Na raiz de `lists-and-tasks`, execute o comando abaixo.
+## 6. Declare os testes dos adaptadores
+
+Com os adaptadores implementados, declare a suíte que vai exercitá-los antes de montar as rotas de listas.
 
 ```bash
-cargo test infra::http
+mkdir -p src/infra/http/tests
 ```
 
-O resultado esperado é de 6 testes aprovados.
+A pasta reúne testes para o formato de erro e para os extratores.
 
-## Prepare o estado compartilhado
+### `src/infra/http/mod.rs`
+
+<!-- file: src/infra/http/mod.rs -->
+```rust
+pub mod error;
+pub mod json;
+pub mod pagination;
+pub mod path;
+
+#[cfg(test)]
+mod tests;
+```
+
+Acrescente o módulo de testes no fim da versão completa. `#[cfg(test)]` o carrega ao executar os testes.
+
+### `src/infra/http/tests/mod.rs`
+
+<!-- file: src/infra/http/tests/mod.rs -->
+```rust
+mod error;
+mod json;
+mod path;
+```
+
+Declare os cenários do erro HTTP, do JSON e do parâmetro de rota. A paginação também será exercitada pelo router nas próximas etapas.
+
+## 7. Teste o formato dos erros
+
+Com a suíte declarada, confira o formato que os clientes recebem quando ocorre um erro.
+
+### `src/infra/http/tests/error.rs`
+
+<!-- file: src/infra/http/tests/error.rs -->
+```rust
+use crate::infra::http::error::ApiError;
+use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
+use serde_json::json;
+
+#[tokio::test]
+async fn errors_use_expected_status_code_message_and_json_content_type() {
+    for (error, expected_status, expected_code, expected_message) in [
+        (
+            ApiError::BadRequest("entrada inválida".to_string()),
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "entrada inválida",
+        ),
+        (
+            ApiError::NotFound("item não encontrado".to_string()),
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "item não encontrado",
+        ),
+        (
+            ApiError::MethodNotAllowed,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "method_not_allowed",
+            "método não permitido",
+        ),
+        (
+            ApiError::InvalidJson {
+                status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                message: "JSON esperado".to_string(),
+            },
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "invalid_json",
+            "JSON esperado",
+        ),
+        (
+            ApiError::ServiceUnavailable,
+            StatusCode::SERVICE_UNAVAILABLE,
+            "service_unavailable",
+            "serviço temporariamente indisponível",
+        ),
+        (
+            ApiError::Internal,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "erro interno do servidor",
+        ),
+    ] {
+        let response = error.into_response();
+        assert_eq!(response.status(), expected_status, "{expected_code}");
+        assert_eq!(response.headers()["content-type"], "application/json");
+        let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(
+            body,
+            json!({"code": expected_code, "message": expected_message})
+        );
+    }
+}
+```
+
+O teste percorre as variantes de `ApiError`, chama `into_response()` e confere status, corpo JSON e `Content-Type`.
+
+## 8. Teste o extrator de JSON
+
+Depois de conferir o envelope de erro, use um DTO de exemplo para testar a leitura e a conversão do corpo JSON.
+
+### `src/infra/http/tests/json.rs`
+
+<!-- file: src/infra/http/tests/json.rs -->
+```rust
+use crate::infra::http::{
+    error::ApiError,
+    json::{ApiJson, IntoCommand},
+};
+use axum::{
+    body::Body,
+    extract::{FromRequest, Request},
+    http::StatusCode,
+};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct ExampleRequest {
+    name: String,
+}
+
+impl IntoCommand for ExampleRequest {
+    type Command = String;
+
+    fn into_command(self) -> Result<Self::Command, ApiError> {
+        let name = self.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::BadRequest("nome obrigatório".to_string()));
+        }
+        Ok(name.to_string())
+    }
+}
+
+async fn extract(body: &str, content_type: &str) -> Result<ApiJson<ExampleRequest>, ApiError> {
+    let request = Request::builder()
+        .header("content-type", content_type)
+        .body(Body::from(body.to_owned()))
+        .unwrap();
+    ApiJson::<ExampleRequest>::from_request(request, &()).await
+}
+
+#[tokio::test]
+async fn returns_converted_command_from_valid_json() {
+    let ApiJson(name) = extract(r#"{"name":"  Exemplo  "}"#, "application/json")
+        .await
+        .unwrap();
+    assert_eq!(name, "Exemplo");
+}
+
+#[tokio::test]
+async fn preserves_command_validation_error() {
+    let result = extract(r#"{"name":"   "}"#, "application/json").await;
+    assert!(matches!(result, Err(ApiError::BadRequest(message)) if message == "nome obrigatório"));
+}
+
+#[tokio::test]
+async fn preserves_json_rejection_statuses() {
+    for (body, content_type, expected_status) in [
+        (r#"{"name":"#, "application/json", StatusCode::BAD_REQUEST),
+        ("{}", "application/json", StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            r#"{"name":"Exemplo"}"#,
+            "text/plain",
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        ),
+    ] {
+        let result = extract(body, content_type).await;
+        assert!(
+            matches!(result, Err(ApiError::InvalidJson { status, .. }) if status == expected_status),
+            "status incorreto para {content_type}: {body}"
+        );
+    }
+}
+```
+
+O DTO e a função `extract` são a preparação dos cenários. Os testes verificam conversão válida, erro de validação e os status que vêm das rejeições nativas do Axum.
+
+## 9. Teste o extrator de rota
+
+Por fim, exercite um parâmetro de rota válido, um valor que não vira número e um segmento que não pode ser decodificado.
+
+### `src/infra/http/tests/path.rs`
+
+<!-- file: src/infra/http/tests/path.rs -->
+```rust
+use crate::infra::http::path::ApiPath;
+use axum::{
+    Json, Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode},
+    response::Response,
+    routing::get,
+};
+use serde_json::json;
+use tower::ServiceExt;
+
+async fn show_id(ApiPath(id): ApiPath<u32>) -> Json<u32> {
+    Json(id)
+}
+
+async fn response_for(id: &str) -> Response {
+    Router::new()
+        .route("/items/{id}", get(show_id))
+        .oneshot(
+            Request::builder()
+                .uri(format!("/items/{id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn converts_route_parameter_to_requested_type() {
+    let response = response_for("42").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+    assert_eq!(serde_json::from_slice::<u32>(&bytes).unwrap(), 42);
+}
+
+#[tokio::test]
+async fn invalid_value_or_encoding_returns_json_bad_request() {
+    for id in ["invalid", "%FF"] {
+        let response = response_for(id).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{id}");
+        assert_eq!(response.headers()["content-type"], "application/json");
+        let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+        let error: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(error["code"], json!("invalid_request"));
+        assert!(
+            error["message"]
+                .as_str()
+                .is_some_and(|value| !value.is_empty())
+        );
+    }
+}
+```
+
+O router de teste tem uma rota que pede `ApiPath<u32>`. O `oneshot` simula a requisição. Os asserts comparam o JSON de sucesso ou o status e o envelope de erro.
+
+### Rode os testes desta etapa
+
+Na raiz de `lists-and-tasks`, execute o comando.
+
+```bash
+cargo test infra::http::tests
+```
+
+O filtro seleciona os testes deste módulo. Espere **6 testes aprovados**.
+
+## 10. Prepare o estado compartilhado
 
 Com a infraestrutura HTTP pronta, prepare o estado que os handlers vão receber. Nesta etapa ele carrega os serviços de listas.
 
 Adicione `app_state` aos módulos de `main.rs`. A inicialização do servidor entra depois da montagem das rotas.
 
-### `src/main.rs` nesta etapa
+### `src/main.rs`
 
 ```rust
 mod app_state;
@@ -566,15 +635,21 @@ impl AppState {
 
 AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.
 
-## Declare os módulos HTTP de listas
+O Axum pode clonar o estado ao entregar `State<AppState>` a um handler. `#[derive(Clone)]` permite chamar `state.clone()`. O `Arc` mantém os serviços compartilhados entre os clones.
+
+## 11. Declare os módulos HTTP de listas
 
 Com o estado disponível, organize os arquivos HTTP da feature. Eles vão usar os adaptadores globais já implementados.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/list/infra/http
 ```
+
+`mkdir -p` prepara `src/features/list/infra/http` e cria as pastas pais que estiverem faltando.
 
 Registre `http` na infraestrutura da feature e declare os módulos dos handlers, das respostas e das rotas.
 
@@ -606,7 +681,7 @@ pub mod update_list;
 
 O arquivo `error` fica privado porque só faz conversões para os handlers. Os demais módulos disponibilizam as operações, a resposta e o router da feature.
 
-## Defina as respostas e implemente as rotas de leitura
+## 12. Defina as respostas e implemente as rotas de leitura
 
 Comece pelo DTO que define como a lista aparece no JSON. Depois use esse DTO nos handlers de busca por ID e listagem paginada.
 
@@ -721,7 +796,7 @@ pub async fn list_lists(
 
 `ApiPagination` entrega o limite e o deslocamento já validados. O caso de uso consulta a página e `PageResponse::from_page` converte seus itens para `ListResponse` antes da serialização.
 
-## Implemente as operações de escrita
+## 13. Implemente as operações de escrita
 
 Com a leitura pronta, implemente criação, atualização e exclusão. Observe o status 201 na criação e o 204 sem corpo na exclusão.
 
@@ -865,7 +940,7 @@ pub async fn delete_list(
 
 O caso de uso devolve `Deleted` ou `NotFound`. O handler traduz esses resultados em 204 sem corpo ou 404 com erro em JSON.
 
-## Monte as rotas da feature de listas
+## 14. Monte as rotas da feature de listas
 
 Com todos os handlers prontos, reúna as cinco operações no router da feature. Em seguida ele será conectado ao router principal.
 
@@ -898,9 +973,11 @@ pub fn router() -> Router<AppState> {
 
 O router associa `GET` e `POST` a `/lists` e associa `GET`, `PUT` e `DELETE` a `/lists/{id}`. O tipo `Router<AppState>` indica que o estado ainda será fornecido pelo router principal.
 
-## Conecte as rotas ao router principal
+## 15. Conecte as rotas ao router principal
 
 Com as rotas da feature completas, monte o router principal em `src/app/`. Ele vai reunir as rotas de listas, a rota de saúde e as respostas para rotas ou métodos indisponíveis.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
@@ -908,9 +985,25 @@ Na raiz de `lists-and-tasks`, execute o comando abaixo.
 mkdir -p src/app
 ```
 
+`mkdir -p` prepara `src/app` e cria as pastas pais que estiverem faltando.
+
 Declare `router` em `app/mod.rs`. A declaração dos testes entra na próxima etapa.
 
-### `src/app/mod.rs` nesta etapa
+### `src/main.rs`
+
+```rust
+mod app;
+mod app_state;
+mod features;
+mod infra;
+mod shared;
+
+fn main() {}
+```
+
+Declare `app` na raiz antes de montar seu router. O corpo de `main` ainda fica vazio.
+
+### `src/app/mod.rs`
 
 ```rust
 pub mod router;
@@ -986,18 +1079,20 @@ async fn main() -> Result<(), String> {
 }
 ```
 
-`main.rs` liga as peças que já construímos. `mod app;` registra o módulo do router principal. `#[tokio::main]` cria o runtime que executa a função assíncrona.
+`main.rs` liga as peças que já construímos. `mod app;` registra o módulo que contém o router principal, e `#[tokio::main]` cria o runtime que executa a função assíncrona.
 
-1. **Confira os argumentos.** `args_os().nth(1)` procura o item depois do executável. Se existir, `main` devolve `Err` antes de abrir o banco. Rode `cargo run` sem argumentos para o programa.
-2. **Abra o banco.** `open_database("todo.db")` usa um arquivo no diretório de execução e aplica os scripts de criação de tabelas e índices pelo SQLx. `AppState::new(database)` recebe o `SqlitePool` e monta os serviços.
-3. **Monte as rotas.** `app::router::router(state)` liga o estado às rotas de listas e de saúde. Os handlers acessam os serviços por meio de `State`.
-4. **Inicie o servidor.** `TcpListener::bind` reserva `127.0.0.1:3000` para conexões locais. `axum::serve(listener, router)` recebe as requisições pelo listener e as encaminha usando o router. O `await` espera enquanto o servidor estiver em execução.
+1. **Confira os argumentos.** O primeiro item de `args_os()` costuma ser o caminho do executável. `nth(1)` procura o item seguinte. Se ele existir, `main` devolve `Err` antes de abrir o banco. Por isso, rode `cargo run` sem passar argumentos ao programa.
+2. **Abra o banco.** `open_database("todo.db")` abre o arquivo no diretório em que o programa foi executado e aplica os scripts de criação de tabelas e índices pelo SQLx. O `SqlitePool` retornado vai para `AppState::new(database)`, que monta os serviços usados pelos handlers.
+3. **Monte as rotas.** `app::router::router(state)` recebe esse estado e devolve o router com as rotas de listas e de saúde. Cada handler poderá acessar os serviços por meio de `State`.
+4. **Reserve o endereço e inicie o servidor.** `TcpListener::bind` abre `127.0.0.1:3000` para receber conexões da própria máquina. Depois que a porta estiver disponível, `axum::serve(listener, router)` usa o listener para receber requisições e o router para encaminhá-las ao handler correspondente. O `await` mantém o `main` esperando enquanto o servidor estiver em execução.
 
-`map_err` transforma cada falha em uma `String` com contexto sobre a etapa. `?` devolve essa falha e interrompe a sequência. Se a execução terminar com sucesso, o retorno é `Ok(())`.
+As operações de abertura do banco, reserva da porta e execução do servidor podem falhar. Cada `map_err` converte o erro em uma `String` com o contexto da etapa, e `?` devolve esse erro sem executar o próximo passo. `Ok(())` é o retorno se a execução terminar com sucesso.
 
-## Teste as listas pelo router
+## 16. Prepare o apoio dos testes HTTP
 
-Com o router montado, envie requisições em memória e confira as respostas para entradas válidas e inválidas.
+Com o router montado, prepare o banco em memória e os helpers para enviar requisições de teste.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
@@ -1005,7 +1100,7 @@ Na raiz de `lists-and-tasks`, execute o comando abaixo.
 mkdir -p src/app/tests/lists
 ```
 
-Atualize `app/mod.rs` para incluir os testes. Declare os módulos de teste antes de implementar o apoio e os cenários.
+`mkdir -p` prepara `src/app/tests/lists` e cria as pastas pais que estiverem faltando.
 
 ### `src/app/mod.rs`
 
@@ -1115,6 +1210,10 @@ pub async fn create_list_id(app: &Router) -> String {
 
 Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
 
+## 17. Teste os erros do router
+
+Com a aplicação de teste pronta, confira as respostas para uma rota desconhecida e um método incorreto.
+
 ### `src/app/tests/errors.rs`
 
 <!-- file: src/app/tests/errors.rs -->
@@ -1159,6 +1258,10 @@ async fn unsupported_method_returns_json_error_and_allowed_methods() {
 ```
 
 Os dois testes enviam requisições ao router em memória. `GET /missing` verifica o 404 e o JSON `not_found`. `PATCH /lists` verifica o 405, o JSON `method_not_allowed` e se o cabeçalho `Allow` inclui `GET` e `POST`. Assim, o teste distingue uma URL que não existe de uma rota que existe e aceita outros métodos.
+
+## 18. Teste a criação de listas
+
+Com o formato de erro conferido, envie requisições ao POST e verifique o que chega ao banco.
 
 ### `src/app/tests/lists/creation.rs`
 
@@ -1232,6 +1335,10 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
 
 O teste de sucesso confere o UUID, o nome sem espaços nas pontas e a gravação no banco. Os testes de entrada inválida conferem os erros JSON e verificam que nenhuma lista foi criada.
 
+## 19. Teste a leitura de listas
+
+Depois da criação, confira a leitura de uma lista por ID e a listagem no formato paginado.
+
 ### `src/app/tests/lists/listing.rs`
 
 <!-- file: src/app/tests/lists/listing.rs -->
@@ -1274,6 +1381,10 @@ async fn rejects_invalid_list_id() {
 ```
 
 Os cenários conferem a página vazia, a busca de uma lista pelo ID criado e a rejeição HTTP de um ID inválido.
+
+## 20. Teste atualização e exclusão de listas
+
+Com a leitura verificada, confira como o router responde às duas operações que alteram dados existentes.
 
 ### `src/app/tests/lists/updates.rs`
 
@@ -1334,27 +1445,105 @@ async fn deletes_list_and_returns_not_found_afterwards() {
 
 O teste exclui uma lista pelo ID e faz um novo `GET` para verificar se o router responde 404.
 
-## Verificação antes de avançar
+## 21. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **54 testes aprovados**.
+O resultado esperado é 80 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-## Experimente pelo terminal
+## 22. Confira os arquivos da aula
 
-Na raiz de `lists-and-tasks`, execute `cargo run` e deixe o servidor aberto. Em outro terminal, crie uma lista e consulte a primeira página.
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+├── Cargo.lock
+├── Cargo.toml
+└── src/
+    ├── app/
+    │   ├── mod.rs
+    │   ├── router.rs
+    │   └── tests/
+    │       ├── errors.rs
+    │       ├── lists/
+    │       │   ├── creation.rs
+    │       │   ├── deletes.rs
+    │       │   ├── listing.rs
+    │       │   ├── mod.rs
+    │       │   └── updates.rs
+    │       ├── mod.rs
+    │       └── support.rs
+    ├── app_state.rs
+    ├── features/
+    │   └── list/
+    │       └── infra/
+    │           ├── http/
+    │           │   ├── create_list.rs
+    │           │   ├── delete_list.rs
+    │           │   ├── error.rs
+    │           │   ├── get_list.rs
+    │           │   ├── list_lists.rs
+    │           │   ├── list_response.rs
+    │           │   ├── mod.rs
+    │           │   ├── routes.rs
+    │           │   └── update_list.rs
+    │           ├── mod.rs
+    │           └── services.rs
+    ├── infra/
+    │   ├── http/
+    │   │   ├── error.rs
+    │   │   ├── json.rs
+    │   │   ├── mod.rs
+    │   │   ├── pagination.rs
+    │   │   ├── path.rs
+    │   │   └── tests/
+    │   │       ├── error.rs
+    │   │       ├── json.rs
+    │   │       ├── mod.rs
+    │   │       └── path.rs
+    │   └── mod.rs
+    └── main.rs
+```
+
+## 23. Experimente pelo terminal
+
+Com os testes passando, faça uma requisição ao servidor local e compare o status e o corpo da resposta.
+
+Na pasta lists-and-tasks, inicie o servidor. Abra outro terminal para enviar as requisições.
+
+```bash
+cargo run
+```
+
+Deixe este processo rodando para que o servidor possa receber os comandos do próximo terminal.
 
 ```bash
 xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
+```
+
+O `xh` envia `name=Estudos` como campo de texto no JSON, e `--print=hb` mostra o status, os cabeçalhos e o corpo da resposta. A criação deve retornar 201 e incluir o ID da lista. Guarde esse ID para usar no exercício de tarefas.
+
+```bash
 xh --print=hb GET http://127.0.0.1:3000/lists limit==2 offset==0
 ```
 
-O POST deve retornar 201 com o ID da lista. O GET deve retornar 200 com `items` e `pagination`. No xh, `name=Estudos` envia um campo JSON e `limit==2` envia um parâmetro da URL. Pare o servidor com Ctrl+C antes de avançar.
+Use `==` para enviar parâmetros na URL. A consulta deve retornar 200 com `items` e `pagination`. Pare o servidor com Ctrl+C antes de mudar os arquivos da próxima aula.
 
-## Confira sua compreensão
+## 24. Confira sua compreensão
+
+Depois de experimentar as listas no terminal, revise o caminho da requisição até o handler.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 

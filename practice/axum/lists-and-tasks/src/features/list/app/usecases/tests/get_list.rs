@@ -1,0 +1,52 @@
+use crate::features::list::{
+    app::{
+        interfaces::list_repository::{ListRepository, ListRepositoryError},
+        usecases::{
+            get_list::GetList,
+            tests::support::{FailingListRepository, InMemoryListRepository},
+        },
+    },
+    domain::{list::List, list_id::ListId, list_name::ListName},
+};
+
+#[tokio::test]
+async fn returns_existing_list() {
+    let repository = InMemoryListRepository::default();
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
+    };
+    repository
+        .save(&list)
+        .await
+        .expect("a preparação deveria salvar a lista");
+    let usecase = GetList::new(repository);
+    let found = usecase
+        .execute(list.id)
+        .await
+        .expect("a busca deveria funcionar")
+        .expect("a lista salva deveria existir");
+    assert_eq!(found.id, list.id);
+    assert_eq!(found.name, list.name);
+}
+
+#[tokio::test]
+async fn returns_none_for_missing_id() {
+    let usecase = GetList::new(InMemoryListRepository::default());
+    assert!(
+        usecase
+            .execute(ListId::new())
+            .await
+            .expect("a busca por ID inexistente deveria funcionar")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn propagates_repository_failure() {
+    let result = GetList::new(FailingListRepository)
+        .execute(ListId::new())
+        .await;
+    assert!(matches!(result, Err(ListRepositoryError::Persistence)));
+}

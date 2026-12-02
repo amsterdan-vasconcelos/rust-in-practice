@@ -20,7 +20,7 @@ const groups = [
     ],
   },
   {
-    title: "Listas",
+    title: "Domínio e aplicação",
     lessons: [
       {
         id: "01-list-domain",
@@ -35,40 +35,45 @@ const groups = [
         load: () => import("./list-application"),
       },
       {
-        id: "03-list-sqlite",
-        title: "Persista listas com SQLite e SQLx",
-        expectedTests: 37,
-        load: () => import("./list-sqlite"),
-      },
-      {
-        id: "04-list-services",
-        title: "Monte os serviços de listas",
-        expectedTests: 38,
-        load: () => import("./list-services"),
-      },
-      {
-        id: "05-list-http",
-        title: "Exponha as rotas de listas",
-        expectedTests: 54,
-        load: () => import("./list-http"),
-      },
-    ],
-  },
-  {
-    title: "Tarefas",
-    lessons: [
-      {
         id: "06-task-domain",
         title: "Modele o domínio das tarefas",
-        expectedTests: 62,
+        expectedTests: 33,
         load: () => import("./task-domain"),
       },
       {
         id: "07-task-application",
         title: "Implemente e teste os casos de uso de tarefas",
-        expectedTests: 77,
+        expectedTests: 48,
         load: () => import("./task-application"),
       },
+    ],
+  },
+  {
+    title: "Infraestrutura de listas",
+    lessons: [
+      {
+        id: "03-list-sqlite",
+        title: "Persista listas com SQLite e SQLx",
+        expectedTests: 63,
+        load: () => import("./list-sqlite"),
+      },
+      {
+        id: "04-list-services",
+        title: "Monte os serviços de listas",
+        expectedTests: 64,
+        load: () => import("./list-services"),
+      },
+      {
+        id: "05-list-http",
+        title: "Exponha as rotas de listas",
+        expectedTests: 80,
+        load: () => import("./list-http"),
+      },
+    ],
+  },
+  {
+    title: "Infraestrutura de tarefas",
+    lessons: [
       {
         id: "08-task-sqlite",
         title: "Persista tarefas e preserve o vínculo com a lista",

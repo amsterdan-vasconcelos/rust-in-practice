@@ -15,16 +15,20 @@ const objectives = [
 ]
 
 const chapters = {
-  chapter2: { id: "evolua-o-esquema-do-banco", title: "1. Evolua o esquema do banco" },
-  databaseTests: { id: "teste-migracao-reabertura-e-integridade", title: "2. Teste migração, reabertura e integridade" },
-  chapter1: { id: "declare-os-modulos-do-repositorio-de-tarefas", title: "3. Declare os módulos do repositório de tarefas" },
-  chapter3: { id: "reconstrua-a-entidade-e-implemente-gravacao-e-consulta", title: "4. Reconstrua a entidade e implemente gravação e consulta" },
+  chapter2: { id: "evolua-o-esquema-do-banco", title: "1. Retome o esquema das tarefas" },
+  chapter1: { id: "declare-os-modulos-do-repositorio-de-tarefas", title: "2. Declare os módulos do repositório de tarefas" },
+  chapter3: { id: "reconstrua-a-entidade-e-implemente-gravacao-e-consulta", title: "3. Mapeie as linhas para tarefas" },
+  saveAndQuery: { id: "grave-e-consulte-tarefas", title: "4. Implemente gravação e consulta" },
   chapter4: { id: "implemente-atualizacao-exclusao-e-conecte-o-contrato", title: "5. Implemente atualização, exclusão e conecte o contrato" },
-  chapter5: { id: "teste-gravacao-e-consulta-no-turso", title: "6. Teste gravação e consulta no SQLite" },
-  chapter6: { id: "teste-atualizacao-exclusao-e-reabertura", title: "7. Teste atualização e exclusão de tarefas" },
-  chapter7: { id: "confira-esta-versao", title: "8. Confira esta versão" },
-  chapter8: { id: "confira-os-arquivos-da-aula", title: "9. Confira os arquivos da aula" },
-  chapter9: { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  prepareRepositoryTests: { id: "prepare-os-testes-do-repositorio", title: "6. Prepare os testes do repositório" },
+  chapter5: { id: "teste-gravacao-e-consulta-no-turso", title: "7. Teste a gravação" },
+  testRepositoryReads: { id: "teste-queries", title: "8. Teste as consultas" },
+  testRepositoryPlans: { id: "teste-query-plans", title: "9. Verifique o plano de consulta" },
+  chapter6: { id: "teste-atualizacao-exclusao-e-reabertura", title: "10. Teste a atualização" },
+  testRepositoryDeletes: { id: "teste-deletes", title: "11. Teste a exclusão" },
+  chapter7: { id: "confira-esta-versao", title: "12. Confira esta versão" },
+  chapter8: { id: "confira-os-arquivos-da-aula", title: "13. Confira os arquivos da aula" },
+  chapter9: { id: "confira-sua-compreensao", title: "14. Confira sua compreensão" },
 }
 
 export default function TaskSqliteLesson() {
@@ -39,245 +43,12 @@ export default function TaskSqliteLesson() {
         <LessonBody>
           <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
           <Chapter {...chapters.chapter2}>
-            <p>Com a tabela e o índice de listas prontos, acrescente os scripts <code>0003</code> e <code>0004</code> para as tarefas. A chave estrangeira preserva o vínculo com a lista, e ON DELETE CASCADE remove as tarefas quando a lista é excluída. Aplique os scripts sem perder os dados já gravados.</p>
-            <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/mod.rs" checkpoint>{`pub mod connection;
-pub mod error;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p><code>connection</code> e <code>error</code> continuam públicos. O novo módulo <code>tests</code> verifica a infraestrutura compartilhada do banco.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/migrations/0003_create_tasks.sql</code>}>
-              <Code language="sql" path="src/infra/database/sqlite/migrations/0003_create_tasks.sql" checkpoint>{`CREATE TABLE IF NOT EXISTS tasks (
- id TEXT PRIMARY KEY NOT NULL,
- list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
- name TEXT NOT NULL,
- description TEXT
-);
-`}</Code>
-              <p>Cada tarefa guarda a chave da lista em list_id. A restrição impede referências a listas inexistentes.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/migrations/0004_index_tasks.sql</code>}>
-              <Code language="sql" path="src/infra/database/sqlite/migrations/0004_index_tasks.sql" checkpoint>{`CREATE INDEX IF NOT EXISTS tasks_list_name_id_idx ON tasks(list_id, name, id);
-`}</Code>
-              <p>O índice acompanha os campos usados para filtrar ou ordenar a página.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/connection.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/connection.rs" checkpoint>{`use sqlx::{
-    SqlitePool,
-    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
-};
-
-pub async fn open_database(path: &str) -> Result<SqlitePool, sqlx::Error> {
-    let options = SqliteConnectOptions::new()
-        .filename(path)
-        .in_memory(path == ":memory:")
-        .create_if_missing(true)
-        .foreign_keys(true);
-
-    let database = SqlitePoolOptions::new()
-        .max_connections(1)
-        .idle_timeout(None)
-        .max_lifetime(None)
-        .connect_with(options)
-        .await?;
-
-    let mut transaction = database.begin().await?;
-
-    for statement in [
-        include_str!("migrations/0001_create_lists.sql"),
-        include_str!("migrations/0002_index_lists.sql"),
-        include_str!("migrations/0003_create_tasks.sql"),
-        include_str!("migrations/0004_index_tasks.sql"),
-    ] {
-        sqlx::query(statement).execute(&mut *transaction).await?;
-    }
-
-    transaction.commit().await?;
-
-    Ok(database)
-}
-`}</Code>
-              <p><code>open_database</code> passa a aplicar os quatro scripts na mesma transação. As chaves estrangeiras já estão ativadas nas conexões do pool. A tabela de tarefas pode usar essa configuração para exigir uma lista existente.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "sql_schema", "sql_index", "foreign_key", "include_str", "sqlx", "sql_transaction", "question_mark"]} />
-          </Chapter>
-          <Chapter {...chapters.databaseTests}>
-            <p>Antes de implementar o repositório de tarefas, teste as migrações e a conexão global. A suíte verifica se é possível migrar um banco antigo, reabrir o arquivo preservando os dados e rejeitar tarefas órfãs.</p>
-            <Subchapter title={<code>src/infra/database/sqlite/tests.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/tests.rs" checkpoint>{`use std::path::PathBuf;
-
-use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
-use uuid::Uuid;
-
-use crate::infra::database::sqlite::{
-    connection::open_database,
-    error::{QueryFailure, classify},
-};
-
-struct TemporaryDatabase {
-    directory: PathBuf,
-}
-
-impl TemporaryDatabase {
-    fn new() -> Self {
-        let directory =
-            std::env::temp_dir().join(format!("lists-and-tasks-test-{}", Uuid::new_v4()));
-        std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
-        Self { directory }
-    }
-
-    fn path(&self) -> String {
-        self.directory
-            .join("test.db")
-            .to_str()
-            .expect("o caminho deveria conter texto válido")
-            .to_owned()
-    }
-}
-
-impl Drop for TemporaryDatabase {
-    fn drop(&mut self) {
-        // Limpeza também ao encerrar um teste com panic, sem provocar um segundo panic.
-        let _ = std::fs::remove_dir_all(&self.directory);
-    }
-}
-
-#[tokio::test]
-async fn initializes_legacy_database_without_losing_existing_lists() {
-    let temporary = TemporaryDatabase::new();
-    let path = temporary.path();
-    let list_id = Uuid::new_v4().to_string();
-    {
-        let options = SqliteConnectOptions::new()
-            .filename(&path)
-            .create_if_missing(true);
-        let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
-        sqlx::query(include_str!("migrations/0001_create_lists.sql"))
-            .execute(&mut connection)
-            .await
-            .unwrap();
-        sqlx::query("INSERT INTO lists (id, name) VALUES (?1, ?2)")
-            .bind(list_id.as_str())
-            .bind("Já existente")
-            .execute(&mut connection)
-            .await
-            .unwrap();
-        connection.close().await.unwrap();
-    }
-
-    let database = open_database(&path)
-        .await
-        .expect("o banco antigo deveria ser inicializado");
-    let rows: Vec<(String, String)> = sqlx::query_as("SELECT id, name FROM lists")
-        .fetch_all(&database)
-        .await
-        .unwrap();
-    assert_eq!(rows, vec![(list_id.clone(), "Já existente".to_owned())]);
-
-    sqlx::query("INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, NULL)")
-        .bind(Uuid::new_v4().to_string())
-        .bind(list_id)
-        .bind("Estudar".to_string())
-        .execute(&database)
-        .await
-        .expect("a migração deveria disponibilizar a tabela de tarefas");
-    database.close().await;
-}
-
-#[tokio::test]
-async fn reopening_database_preserves_lists_and_tasks() {
-    let temporary = TemporaryDatabase::new();
-    let path = temporary.path();
-    let list_id = Uuid::new_v4().to_string();
-    let task_id = Uuid::new_v4().to_string();
-    {
-        let database = open_database(&path).await.unwrap();
-        sqlx::query("INSERT INTO lists (id, name) VALUES (?1, ?2)")
-            .bind(list_id.as_str())
-            .bind("Escola")
-            .execute(&database)
-            .await
-            .unwrap();
-        sqlx::query("INSERT INTO tasks (id, list_id, name, description) VALUES (?1, ?2, ?3, ?4)")
-            .bind(task_id.as_str())
-            .bind(list_id.as_str())
-            .bind("Estudar")
-            .bind("Descrição persistida")
-            .execute(&database)
-            .await
-            .unwrap();
-        database.close().await;
-    }
-
-    for reopening in 1..=2 {
-        let database = open_database(&path)
-            .await
-            .expect("o banco deveria reabrir sem repetir ou apagar dados");
-        let rows: Vec<(String, String, String, String, Option<String>)> = sqlx::query_as(
-            "SELECT lists.id, lists.name, tasks.id, tasks.name, tasks.description
-             FROM lists JOIN tasks ON tasks.list_id = lists.id",
-        )
-        .fetch_all(&database)
-        .await
-        .unwrap();
-        assert_eq!(
-            rows,
-            vec![(
-                list_id.clone(),
-                "Escola".to_owned(),
-                task_id.clone(),
-                "Estudar".to_owned(),
-                Some("Descrição persistida".to_owned())
-            )],
-            "reabertura {reopening}"
-        );
-        database.close().await;
-    }
-}
-
-#[tokio::test]
-async fn each_connection_rejects_tasks_without_an_existing_list() {
-    let temporary = TemporaryDatabase::new();
-    let path = temporary.path();
-    let first = open_database(&path).await.unwrap();
-    let second = open_database(&path).await.unwrap();
-
-    for database in [&first, &second] {
-        let error = sqlx::query("INSERT INTO tasks (id, list_id, name) VALUES (?1, ?2, ?3)")
-            .bind(Uuid::new_v4().to_string())
-            .bind(Uuid::new_v4().to_string())
-            .bind("Órfã")
-            .execute(database)
-            .await
-            .expect_err("cada conexão deveria aplicar a chave estrangeira");
-        assert!(matches!(classify(&error), QueryFailure::Constraint));
-    }
-
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
-        .fetch_one(&first)
-        .await
-        .unwrap();
-    assert_eq!(count, 0);
-    first.close().await;
-    second.close().await;
-}
-`}</Code>
-              <p>Os testes com arquivo temporário verificam a migração de uma base antiga e a reabertura sem perda de dados. Outro teste usa duas conexões e tenta inserir uma tarefa com <code>list_id</code> inexistente em ambas para conferir que a chave estrangeira vale em cada conexão.</p>
-            </Subchapter>
-            <Subchapter title="Rode os testes do banco">
-              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
-              <Code language="bash">{`cargo test infra::database::sqlite::tests
-`}</Code>
-              <p>O filtro roda os testes de conexão e migração sem incluir a suíte dos repositórios.</p>
-            </Subchapter>
-            <p>O resultado esperado é de 3 testes aprovados.</p>
-            <Glossary terms={["sqlx", "sql_schema", "foreign_key", "tokio", "tests", "unwrap", "uuid"]} />
+            <p>O esquema e a abertura do SQLite já foram preparados. Antes de escrever o adaptador, retome a relação entre as duas tabelas.</p>
+            <p id="teste-migracao-reabertura-e-integridade" class="scroll-mt-4">A tabela <code>tasks</code> aponta para <code>lists.id</code> e usa <code>ON DELETE CASCADE</code>. Os testes de migração, reabertura e integridade foram executados em <a href="/listas-e-tarefas/list-sqlite#teste-o-banco-global">Persistência de listas</a>. Use o mesmo banco para a implementação desta aula.</p>
+            <Glossary terms={["sql_schema", "foreign_key", "connection_pool"]} />
           </Chapter>
           <Chapter {...chapters.chapter1}>
-            <p>Com a conexão e o esquema atualizados, prepare o repositório de tarefas. Os próximos arquivos pertencem à infraestrutura da feature.</p>
+            <p>Com a conexão e o esquema já testados, prepare o repositório de tarefas. Os próximos arquivos pertencem à infraestrutura da feature.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/infra/repositories/sqlite
@@ -303,7 +74,7 @@ pub mod infra;
               <p>A declaração <code>sqlite</code> dá acesso à implementação de persistência adotada para tarefas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_task;
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs">{`mod delete_task;
 mod error;
 mod find_tasks_by_list;
 mod save_task;
@@ -311,11 +82,8 @@ mod task_row;
 mod update_task;
 
 pub mod sqlite_task_repository;
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador <code>sqlite_task_repository</code> fica público e a suíte só é declarada durante os testes.</p>
+              <p>Os detalhes de SQL, erros e mapeamento de linhas ficam privados. O adaptador <code>sqlite_task_repository</code> fica público e a suíte de testes entra depois da implementação do adaptador.</p>
             </Subchapter>
             <p>Com <code>mod error;</code> declarado, implemente a conversão de erros antes de escrever as operações que executam SQL.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/error.rs</code>}>
@@ -339,7 +107,7 @@ impl From<sqlx::Error> for TaskRepositoryError {
             <Glossary terms={["crate", "modules", "sqlx", "from_into", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>Com a conversão de erros pronta, comece por <code>TaskRow</code>, que reconstrói a entidade a partir do banco. Depois use o modelo na gravação e na consulta por lista. A gravação confere a existência da lista no mesmo comando SQL.</p>
+            <p>Com a conversão de erros disponível, prepare o mapeamento entre as linhas do SQLite e o domínio.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/task_row.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/task_row.rs" checkpoint>{`use crate::features::{
     list::domain::list_id::ListId,
@@ -391,6 +159,10 @@ impl TaskRow {
 `}</Code>
               <p><code>#[derive(sqlx::FromRow)]</code> associa as colunas aos campos de <code>TaskRow</code>. Ao chamar <code>into_task</code>, o código valida o ID da tarefa, o ID da lista, o nome e a descrição.</p>
             </Subchapter>
+            <Glossary terms={["sqlx", "fallible_conversion", "newtype", "option", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.saveAndQuery}>
+            <p>Com o mapeamento pronto, implemente a gravação condicional e a consulta paginada que distingue uma lista ausente de uma página vazia.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/save_task.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/save_task.rs" checkpoint>{`use sqlx::SqlitePool;
 
@@ -491,7 +263,7 @@ pub async fn find_tasks_by_list(
               <p>Quando há tarefas, <code>TaskRow::from_row(&amp;row)</code> mapeia as colunas para a struct, e <code>into_task()</code> reconstrói a entidade. O <code>collect</code> reúne todas as tarefas ou devolve o primeiro erro.</p>
               <p>O índice <code>tasks_list_name_id_idx</code> segue a combinação usada pela subconsulta. Ele começa com <code>list_id</code> para localizar as tarefas da lista e continua com <code>name</code> e <code>id</code> para a ordenação. Mais adiante, o teste de <code>query_plans.rs</code> verifica se o SQLite escolhe esse índice no cenário exercitado.</p>
             </Subchapter>
-            <Glossary terms={["sqlx", "sql_parameters", "fallible_conversion", "map_err", "option", "sql_order", "pagination", "question_mark"]} />
+            <Glossary terms={["sqlx", "sql_parameters", "option", "sql_order", "pagination", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com a gravação e a consulta prontas, implemente a atualização e a exclusão. Por último, conecte as operações à implementação de <code>TaskRepository</code>.</p>
@@ -631,15 +403,29 @@ impl TaskRepository for SqliteTaskRepository {
             </Subchapter>
             <Glossary terms={["sqlx", "sql_parameters", "sql_returning", "sql_transaction", "option", "enum_match", "trait", "question_mark"]} />
           </Chapter>
-          <Chapter {...chapters.chapter5}>
-            <p>Com o repositório completo, prepare o banco em memória e teste a gravação, a consulta e o plano usado para paginar.</p>
+          <Chapter {...chapters.prepareRepositoryTests}>
+            <p>Com o repositório ligado ao contrato, monte o banco em memória para os testes do adaptador.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/features/task/infra/repositories/sqlite/tests
 `}</Code>
               <p><code>mkdir -p</code> prepara <code>src/features/task/infra/repositories/sqlite/tests</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
-            <p>Declare os módulos dos testes e prepare as funções de apoio antes dos cenários.</p>
+            <Subchapter title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_task;
+mod error;
+mod find_tasks_by_list;
+mod save_task;
+mod task_row;
+mod update_task;
+
+pub mod sqlite_task_repository;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão completa. <code>#[cfg(test)]</code> o inclui somente nas compilações de teste.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod deletes;
 mod queries;
@@ -703,6 +489,10 @@ pub async fn saved_task(description: Option<&str>) -> (SqlitePool, Task) {
 `}</Code>
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
             </Subchapter>
+            <Glossary terms={["cfg_test", "modules", "memory_db", "sqlx", "tests", "unwrap"]} />
+          </Chapter>
+          <Chapter {...chapters.chapter5}>
+            <p>Com o banco de teste preparado, confira o que a gravação persiste e como o adaptador trata falhas.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/saves.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/saves.rs" checkpoint>{`use crate::{
     features::{
@@ -849,6 +639,10 @@ async fn check_saved_description(description: Option<&str>) {
 `}</Code>
               <p>Os testes conferem o valor gravado da descrição, a rejeição de IDs duplicados e o comportamento quando a lista pai está ausente. Uma inserção SQL direta verifica que a chave estrangeira também protege a base.</p>
             </Subchapter>
+            <Glossary terms={["memory_db", "sqlx", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.testRepositoryReads}>
+            <p>Depois da gravação, confira as leituras, a ordenação e os casos sem resultados.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/queries.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/queries.rs" checkpoint>{`use crate::features::{
     list::{
@@ -1026,6 +820,10 @@ async fn rejects_stored_description_above_domain_limit() {
 `}</Code>
               <p>Os cenários conferem a ordenação, o isolamento entre listas e a conversão da descrição. Eles também distinguem uma lista vazia de uma lista ausente e verificam a rejeição de dados armazenados que violem o domínio.</p>
             </Subchapter>
+            <Glossary terms={["memory_db", "sqlx", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.testRepositoryPlans}>
+            <p>Com os resultados verificados, confira o índice que o SQLite escolhe para a consulta.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/query_plans.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/query_plans.rs" checkpoint>{`use crate::features::task::infra::repositories::sqlite::{
     find_tasks_by_list::SQL, tests::support::test_database,
@@ -1053,10 +851,10 @@ async fn listing_uses_its_composite_index() {
 `}</Code>
               <p><code>EXPLAIN QUERY PLAN</code> examina a consulta que o repositório usa. <code>AssertSqlSafe</code> recebe apenas o prefixo fixo e a constante <code>SQL</code>. Os valores entram com <code>bind</code>. O teste lê a quarta coluna, <code>detail</code>, e procura o índice <code>tasks_list_name_id_idx</code> no plano.</p>
             </Subchapter>
-            <Glossary terms={["memory_db", "sql_index", "sql_order", "pagination", "foreign_key", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["memory_db", "sqlx", "sql_parameters", "tokio", "tests", "unwrap", "sql_index", "sql_order"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
-            <p>Use o mesmo banco de teste para conferir a atualização seletiva, o rollback e a exclusão de tarefas.</p>
+            <p>Depois da gravação e das consultas, confira como a atualização afeta os registros.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/updates.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/updates.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
@@ -1170,6 +968,10 @@ async fn rolls_back_update_when_the_returned_task_is_invalid() {
 `}</Code>
               <p>Os testes verificam a alteração e a remoção da descrição, além do retorno para IDs ausentes. O cenário de rollback força uma conversão inválida após o <code>UPDATE</code> e confere que o dado antigo continua no banco.</p>
             </Subchapter>
+            <Glossary terms={["memory_db", "sqlx", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.testRepositoryDeletes}>
+            <p>Por fim, confira a remoção e o resultado para um ID ausente.</p>
             <Subchapter title={<code>src/features/task/infra/repositories/sqlite/tests/deletes.rs</code>}>
               <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/deletes.rs" checkpoint>{`use crate::features::{
     list::{
@@ -1265,7 +1067,7 @@ async fn deleting_list_cascades_to_tasks() {
 `}</Code>
               <p>A suíte verifica que excluir uma tarefa mantém a lista e as demais tarefas. Também cobre um ID ausente e confirma que excluir a lista remove suas tarefas em cascata.</p>
             </Subchapter>
-            <Glossary terms={["sql_transaction", "sql_parameters", "memory_db", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["memory_db", "sqlx", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "result"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1279,46 +1081,38 @@ async fn deleting_list_cascades_to_tasks() {
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
 └── src/
-    ├── features/
-    │   └── task/
-    │       ├── infra/
-    │       │   ├── mod.rs
-    │       │   └── repositories/
-    │       │       ├── mod.rs
-    │       │       └── sqlite/
-    │       │           ├── delete_task.rs
-    │       │           ├── error.rs
-    │       │           ├── find_tasks_by_list.rs
-    │       │           ├── mod.rs
-    │       │           ├── save_task.rs
-    │       │           ├── task_row.rs
-    │       │           ├── tests/
-    │       │           │   ├── deletes.rs
-    │       │           │   ├── mod.rs
-    │       │           │   ├── queries.rs
-    │       │           │   ├── query_plans.rs
-    │       │           │   ├── saves.rs
-    │       │           │   ├── support.rs
-    │       │           │   └── updates.rs
-    │       │           ├── sqlite_task_repository.rs
-    │       │           └── update_task.rs
-    │       └── mod.rs
-    └── infra/
-        └── database/
-            └── sqlite/
-                ├── connection.rs
-                ├── migrations/
-                │   ├── 0003_create_tasks.sql
-                │   └── 0004_index_tasks.sql
-                ├── mod.rs
-                └── tests.rs
+    └── features/
+        └── task/
+            ├── infra/
+            │   ├── mod.rs
+            │   └── repositories/
+            │       ├── mod.rs
+            │       └── sqlite/
+            │           ├── delete_task.rs
+            │           ├── error.rs
+            │           ├── find_tasks_by_list.rs
+            │           ├── mod.rs
+            │           ├── save_task.rs
+            │           ├── sqlite_task_repository.rs
+            │           ├── task_row.rs
+            │           ├── tests/
+            │           │   ├── deletes.rs
+            │           │   ├── mod.rs
+            │           │   ├── queries.rs
+            │           │   ├── query_plans.rs
+            │           │   ├── saves.rs
+            │           │   ├── support.rs
+            │           │   └── updates.rs
+            │           └── update_task.rs
+            └── mod.rs
 `}</Code>
             <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
+            <p>Com o repositório testado, retome a página de tarefas, a cascata e o rollback.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

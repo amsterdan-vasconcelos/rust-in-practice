@@ -1,40 +1,9 @@
-use std::path::PathBuf;
-
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use uuid::Uuid;
 
 use crate::infra::database::sqlite::{
-    connection::open_database,
-    error::{QueryFailure, classify},
+    connection::open_database, tests::support::TemporaryDatabase,
 };
-
-struct TemporaryDatabase {
-    directory: PathBuf,
-}
-
-impl TemporaryDatabase {
-    fn new() -> Self {
-        let directory =
-            std::env::temp_dir().join(format!("lists-and-tasks-test-{}", Uuid::new_v4()));
-        std::fs::create_dir(&directory).expect("a pasta temporária deveria ser criada");
-        Self { directory }
-    }
-
-    fn path(&self) -> String {
-        self.directory
-            .join("test.db")
-            .to_str()
-            .expect("o caminho deveria conter texto válido")
-            .to_owned()
-    }
-}
-
-impl Drop for TemporaryDatabase {
-    fn drop(&mut self) {
-        // Limpeza também ao encerrar um teste com panic, sem provocar um segundo panic.
-        let _ = std::fs::remove_dir_all(&self.directory);
-    }
-}
 
 #[tokio::test]
 async fn initializes_legacy_database_without_losing_existing_lists() {
@@ -46,7 +15,7 @@ async fn initializes_legacy_database_without_losing_existing_lists() {
             .filename(&path)
             .create_if_missing(true);
         let mut connection = SqliteConnection::connect_with(&options).await.unwrap();
-        sqlx::query(include_str!("migrations/0001_create_lists.sql"))
+        sqlx::query(include_str!("../migrations/0001_create_lists.sql"))
             .execute(&mut connection)
             .await
             .unwrap();
@@ -127,31 +96,4 @@ async fn reopening_database_preserves_lists_and_tasks() {
         );
         database.close().await;
     }
-}
-
-#[tokio::test]
-async fn each_connection_rejects_tasks_without_an_existing_list() {
-    let temporary = TemporaryDatabase::new();
-    let path = temporary.path();
-    let first = open_database(&path).await.unwrap();
-    let second = open_database(&path).await.unwrap();
-
-    for database in [&first, &second] {
-        let error = sqlx::query("INSERT INTO tasks (id, list_id, name) VALUES (?1, ?2, ?3)")
-            .bind(Uuid::new_v4().to_string())
-            .bind(Uuid::new_v4().to_string())
-            .bind("Órfã")
-            .execute(database)
-            .await
-            .expect_err("cada conexão deveria aplicar a chave estrangeira");
-        assert!(matches!(classify(&error), QueryFailure::Constraint));
-    }
-
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
-        .fetch_one(&first)
-        .await
-        .unwrap();
-    assert_eq!(count, 0);
-    first.close().await;
-    second.close().await;
 }

@@ -1,4 +1,4 @@
-# 08 — Domínio de tarefas e vínculo com listas
+# 05 — Domínio de tarefas e vínculo com listas
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -10,23 +10,19 @@
 
 ## Construção e decisões
 
-Repetimos domain → app → infra para a segunda feature. Task contém TaskId, ListId, TaskName e Option<TaskDescription>. A identidade da lista é um tipo de list/domain, não um objeto de infraestrutura. Os domínios têm esse acoplamento explícito; não afirmamos que as features são totalmente isoladas. TaskDescription preserva espaços e aceita texto vazio. Ausência continua sendo None. Não há dependências novas.
+Com a aplicação de listas pronta, modele o domínio de tarefas. Cada tarefa tem seu próprio ID e guarda o ListId da lista à qual pertence.
 
-## Comandos
+## 1. Declare a feature de tarefas
 
-Execute os comandos na pasta `lists-and-tasks`.
+Com as listas funcionando, registre a segunda feature. O domínio da tarefa pode usar ListId para representar seu vínculo com uma lista.
 
-Nenhuma dependência nova nesta aula.
-
-## Arquivos completos
-
-Substitua o conteúdo inteiro de cada arquivo indicado. Arquivos não listados permanecem como na aula anterior. Os testes fazem parte dos blocos; não acrescente uma segunda cópia deles. Todos os caminhos são relativos à raiz do projeto de estudo.
-
-Na raiz de `lists-and-tasks`, crie a pasta do domínio. Depois declare os módulos abaixo, do pai para o filho.
+Na raiz de lists-and-tasks, crie as pastas usadas neste capítulo.
 
 ```bash
 mkdir -p src/features/task/domain
 ```
+
+`mkdir -p` prepara `src/features/task/domain` e cria as pastas pais que estiverem faltando.
 
 ### `src/features/mod.rs`
 
@@ -49,7 +45,6 @@ A feature de tarefas começa pelo módulo `domain`. A aplicação e a infraestru
 
 ### `src/features/task/domain/mod.rs`
 
-<!-- file: src/features/task/domain/mod.rs -->
 ```rust
 pub mod task;
 pub mod task_description;
@@ -59,7 +54,9 @@ pub mod task_name;
 
 Declare os módulos da entidade `Task` e dos tipos de ID, nome e descrição.
 
-Com os módulos declarados, implemente os tipos do domínio antes da entidade que os usa.
+## 2. Modele o ID e o nome da tarefa
+
+TaskId e TaskName protegem as regras da tarefa. TaskDescription valida o comprimento. Uma descrição vazia é um texto válido e continua diferente de uma descrição ausente.
 
 ### `src/features/task/domain/task_id.rs`
 
@@ -89,30 +86,6 @@ impl FromStr for TaskId {
 impl fmt::Display for TaskId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(formatter)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_id::*;
-
-    #[test]
-    fn parses_and_formats_a_uuid_without_changing_its_identity() {
-        let value = "550e8400-e29b-41d4-a716-446655440000";
-        let id: TaskId = value.parse().expect("o UUID de teste deveria ser válido");
-
-        assert_eq!(id.to_string(), value);
-        assert_eq!(
-            id.to_string()
-                .parse::<TaskId>()
-                .expect("o ID formatado deveria poder ser interpretado novamente"),
-            id
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_uuid() {
-        assert!("invalid-id".parse::<TaskId>().is_err());
     }
 }
 ```
@@ -172,41 +145,13 @@ impl TryFrom<String> for TaskName {
         Ok(Self(name))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_name::*;
-
-    #[test]
-    fn trims_name_and_preserves_internal_spaces() {
-        let name = TaskName::try_from("  Compras  da semana  ".to_string())
-            .expect("o nome de teste deveria ser válido");
-        assert_eq!(name.as_str(), "Compras  da semana");
-    }
-
-    #[test]
-    fn rejects_empty_and_whitespace_only_names() {
-        for value in ["", " ", "\t\n"] {
-            assert!(matches!(
-                TaskName::try_from(value.to_string()),
-                Err(TaskNameError::Empty)
-            ));
-        }
-    }
-    #[test]
-    fn enforces_unicode_length_after_trimming() {
-        let text = "á".repeat(TaskName::MAX_LENGTH);
-        let name = TaskName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
-        assert_eq!(name.as_str(), text);
-        assert!(matches!(
-            TaskName::try_from(format!("{text}á")),
-            Err(TaskNameError::TooLong)
-        ));
-    }
-}
 ```
 
 `TryFrom<String>` tira os espaços das pontas, preserva os espaços internos e valida o comprimento em caracteres. Os testes incluem nomes vazios e os limites com texto Unicode.
+
+## 3. Modele a descrição da tarefa
+
+Com o ID e o nome definidos, modele o texto opcional. Quando a descrição vier preenchida, seu tipo verifica o limite de caracteres.
 
 ### `src/features/task/domain/task_description.rs`
 
@@ -248,41 +193,13 @@ impl TryFrom<String> for TaskDescription {
         Ok(Self(value))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::task::domain::task_description::*;
-
-    #[test]
-    fn preserves_description_formatting() {
-        let text = "  Comprar frutas\nComparar preços  ";
-        let description =
-            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
-        assert_eq!(description.as_str(), text);
-    }
-
-    #[test]
-    fn accepts_empty_and_whitespace_only_descriptions() {
-        for text in ["", "   ", "\t\n"] {
-            let description = TaskDescription::try_from(text.to_string())
-                .expect("a descrição deveria ser válida");
-            assert_eq!(description.as_str(), text);
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_without_trimming() {
-        let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
-        let description =
-            TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
-        assert_eq!(description.as_str(), text);
-        assert!(matches!(
-            TaskDescription::try_from(format!("{text} ")),
-            Err(TaskDescriptionError::TooLong)
-        ));
-    }
-}
 ```
+
+A validação mede o comprimento e preserva o texto recebido. Uma string vazia pode estar dentro de Some.
+
+## 4. Monte a entidade Task
+
+Com os tipos prontos, agrupe o ID da tarefa, o ID da lista, o nome e a descrição opcional na entidade.
 
 ### `src/features/task/domain/task.rs`
 
@@ -304,18 +221,197 @@ pub struct Task {
 
 A entidade guarda seu próprio `TaskId`, o `ListId` da lista à qual pertence, o nome e a descrição opcional.
 
-## Verificação antes de avançar
+## 5. Declare os testes do domínio
+
+Com os tipos e a entidade prontos, declare a suíte que vai conferir as regras do domínio.
+
+```bash
+mkdir -p src/features/task/domain/tests
+```
+
+A pasta reúne um arquivo de teste para cada tipo.
+
+### `src/features/task/domain/mod.rs`
+
+<!-- file: src/features/task/domain/mod.rs -->
+```rust
+pub mod task;
+pub mod task_description;
+pub mod task_id;
+pub mod task_name;
+
+#[cfg(test)]
+mod tests;
+```
+
+Acrescente `mod tests;` no fim. `#[cfg(test)]` carrega a suíte ao compilar os testes.
+
+### `src/features/task/domain/tests/mod.rs`
+
+<!-- file: src/features/task/domain/tests/mod.rs -->
+```rust
+mod task_description;
+mod task_id;
+mod task_name;
+```
+
+Declare os arquivos dos cenários antes de escrevê-los.
+
+## 6. Teste ID e nome
+
+Com os módulos declarados, teste primeiro o ID e o nome. Esses tipos validam os valores antes de montar a entidade.
+
+### `src/features/task/domain/tests/task_id.rs`
+
+<!-- file: src/features/task/domain/tests/task_id.rs -->
+```rust
+use crate::features::task::domain::task_id::*;
+
+#[test]
+fn parses_and_formats_a_uuid_without_changing_its_identity() {
+    let value = "550e8400-e29b-41d4-a716-446655440000";
+    let id: TaskId = value.parse().expect("o UUID de teste deveria ser válido");
+
+    assert_eq!(id.to_string(), value);
+    assert_eq!(
+        id.to_string()
+            .parse::<TaskId>()
+            .expect("o ID formatado deveria poder ser interpretado novamente"),
+        id
+    );
+}
+
+#[test]
+fn rejects_invalid_uuid() {
+    assert!("invalid-id".parse::<TaskId>().is_err());
+}
+```
+
+Os testes interpretam e formatam um UUID válido e conferem a rejeição de um ID inválido.
+
+### `src/features/task/domain/tests/task_name.rs`
+
+<!-- file: src/features/task/domain/tests/task_name.rs -->
+```rust
+use crate::features::task::domain::task_name::*;
+
+#[test]
+fn trims_name_and_preserves_internal_spaces() {
+    let name = TaskName::try_from("  Compras  da semana  ".to_string())
+        .expect("o nome de teste deveria ser válido");
+    assert_eq!(name.as_str(), "Compras  da semana");
+}
+
+#[test]
+fn rejects_empty_and_whitespace_only_names() {
+    for value in ["", " ", "\t\n"] {
+        assert!(matches!(
+            TaskName::try_from(value.to_string()),
+            Err(TaskNameError::Empty)
+        ));
+    }
+}
+
+#[test]
+fn enforces_unicode_length_after_trimming() {
+    let text = "á".repeat(TaskName::MAX_LENGTH);
+    let name = TaskName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+    assert_eq!(name.as_str(), text);
+    assert!(matches!(
+        TaskName::try_from(format!("{text}á")),
+        Err(TaskNameError::TooLong)
+    ));
+}
+```
+
+Os testes verificam a normalização do nome, a rejeição de nomes em branco e o limite contado em caracteres Unicode.
+
+## 7. Teste a descrição
+
+Depois de conferir ID e nome, verifique a preservação e os limites da descrição opcional.
+
+### `src/features/task/domain/tests/task_description.rs`
+
+<!-- file: src/features/task/domain/tests/task_description.rs -->
+```rust
+use crate::features::task::domain::task_description::*;
+
+#[test]
+fn preserves_description_formatting() {
+    let text = "  Comprar frutas\nComparar preços  ";
+    let description =
+        TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+    assert_eq!(description.as_str(), text);
+}
+
+#[test]
+fn accepts_empty_and_whitespace_only_descriptions() {
+    for text in ["", "   ", "\t\n"] {
+        let description =
+            TaskDescription::try_from(text.to_string()).expect("a descrição deveria ser válida");
+        assert_eq!(description.as_str(), text);
+    }
+}
+
+#[test]
+fn enforces_unicode_length_without_trimming() {
+    let text = "🦀".repeat(TaskDescription::MAX_LENGTH);
+    let description = TaskDescription::try_from(text.clone()).expect("o limite deveria ser aceito");
+    assert_eq!(description.as_str(), text);
+    assert!(matches!(
+        TaskDescription::try_from(format!("{text} ")),
+        Err(TaskDescriptionError::TooLong)
+    ));
+}
+```
+
+Os cenários conferem formatação, espaços, texto vazio e o limite de caracteres. Uma descrição vazia ainda é texto presente.
+
+## 8. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **62 testes aprovados**.
+O resultado esperado é 33 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
+## 9. Confira os arquivos da aula
 
-## Confira sua compreensão
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+└── src/
+    └── features/
+        ├── mod.rs
+        └── task/
+            ├── domain/
+            │   ├── mod.rs
+            │   ├── task.rs
+            │   ├── task_description.rs
+            │   ├── task_id.rs
+            │   ├── task_name.rs
+            │   └── tests/
+            │       ├── mod.rs
+            │       ├── task_description.rs
+            │       ├── task_id.rs
+            │       └── task_name.rs
+            └── mod.rs
+```
+
+## 10. Confira sua compreensão
+
+Com as regras testadas, revise os tipos da tarefa e como ela se vincula a uma lista.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 

@@ -55,14 +55,15 @@ A aula de ambiente vem antes da criação do pacote e fica fora da contagem de c
 
 | Aula | Testes aprovados |
 | --- | --- |
+| setup | 0 |
 | 00-project | 0 |
 | 01-list-domain | 5 |
 | 02-list-application | 25 |
-| 03-list-sqlite | 37 |
-| 04-list-services | 38 |
-| 05-list-http | 54 |
-| 06-task-domain | 62 |
-| 07-task-application | 77 |
+| 06-task-domain | 33 |
+| 07-task-application | 48 |
+| 03-list-sqlite | 63 |
+| 04-list-services | 64 |
+| 05-list-http | 80 |
 | 08-task-sqlite | 102 |
 | 09-task-services | 103 |
 | 10-task-http | 128 |
@@ -82,4 +83,4 @@ Confirme links locais, nomes de arquivos com mod.rs e tabelas de rotas antes de 
 
 ## Organização dos testes
 
-A existência de tests.rs em um arquivo folha não é um erro: `infra/database/sqlite/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.
+A abertura do banco, os adaptadores HTTP, o domínio e os casos de uso têm módulos próprios de teste em pastas `tests/`. Confira que a pasta, os módulos e o apoio apareçam antes dos cenários.

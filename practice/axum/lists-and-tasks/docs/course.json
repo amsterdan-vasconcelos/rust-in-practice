@@ -49,8 +49,8 @@
         "Executar Cargo no diretório que contém Cargo.toml"
       ],
       "files": [
-        "Cargo.toml",
-        "src/main.rs"
+        "src/main.rs",
+        "Cargo.toml"
       ]
     },
     {
@@ -74,13 +74,16 @@
       ],
       "files": [
         "Cargo.toml",
-        "src/features/list/domain/list.rs",
+        "src/main.rs",
+        "src/features/mod.rs",
+        "src/features/list/mod.rs",
         "src/features/list/domain/list_id.rs",
         "src/features/list/domain/list_name.rs",
+        "src/features/list/domain/list.rs",
         "src/features/list/domain/mod.rs",
-        "src/features/list/mod.rs",
-        "src/features/mod.rs",
-        "src/main.rs"
+        "src/features/list/domain/tests/mod.rs",
+        "src/features/list/domain/tests/list_id.rs",
+        "src/features/list/domain/tests/list_name.rs"
       ]
     },
     {
@@ -102,82 +105,160 @@
         "Definir Pagination e Page sem HTTP ou banco"
       ],
       "files": [
-        "Cargo.toml",
-        "src/features/list/app/interfaces/list_repository.rs",
+        "src/main.rs",
+        "src/shared/pagination.rs",
+        "src/shared/mod.rs",
+        "src/shared/tests/mod.rs",
+        "src/shared/tests/pagination.rs",
+        "src/features/list/mod.rs",
         "src/features/list/app/interfaces/mod.rs",
+        "src/features/list/app/interfaces/list_repository.rs",
         "src/features/list/app/mod.rs",
         "src/features/list/app/usecases/create_list.rs",
-        "src/features/list/app/usecases/delete_list.rs",
         "src/features/list/app/usecases/get_list.rs",
         "src/features/list/app/usecases/list_lists.rs",
-        "src/features/list/app/usecases/mod.rs",
-        "src/features/list/app/usecases/test_repository.rs",
         "src/features/list/app/usecases/update_list.rs",
-        "src/features/list/mod.rs",
-        "src/main.rs",
-        "src/shared/mod.rs",
-        "src/shared/pagination.rs"
+        "src/features/list/app/usecases/delete_list.rs",
+        "Cargo.toml",
+        "src/features/list/app/usecases/mod.rs",
+        "src/features/list/app/usecases/tests/mod.rs",
+        "src/features/list/app/usecases/tests/support.rs",
+        "src/features/list/app/usecases/tests/create_list.rs",
+        "src/features/list/app/usecases/tests/get_list.rs",
+        "src/features/list/app/usecases/tests/list_lists.rs",
+        "src/features/list/app/usecases/tests/update_list.rs",
+        "src/features/list/app/usecases/tests/delete_list.rs"
+      ]
+    },
+    {
+      "id": "06-task-domain",
+      "slug": "06-task-domain",
+      "order": 4,
+      "title": "Domínio de tarefas e vínculo com listas",
+      "document": "lessons/06-task-domain.md",
+      "prerequisites": [
+        "02-list-application"
+      ],
+      "expected_tests": 33,
+      "dependencies_added": [],
+      "learning_objectives": [
+        "Modelar TaskId, TaskName e TaskDescription",
+        "Reutilizar ListId no vínculo da tarefa",
+        "Preservar distinção entre None e descrição vazia"
+      ],
+      "files": [
+        "src/features/mod.rs",
+        "src/features/task/mod.rs",
+        "src/features/task/domain/task_id.rs",
+        "src/features/task/domain/task_name.rs",
+        "src/features/task/domain/task_description.rs",
+        "src/features/task/domain/task.rs",
+        "src/features/task/domain/mod.rs",
+        "src/features/task/domain/tests/mod.rs",
+        "src/features/task/domain/tests/task_id.rs",
+        "src/features/task/domain/tests/task_name.rs",
+        "src/features/task/domain/tests/task_description.rs"
+      ]
+    },
+    {
+      "id": "07-task-application",
+      "slug": "07-task-application",
+      "order": 5,
+      "title": "Casos de uso de tarefas com repositório em memória",
+      "document": "lessons/07-task-application.md",
+      "prerequisites": [
+        "06-task-domain"
+      ],
+      "expected_tests": 48,
+      "dependencies_added": [],
+      "learning_objectives": [
+        "Distinguir lista ausente de falha técnica",
+        "Testar cada operação separadamente",
+        "Simular falhas sem SQLite"
+      ],
+      "files": [
+        "src/features/task/mod.rs",
+        "src/features/task/app/interfaces/mod.rs",
+        "src/features/task/app/interfaces/task_repository.rs",
+        "src/features/task/app/mod.rs",
+        "src/features/task/app/usecases/create_task.rs",
+        "src/features/task/app/usecases/list_tasks.rs",
+        "src/features/task/app/usecases/update_task.rs",
+        "src/features/task/app/usecases/delete_task.rs",
+        "src/features/task/app/usecases/mod.rs",
+        "src/features/task/app/usecases/tests/mod.rs",
+        "src/features/task/app/usecases/tests/support.rs",
+        "src/features/task/app/usecases/tests/create_task.rs",
+        "src/features/task/app/usecases/tests/list_tasks.rs",
+        "src/features/task/app/usecases/tests/update_task.rs",
+        "src/features/task/app/usecases/tests/delete_task.rs"
       ]
     },
     {
       "id": "03-list-sqlite",
       "slug": "03-list-sqlite",
-      "order": 4,
+      "order": 6,
       "title": "Persistência de listas com SQLite e SQLx",
       "document": "lessons/03-list-sqlite.md",
       "prerequisites": [
-        "02-list-application"
+        "07-task-application"
       ],
-      "expected_tests": 37,
+      "expected_tests": 63,
       "dependencies_added": [
         "sqlx"
       ],
       "learning_objectives": [
-        "Abrir o banco somente na borda",
+        "Aplicar o esquema de listas e tarefas e testar a abertura do SQLite",
         "Mapear textos para tipos do domínio",
-        "Verificar gravação, consulta, isolamento e índices"
+        "Verificar gravação, consulta, isolamento e índices de listas"
       ],
       "files": [
         "Cargo.toml",
-        "src/features/list/infra/mod.rs",
-        "src/features/list/infra/repositories/mod.rs",
-        "src/features/list/infra/repositories/sqlite/delete_list.rs",
-        "src/features/list/infra/repositories/sqlite/error.rs",
-        "src/features/list/infra/repositories/sqlite/find_list.rs",
-        "src/features/list/infra/repositories/sqlite/find_lists.rs",
-        "src/features/list/infra/repositories/sqlite/list_row.rs",
-        "src/features/list/infra/repositories/sqlite/mod.rs",
-        "src/features/list/infra/repositories/sqlite/save_list.rs",
-        "src/features/list/infra/repositories/sqlite/tests/deletes.rs",
-        "src/features/list/infra/repositories/sqlite/tests/mod.rs",
-        "src/features/list/infra/repositories/sqlite/tests/queries.rs",
-        "src/features/list/infra/repositories/sqlite/tests/query_plans.rs",
-        "src/features/list/infra/repositories/sqlite/tests/saves.rs",
-        "src/features/list/infra/repositories/sqlite/tests/support.rs",
-        "src/features/list/infra/repositories/sqlite/tests/updates.rs",
-        "src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs",
-        "src/features/list/infra/repositories/sqlite/update_list.rs",
-        "src/features/list/mod.rs",
+        "src/main.rs",
         "src/infra/mod.rs",
-        "src/infra/database/sqlite/mod.rs",
-        "src/infra/database/sqlite/connection.rs",
+        "src/infra/database/mod.rs",
         "src/infra/database/sqlite/migrations/0001_create_lists.sql",
         "src/infra/database/sqlite/migrations/0002_index_lists.sql",
-        "src/infra/database/mod.rs",
-        "src/main.rs",
-        "src/infra/database/sqlite/error.rs"
+        "src/infra/database/sqlite/migrations/0003_create_tasks.sql",
+        "src/infra/database/sqlite/migrations/0004_index_tasks.sql",
+        "src/infra/database/sqlite/connection.rs",
+        "src/infra/database/sqlite/error.rs",
+        "src/infra/database/sqlite/mod.rs",
+        "src/infra/database/sqlite/tests/mod.rs",
+        "src/infra/database/sqlite/tests/support.rs",
+        "src/infra/database/sqlite/tests/migrations.rs",
+        "src/infra/database/sqlite/tests/foreign_keys.rs",
+        "src/features/list/mod.rs",
+        "src/features/list/infra/mod.rs",
+        "src/features/list/infra/repositories/mod.rs",
+        "src/features/list/infra/repositories/sqlite/error.rs",
+        "src/features/list/infra/repositories/sqlite/list_row.rs",
+        "src/features/list/infra/repositories/sqlite/save_list.rs",
+        "src/features/list/infra/repositories/sqlite/find_list.rs",
+        "src/features/list/infra/repositories/sqlite/find_lists.rs",
+        "src/features/list/infra/repositories/sqlite/update_list.rs",
+        "src/features/list/infra/repositories/sqlite/delete_list.rs",
+        "src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs",
+        "src/features/list/infra/repositories/sqlite/mod.rs",
+        "src/features/list/infra/repositories/sqlite/tests/mod.rs",
+        "src/features/list/infra/repositories/sqlite/tests/support.rs",
+        "src/features/list/infra/repositories/sqlite/tests/saves.rs",
+        "src/features/list/infra/repositories/sqlite/tests/queries.rs",
+        "src/features/list/infra/repositories/sqlite/tests/query_plans.rs",
+        "src/features/list/infra/repositories/sqlite/tests/updates.rs",
+        "src/features/list/infra/repositories/sqlite/tests/deletes.rs"
       ]
     },
     {
       "id": "04-list-services",
       "slug": "04-list-services",
-      "order": 5,
+      "order": 7,
       "title": "Montagem dos serviços de listas",
       "document": "lessons/04-list-services.md",
       "prerequisites": [
         "03-list-sqlite"
       ],
-      "expected_tests": 38,
+      "expected_tests": 64,
       "dependencies_added": [],
       "learning_objectives": [
         "Preencher o tipo genérico dos casos de uso",
@@ -191,13 +272,13 @@
     {
       "id": "05-list-http",
       "slug": "05-list-http",
-      "order": 6,
+      "order": 8,
       "title": "HTTP de listas e adaptadores compartilhados",
       "document": "lessons/05-list-http.md",
       "prerequisites": [
         "04-list-services"
       ],
-      "expected_tests": 54,
+      "expected_tests": 80,
       "dependencies_added": [
         "tokio (produção)",
         "axum",
@@ -212,94 +293,38 @@
       ],
       "files": [
         "Cargo.toml",
-        "src/app/mod.rs",
-        "src/app/router.rs",
-        "src/app/tests/errors.rs",
-        "src/app/tests/lists/creation.rs",
-        "src/app/tests/lists/deletes.rs",
-        "src/app/tests/lists/listing.rs",
-        "src/app/tests/lists/mod.rs",
-        "src/app/tests/lists/updates.rs",
-        "src/app/tests/mod.rs",
-        "src/app/tests/support.rs",
+        "src/infra/mod.rs",
+        "src/infra/http/error.rs",
+        "src/infra/http/json.rs",
+        "src/infra/http/pagination.rs",
+        "src/infra/http/path.rs",
+        "src/infra/http/mod.rs",
+        "src/infra/http/tests/mod.rs",
+        "src/infra/http/tests/error.rs",
+        "src/infra/http/tests/json.rs",
+        "src/infra/http/tests/path.rs",
         "src/app_state.rs",
-        "src/features/list/infra/http/create_list.rs",
-        "src/features/list/infra/http/delete_list.rs",
+        "src/features/list/infra/mod.rs",
+        "src/features/list/infra/http/mod.rs",
+        "src/features/list/infra/http/list_response.rs",
         "src/features/list/infra/http/error.rs",
         "src/features/list/infra/http/get_list.rs",
         "src/features/list/infra/http/list_lists.rs",
-        "src/features/list/infra/http/list_response.rs",
-        "src/features/list/infra/http/mod.rs",
-        "src/features/list/infra/http/routes.rs",
+        "src/features/list/infra/http/create_list.rs",
         "src/features/list/infra/http/update_list.rs",
-        "src/features/list/infra/mod.rs",
-        "src/infra/http/error.rs",
-        "src/infra/http/json.rs",
-        "src/infra/http/mod.rs",
-        "src/infra/http/pagination.rs",
-        "src/infra/http/path.rs",
-        "src/infra/mod.rs",
-        "src/main.rs"
-      ]
-    },
-    {
-      "id": "06-task-domain",
-      "slug": "06-task-domain",
-      "order": 7,
-      "title": "Domínio de tarefas e vínculo com listas",
-      "document": "lessons/06-task-domain.md",
-      "prerequisites": [
-        "05-list-http"
-      ],
-      "expected_tests": 62,
-      "dependencies_added": [],
-      "learning_objectives": [
-        "Modelar TaskId, TaskName e TaskDescription",
-        "Reutilizar ListId no vínculo da tarefa",
-        "Preservar distinção entre None e descrição vazia"
-      ],
-      "files": [
-        "src/features/mod.rs",
-        "src/features/task/domain/mod.rs",
-        "src/features/task/domain/task.rs",
-        "src/features/task/domain/task_description.rs",
-        "src/features/task/domain/task_id.rs",
-        "src/features/task/domain/task_name.rs",
-        "src/features/task/mod.rs"
-      ]
-    },
-    {
-      "id": "07-task-application",
-      "slug": "07-task-application",
-      "order": 8,
-      "title": "Casos de uso de tarefas com repositório em memória",
-      "document": "lessons/07-task-application.md",
-      "prerequisites": [
-        "06-task-domain"
-      ],
-      "expected_tests": 77,
-      "dependencies_added": [],
-      "learning_objectives": [
-        "Distinguir lista ausente de falha técnica",
-        "Testar cada operação separadamente",
-        "Simular falhas sem SQLite"
-      ],
-      "files": [
-        "src/features/task/app/interfaces/mod.rs",
-        "src/features/task/app/interfaces/task_repository.rs",
-        "src/features/task/app/mod.rs",
-        "src/features/task/app/usecases/create_task.rs",
-        "src/features/task/app/usecases/delete_task.rs",
-        "src/features/task/app/usecases/list_tasks.rs",
-        "src/features/task/app/usecases/mod.rs",
-        "src/features/task/app/usecases/tests/create_task.rs",
-        "src/features/task/app/usecases/tests/delete_task.rs",
-        "src/features/task/app/usecases/tests/list_tasks.rs",
-        "src/features/task/app/usecases/tests/mod.rs",
-        "src/features/task/app/usecases/tests/support.rs",
-        "src/features/task/app/usecases/tests/update_task.rs",
-        "src/features/task/app/usecases/update_task.rs",
-        "src/features/task/mod.rs"
+        "src/features/list/infra/http/delete_list.rs",
+        "src/features/list/infra/http/routes.rs",
+        "src/app/router.rs",
+        "src/main.rs",
+        "src/app/mod.rs",
+        "src/app/tests/mod.rs",
+        "src/app/tests/lists/mod.rs",
+        "src/app/tests/support.rs",
+        "src/app/tests/errors.rs",
+        "src/app/tests/lists/creation.rs",
+        "src/app/tests/lists/listing.rs",
+        "src/app/tests/lists/updates.rs",
+        "src/app/tests/lists/deletes.rs"
       ]
     },
     {
@@ -309,39 +334,34 @@
       "title": "Persistência de tarefas, integridade e reabertura",
       "document": "lessons/08-task-sqlite.md",
       "prerequisites": [
-        "07-task-application"
+        "05-list-http"
       ],
       "expected_tests": 102,
       "dependencies_added": [],
       "learning_objectives": [
+        "Usar o esquema compartilhado",
         "Salvar condicionalmente à existência da lista",
-        "Consultar lista e tarefas num mesmo statement",
-        "Verificar cascata e persistência em disco"
+        "Consultar lista e tarefas em uma instrução e validar atualizações antes do commit"
       ],
       "files": [
+        "src/features/task/mod.rs",
         "src/features/task/infra/mod.rs",
         "src/features/task/infra/repositories/mod.rs",
-        "src/features/task/infra/repositories/sqlite/delete_task.rs",
         "src/features/task/infra/repositories/sqlite/error.rs",
-        "src/features/task/infra/repositories/sqlite/find_tasks_by_list.rs",
-        "src/features/task/infra/repositories/sqlite/mod.rs",
-        "src/features/task/infra/repositories/sqlite/save_task.rs",
         "src/features/task/infra/repositories/sqlite/task_row.rs",
-        "src/features/task/infra/repositories/sqlite/tests/deletes.rs",
+        "src/features/task/infra/repositories/sqlite/save_task.rs",
+        "src/features/task/infra/repositories/sqlite/find_tasks_by_list.rs",
+        "src/features/task/infra/repositories/sqlite/update_task.rs",
+        "src/features/task/infra/repositories/sqlite/delete_task.rs",
+        "src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs",
+        "src/features/task/infra/repositories/sqlite/mod.rs",
         "src/features/task/infra/repositories/sqlite/tests/mod.rs",
+        "src/features/task/infra/repositories/sqlite/tests/support.rs",
+        "src/features/task/infra/repositories/sqlite/tests/saves.rs",
         "src/features/task/infra/repositories/sqlite/tests/queries.rs",
         "src/features/task/infra/repositories/sqlite/tests/query_plans.rs",
-        "src/features/task/infra/repositories/sqlite/tests/saves.rs",
-        "src/features/task/infra/repositories/sqlite/tests/support.rs",
         "src/features/task/infra/repositories/sqlite/tests/updates.rs",
-        "src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs",
-        "src/features/task/infra/repositories/sqlite/update_task.rs",
-        "src/features/task/mod.rs",
-        "src/infra/database/sqlite/mod.rs",
-        "src/infra/database/sqlite/connection.rs",
-        "src/infra/database/sqlite/tests.rs",
-        "src/infra/database/sqlite/migrations/0003_create_tasks.sql",
-        "src/infra/database/sqlite/migrations/0004_index_tasks.sql"
+        "src/features/task/infra/repositories/sqlite/tests/deletes.rs"
       ]
     },
     {
@@ -381,29 +401,29 @@
         "Conferir limites, ordenação e exclusão em cascata"
       ],
       "files": [
+        "src/app_state.rs",
+        "src/features/task/infra/mod.rs",
+        "src/features/task/infra/http/mod.rs",
+        "src/features/task/infra/http/task_response.rs",
+        "src/features/task/infra/http/error.rs",
+        "src/features/task/infra/http/create_task.rs",
+        "src/features/task/infra/http/list_tasks.rs",
+        "src/features/task/infra/http/update_task.rs",
+        "src/features/task/infra/http/delete_task.rs",
+        "src/features/task/infra/http/routes.rs",
         "src/app/router.rs",
+        "src/app/tests/tasks/mod.rs",
+        "src/app/tests/support.rs",
+        "src/app/tests/tasks/creation.rs",
+        "src/app/tests/tasks/listing.rs",
+        "src/app/tests/tasks/updates.rs",
+        "src/app/tests/tasks/deletes.rs",
         "src/app/tests/lists/deletes.rs",
         "src/app/tests/mod.rs",
         "src/app/tests/pagination/mod.rs",
-        "src/app/tests/pagination/pages.rs",
         "src/app/tests/pagination/support.rs",
-        "src/app/tests/pagination/validation.rs",
-        "src/app/tests/support.rs",
-        "src/app/tests/tasks/creation.rs",
-        "src/app/tests/tasks/deletes.rs",
-        "src/app/tests/tasks/listing.rs",
-        "src/app/tests/tasks/mod.rs",
-        "src/app/tests/tasks/updates.rs",
-        "src/app_state.rs",
-        "src/features/task/infra/http/create_task.rs",
-        "src/features/task/infra/http/delete_task.rs",
-        "src/features/task/infra/http/error.rs",
-        "src/features/task/infra/http/list_tasks.rs",
-        "src/features/task/infra/http/mod.rs",
-        "src/features/task/infra/http/routes.rs",
-        "src/features/task/infra/http/task_response.rs",
-        "src/features/task/infra/http/update_task.rs",
-        "src/features/task/infra/mod.rs"
+        "src/app/tests/pagination/pages.rs",
+        "src/app/tests/pagination/validation.rs"
       ]
     },
     {

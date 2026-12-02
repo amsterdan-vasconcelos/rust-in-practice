@@ -1,4 +1,4 @@
-# 06 — Montagem dos serviços de listas
+# 08 — Montagem dos serviços de listas
 
 [Índice](../README.md) · [Conceitos de Rust](../rust-concepts.md)
 
@@ -101,7 +101,7 @@ cargo fmt --check
 cargo test
 ```
 
-Resultado esperado: **38 testes aprovados**.
+Resultado esperado: **64 testes aprovados**.
 
 Avisos de código ainda não usado podem aparecer antes de todas as bordas estarem conectadas; eles não representam testes com falha. Não esconda esses avisos com allow indiscriminado. O Clippy rigoroso é exigido sobre a versão completa.
 

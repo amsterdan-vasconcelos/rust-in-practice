@@ -93,7 +93,7 @@ export const reviews = {
       prompt: "O que permite excluir as tarefas ao apagar a lista?",
       options: ["A chave estrangeira com ON DELETE CASCADE, habilitada em cada conexão do pool", "O pool encontra as tarefas pelo ID da lista", "O DELETE retorna o nome da lista ao repositório"],
       correct: 0,
-      explanation: "O SQLx aplica foreign_keys(true) a cada conexão. Quando a tabela de tarefas for acrescentada, ON DELETE CASCADE permitirá ao SQLite excluir as tarefas vinculadas.",
+      explanation: "O SQLx aplica foreign_keys(true) a cada conexão. A tabela de tarefas usa ON DELETE CASCADE para que o SQLite exclua as tarefas vinculadas quando a lista for removida.",
     },
     {
       prompt: "O que o teste com EXPLAIN QUERY PLAN verifica?",

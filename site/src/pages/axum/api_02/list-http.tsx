@@ -17,18 +17,28 @@ const objectives = [
 const chapters = {
   chapter1: { id: "adicione-as-dependencias-http", title: "1. Adicione as dependências HTTP" },
   chapter2: { id: "declare-o-http-compartilhado-e-os-modulos-de-listas", title: "2. Declare os módulos HTTP compartilhados" },
-  chapter3: { id: "padronize-erros-e-adapte-as-entradas-http", title: "3. Padronize erros e adapte as entradas HTTP" },
-  state: { id: "prepare-o-estado-compartilhado", title: "4. Prepare o estado compartilhado" },
-  featureModules: { id: "declare-os-modulos-http-de-listas", title: "5. Declare os módulos HTTP de listas" },
-  chapter4: { id: "defina-as-respostas-e-implemente-as-rotas-de-leitura", title: "6. Defina as respostas e implemente as rotas de leitura" },
-  chapter5: { id: "implemente-as-operacoes-de-escrita", title: "7. Implemente as operações de escrita" },
-  listRoutes: { id: "monte-as-rotas-da-feature-de-listas", title: "8. Monte as rotas da feature de listas" },
-  chapter6: { id: "monte-o-estado-conecte-as-rotas-e-inicie-o-servidor", title: "9. Conecte as rotas ao router principal" },
-  chapter7: { id: "teste-as-listas-pelo-router", title: "10. Teste as listas pelo router" },
-  chapter8: { id: "confira-esta-versao", title: "11. Confira esta versão" },
-  chapter9: { id: "confira-os-arquivos-da-aula", title: "12. Confira os arquivos da aula" },
-  chapter10: { id: "experimente-pelo-terminal", title: "13. Experimente pelo terminal" },
-  chapter11: { id: "confira-sua-compreensao", title: "14. Confira sua compreensão" },
+  chapter3: { id: "padronize-erros-e-adapte-as-entradas-http", title: "3. Padronize os erros HTTP" },
+  implementJson: { id: "adapte-o-corpo-json", title: "4. Adapte o corpo JSON" },
+  implementQueryAndPath: { id: "adapte-os-parametros-da-url", title: "5. Adapte os parâmetros da URL" },
+  prepareAdapterTests: { id: "declare-os-testes-dos-adaptadores", title: "6. Declare os testes dos adaptadores" },
+  testError: { id: "teste-o-formato-dos-erros", title: "7. Teste o formato dos erros" },
+  testJson: { id: "teste-o-extrator-json", title: "8. Teste o extrator de JSON" },
+  testPath: { id: "teste-o-extrator-de-rota", title: "9. Teste o extrator de rota" },
+  state: { id: "prepare-o-estado-compartilhado", title: "10. Prepare o estado compartilhado" },
+  featureModules: { id: "declare-os-modulos-http-de-listas", title: "11. Declare os módulos HTTP de listas" },
+  chapter4: { id: "defina-as-respostas-e-implemente-as-rotas-de-leitura", title: "12. Defina as respostas e implemente as rotas de leitura" },
+  chapter5: { id: "implemente-as-operacoes-de-escrita", title: "13. Implemente as operações de escrita" },
+  listRoutes: { id: "monte-as-rotas-da-feature-de-listas", title: "14. Monte as rotas da feature de listas" },
+  chapter6: { id: "monte-o-estado-conecte-as-rotas-e-inicie-o-servidor", title: "15. Conecte as rotas ao router principal" },
+  chapter7: { id: "teste-as-listas-pelo-router", title: "16. Prepare o apoio dos testes HTTP" },
+  testHttpEnvelope: { id: "test-http-envelope", title: "17. Teste os erros do router" },
+  testCreateListHttp: { id: "test-create-list-http", title: "18. Teste a criação de listas" },
+  testReadListHttp: { id: "test-read-list-http", title: "19. Teste a leitura de listas" },
+  testWriteListHttp: { id: "test-write-list-http", title: "20. Teste atualização e exclusão de listas" },
+  chapter8: { id: "confira-esta-versao", title: "21. Confira esta versão" },
+  chapter9: { id: "confira-os-arquivos-da-aula", title: "22. Confira os arquivos da aula" },
+  chapter10: { id: "experimente-pelo-terminal", title: "23. Experimente pelo terminal" },
+  chapter11: { id: "confira-sua-compreensao", title: "24. Confira sua compreensão" },
 }
 
 export default function ListHttpLesson() {
@@ -83,7 +93,7 @@ pub mod http;
               <p>A infraestrutura compartilhada mantém <code>database</code> e acrescenta <code>http</code> para que os handlers possam importar os adaptadores.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod error;
+              <Code language="rust" path="src/infra/http/mod.rs">{`pub mod error;
 pub mod json;
 pub mod pagination;
 pub mod path;
@@ -93,7 +103,7 @@ pub mod path;
             <Glossary terms={["crate", "modules"]} />
           </Chapter>
           <Chapter {...chapters.chapter3}>
-            <p>Implemente primeiro <code>ApiError</code>, que define o formato das falhas. Em seguida, use esse formato nos adaptadores de corpo JSON, paginação e parâmetros de URL.</p>
+            <p>As rotas vão devolver erros no mesmo formato. Prepare esse tipo antes dos extratores que retornam essas falhas.</p>
             <Subchapter title={<code>src/infra/http/error.rs</code>}>
               <Code language="rust" path="src/infra/http/error.rs" checkpoint>{`use axum::{
     Json,
@@ -162,68 +172,6 @@ impl IntoResponse for ApiError {
         (status, Json(ErrorResponse { code, message })).into_response()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::error::ApiError;
-    use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
-    use serde_json::json;
-
-    #[tokio::test]
-    async fn errors_use_expected_status_code_message_and_json_content_type() {
-        for (error, expected_status, expected_code, expected_message) in [
-            (
-                ApiError::BadRequest("entrada inválida".to_string()),
-                StatusCode::BAD_REQUEST,
-                "invalid_request",
-                "entrada inválida",
-            ),
-            (
-                ApiError::NotFound("item não encontrado".to_string()),
-                StatusCode::NOT_FOUND,
-                "not_found",
-                "item não encontrado",
-            ),
-            (
-                ApiError::MethodNotAllowed,
-                StatusCode::METHOD_NOT_ALLOWED,
-                "method_not_allowed",
-                "método não permitido",
-            ),
-            (
-                ApiError::InvalidJson {
-                    status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                    message: "JSON esperado".to_string(),
-                },
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                "invalid_json",
-                "JSON esperado",
-            ),
-            (
-                ApiError::ServiceUnavailable,
-                StatusCode::SERVICE_UNAVAILABLE,
-                "service_unavailable",
-                "serviço temporariamente indisponível",
-            ),
-            (
-                ApiError::Internal,
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal_error",
-                "erro interno do servidor",
-            ),
-        ] {
-            let response = error.into_response();
-            assert_eq!(response.status(), expected_status, "{expected_code}");
-            assert_eq!(response.headers()["content-type"], "application/json");
-            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-            let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(
-                body,
-                json!({"code": expected_code, "message": expected_message})
-            );
-        }
-    }
-}
 `}</Code>
               <p>Comece distinguindo os dois tipos deste arquivo. <code>ApiError</code> é o erro que o código Rust devolve. <code>ErrorResponse</code> é o DTO de saída, uma estrutura que descreve os campos <code>code</code> e <code>message</code> do JSON enviado ao cliente.</p>
               <ol>
@@ -232,6 +180,10 @@ mod tests {
                 <li><strong>Monte a resposta HTTP.</strong> <code>#[derive(Serialize)]</code> permite ao Serde serializar <code>ErrorResponse</code>. A tupla <code>(status, Json(...))</code> aplica o status ao corpo JSON. O teste confere as quatro partes do contrato, que são o status, o cabeçalho <code>Content-Type</code>, o código e a mensagem.</li>
               </ol>
             </Subchapter>
+            <Glossary terms={["http", "json", "into_response", "serde", "enum_match", "result"]} />
+          </Chapter>
+          <Chapter {...chapters.implementJson}>
+            <p>Com o formato de erro definido, prepare o extrator que lê JSON e entrega um comando ao handler.</p>
             <Subchapter title={<code>src/infra/http/json.rs</code>}>
               <Code language="rust" path="src/infra/http/json.rs" checkpoint>{`use axum::{
     Json,
@@ -261,80 +213,6 @@ where
         Ok(Self(value.into_command()?))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::{
-        error::ApiError,
-        json::{ApiJson, IntoCommand},
-    };
-    use axum::{
-        body::Body,
-        extract::{FromRequest, Request},
-        http::StatusCode,
-    };
-    use serde::Deserialize;
-
-    #[derive(Deserialize)]
-    struct ExampleRequest {
-        name: String,
-    }
-
-    impl IntoCommand for ExampleRequest {
-        type Command = String;
-
-        fn into_command(self) -> Result<Self::Command, ApiError> {
-            let name = self.name.trim();
-            if name.is_empty() {
-                return Err(ApiError::BadRequest("nome obrigatório".to_string()));
-            }
-            Ok(name.to_string())
-        }
-    }
-
-    async fn extract(body: &str, content_type: &str) -> Result<ApiJson<ExampleRequest>, ApiError> {
-        let request = Request::builder()
-            .header("content-type", content_type)
-            .body(Body::from(body.to_owned()))
-            .unwrap();
-        ApiJson::<ExampleRequest>::from_request(request, &()).await
-    }
-
-    #[tokio::test]
-    async fn returns_converted_command_from_valid_json() {
-        let ApiJson(name) = extract(r#"{"name":"  Exemplo  "}"#, "application/json")
-            .await
-            .unwrap();
-        assert_eq!(name, "Exemplo");
-    }
-
-    #[tokio::test]
-    async fn preserves_command_validation_error() {
-        let result = extract(r#"{"name":"   "}"#, "application/json").await;
-        assert!(
-            matches!(result, Err(ApiError::BadRequest(message)) if message == "nome obrigatório")
-        );
-    }
-
-    #[tokio::test]
-    async fn preserves_json_rejection_statuses() {
-        for (body, content_type, expected_status) in [
-            (r#"{"name":"#, "application/json", StatusCode::BAD_REQUEST),
-            ("{}", "application/json", StatusCode::UNPROCESSABLE_ENTITY),
-            (
-                r#"{"name":"Exemplo"}"#,
-                "text/plain",
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            ),
-        ] {
-            let result = extract(body, content_type).await;
-            assert!(
-                matches!(result, Err(ApiError::InvalidJson { status, .. }) if status == expected_status),
-                "status incorreto para {content_type}: {body}"
-            );
-        }
-    }
-}
 `}</Code>
               <p><code>ApiJson&lt;T&gt;</code> recebe o tipo do DTO de entrada em <code>T</code>. O valor guardado no campo da struct de tupla é <code>T::Command</code>, o tipo que o DTO declara como resultado da conversão em <code>IntoCommand</code>.</p>
               <ol>
@@ -344,6 +222,10 @@ mod tests {
               </ol>
               <p><a href="https://docs.rs/axum/0.8.9/axum/struct.Json.html">Extração do corpo com Json no Axum</a></p>
             </Subchapter>
+            <Glossary terms={["dto", "json", "extractors", "serde", "from_into", "result", "question_mark"]} />
+          </Chapter>
+          <Chapter {...chapters.implementQueryAndPath}>
+            <p>Depois do corpo JSON, adapte os parâmetros que chegam na URL. A query configura a paginação e o caminho identifica o recurso.</p>
             <Subchapter title={<code>src/infra/http/pagination.rs</code>}>
               <Code language="rust" path="src/infra/http/pagination.rs" checkpoint>{`use axum::extract::{FromRequestParts, Query};
 use axum::http::request::Parts;
@@ -449,78 +331,248 @@ where
         Ok(Self(value))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::infra::http::path::ApiPath;
-    use axum::{
-        Json, Router,
-        body::{Body, to_bytes},
-        http::{Request, StatusCode},
-        response::Response,
-        routing::get,
-    };
-    use serde_json::json;
-    use tower::ServiceExt;
-
-    async fn show_id(ApiPath(id): ApiPath<u32>) -> Json<u32> {
-        Json(id)
-    }
-
-    async fn response_for(id: &str) -> Response {
-        Router::new()
-            .route("/items/{id}", get(show_id))
-            .oneshot(
-                Request::builder()
-                    .uri(format!("/items/{id}"))
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap()
-    }
-
-    #[tokio::test]
-    async fn converts_route_parameter_to_requested_type() {
-        let response = response_for("42").await;
-        assert_eq!(response.status(), StatusCode::OK);
-        let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
-        assert_eq!(serde_json::from_slice::<u32>(&bytes).unwrap(), 42);
-    }
-
-    #[tokio::test]
-    async fn invalid_value_or_encoding_returns_json_bad_request() {
-        for id in ["invalid", "%FF"] {
-            let response = response_for(id).await;
-            assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{id}");
-            assert_eq!(response.headers()["content-type"], "application/json");
-            let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
-            let error: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-            assert_eq!(error["code"], json!("invalid_request"));
-            assert!(
-                error["message"]
-                    .as_str()
-                    .is_some_and(|value| !value.is_empty())
-            );
-        }
-    }
-}
 `}</Code>
               <p><code>ApiPath&lt;T&gt;</code> extrai um parâmetro da rota e o transforma no tipo que o handler pediu. Para <code>/items/42</code>, por exemplo, <code>42</code> é o segmento capturado pela rota. Em uma rota de listas real, o handler pede <code>ApiPath&lt;ListId&gt;</code> e espera um UUID.</p>
               <ol>
-                <li><strong>Extraia o segmento como texto.</strong> <code>Path::&lt;String&gt;</code> localiza o parâmetro da rota e o decodifica. O padrão <code>let Path(value) = ...</code> entrega uma <code>String</code>. Se o Axum rejeitar o segmento, como no teste com <code>%FF</code>, o primeiro <code>map_err</code> transforma a rejeição em <code>ApiError::BadRequest</code>.</li>
+                <li><strong>Extraia o segmento como texto.</strong> <code>Path::&lt;String&gt;</code> localiza o parâmetro da rota e o decodifica. O padrão <code>let Path(value) = ...</code> entrega uma <code>String</code>. Se o Axum rejeitar o segmento, por exemplo com o segmento inválido <code>%FF</code>, o primeiro <code>map_err</code> transforma a rejeição em <code>ApiError::BadRequest</code>.</li>
                 <li><strong>Converta para o tipo do handler.</strong> <code>T: FromStr</code> permite chamar <code>value.parse()</code>. O Rust infere <code>T</code> porque <code>Self(value)</code> precisa de um valor desse tipo. Na rota de teste, <code>ApiPath&lt;u32&gt;</code> transforma <code>"42"</code> em <code>42</code>. A entrada <code>"invalid"</code> chega como texto, falha no <code>parse()</code> e também recebe status 400. Um <code>ApiPath&lt;ListId&gt;</code> usará a implementação de <code>FromStr</code> do ID de lista.</li>
                 <li><strong>Entregue o valor tipado.</strong> Se as duas etapas derem certo, o handler recebe <code>ApiPath(id)</code> e pode passar o ID ao caso de uso. O teste envia requisições ao router em memória e verifica o valor serializado no caso válido e o corpo de erro JSON nos outros casos.</li>
               </ol>
             </Subchapter>
-            <Subchapter title="Rode os testes dos adaptadores">
-              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
-              <Code language="bash">{`cargo test infra::http
+            <Glossary terms={["extractors", "path_query", "pagination", "fallible_conversion", "serde", "result", "question_mark"]} />
+          </Chapter>
+          <Chapter {...chapters.prepareAdapterTests}>
+            <p>Com os adaptadores implementados, declare a suíte que vai exercitá-los antes de montar as rotas de listas.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/tests
 `}</Code>
-              <p>O argumento <code>infra::http</code> seleciona os testes dos adaptadores compartilhados pelo nome do módulo.</p>
+            <p>A pasta reúne testes para o formato de erro e para os extratores.</p>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod error;
+pub mod json;
+pub mod pagination;
+pub mod path;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes no fim da versão completa. <code>#[cfg(test)]</code> o carrega ao executar os testes.</p>
             </Subchapter>
-            <p>O resultado esperado é de 6 testes aprovados.</p>
-            <Glossary terms={["dto", "json", "from_into", "extractors", "serde", "into_response", "path_query", "pagination", "question_mark", "http"]} />
+            <Subchapter title={<code>src/infra/http/tests/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/tests/mod.rs" checkpoint>{`mod error;
+mod json;
+mod path;
+`}</Code>
+              <p>Declare os cenários do erro HTTP, do JSON e do parâmetro de rota. A paginação também será exercitada pelo router nas próximas etapas.</p>
+            </Subchapter>
+            <Glossary terms={["cfg_test", "modules", "http_tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testError}>
+            <p>Com a suíte declarada, confira o formato que os clientes recebem quando ocorre um erro.</p>
+            <Subchapter title={<code>src/infra/http/tests/error.rs</code>}>
+              <Code language="rust" path="src/infra/http/tests/error.rs" checkpoint>{`use crate::infra::http::error::ApiError;
+use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
+use serde_json::json;
+
+#[tokio::test]
+async fn errors_use_expected_status_code_message_and_json_content_type() {
+    for (error, expected_status, expected_code, expected_message) in [
+        (
+            ApiError::BadRequest("entrada inválida".to_string()),
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "entrada inválida",
+        ),
+        (
+            ApiError::NotFound("item não encontrado".to_string()),
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "item não encontrado",
+        ),
+        (
+            ApiError::MethodNotAllowed,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "method_not_allowed",
+            "método não permitido",
+        ),
+        (
+            ApiError::InvalidJson {
+                status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                message: "JSON esperado".to_string(),
+            },
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "invalid_json",
+            "JSON esperado",
+        ),
+        (
+            ApiError::ServiceUnavailable,
+            StatusCode::SERVICE_UNAVAILABLE,
+            "service_unavailable",
+            "serviço temporariamente indisponível",
+        ),
+        (
+            ApiError::Internal,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "erro interno do servidor",
+        ),
+    ] {
+        let response = error.into_response();
+        assert_eq!(response.status(), expected_status, "{expected_code}");
+        assert_eq!(response.headers()["content-type"], "application/json");
+        let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(
+            body,
+            json!({"code": expected_code, "message": expected_message})
+        );
+    }
+}
+`}</Code>
+              <p>O teste percorre as variantes de <code>ApiError</code>, chama <code>into_response()</code> e confere status, corpo JSON e <code>Content-Type</code>.</p>
+            </Subchapter>
+            <Glossary terms={["into_response", "http", "json", "http_tests", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testJson}>
+            <p>Depois de conferir o envelope de erro, use um DTO de exemplo para testar a leitura e a conversão do corpo JSON.</p>
+            <Subchapter title={<code>src/infra/http/tests/json.rs</code>}>
+              <Code language="rust" path="src/infra/http/tests/json.rs" checkpoint>{`use crate::infra::http::{
+    error::ApiError,
+    json::{ApiJson, IntoCommand},
+};
+use axum::{
+    body::Body,
+    extract::{FromRequest, Request},
+    http::StatusCode,
+};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct ExampleRequest {
+    name: String,
+}
+
+impl IntoCommand for ExampleRequest {
+    type Command = String;
+
+    fn into_command(self) -> Result<Self::Command, ApiError> {
+        let name = self.name.trim();
+        if name.is_empty() {
+            return Err(ApiError::BadRequest("nome obrigatório".to_string()));
+        }
+        Ok(name.to_string())
+    }
+}
+
+async fn extract(body: &str, content_type: &str) -> Result<ApiJson<ExampleRequest>, ApiError> {
+    let request = Request::builder()
+        .header("content-type", content_type)
+        .body(Body::from(body.to_owned()))
+        .unwrap();
+    ApiJson::<ExampleRequest>::from_request(request, &()).await
+}
+
+#[tokio::test]
+async fn returns_converted_command_from_valid_json() {
+    let ApiJson(name) = extract(r#"{"name":"  Exemplo  "}"#, "application/json")
+        .await
+        .unwrap();
+    assert_eq!(name, "Exemplo");
+}
+
+#[tokio::test]
+async fn preserves_command_validation_error() {
+    let result = extract(r#"{"name":"   "}"#, "application/json").await;
+    assert!(matches!(result, Err(ApiError::BadRequest(message)) if message == "nome obrigatório"));
+}
+
+#[tokio::test]
+async fn preserves_json_rejection_statuses() {
+    for (body, content_type, expected_status) in [
+        (r#"{"name":"#, "application/json", StatusCode::BAD_REQUEST),
+        ("{}", "application/json", StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            r#"{"name":"Exemplo"}"#,
+            "text/plain",
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        ),
+    ] {
+        let result = extract(body, content_type).await;
+        assert!(
+            matches!(result, Err(ApiError::InvalidJson { status, .. }) if status == expected_status),
+            "status incorreto para {content_type}: {body}"
+        );
+    }
+}
+`}</Code>
+              <p>O DTO e a função <code>extract</code> são a preparação dos cenários. Os testes verificam conversão válida, erro de validação e os status que vêm das rejeições nativas do Axum.</p>
+            </Subchapter>
+            <Glossary terms={["dto", "extractors", "serde", "json", "http_tests", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testPath}>
+            <p>Por fim, exercite um parâmetro de rota válido, um valor que não vira número e um segmento que não pode ser decodificado.</p>
+            <Subchapter title={<code>src/infra/http/tests/path.rs</code>}>
+              <Code language="rust" path="src/infra/http/tests/path.rs" checkpoint>{`use crate::infra::http::path::ApiPath;
+use axum::{
+    Json, Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode},
+    response::Response,
+    routing::get,
+};
+use serde_json::json;
+use tower::ServiceExt;
+
+async fn show_id(ApiPath(id): ApiPath<u32>) -> Json<u32> {
+    Json(id)
+}
+
+async fn response_for(id: &str) -> Response {
+    Router::new()
+        .route("/items/{id}", get(show_id))
+        .oneshot(
+            Request::builder()
+                .uri(format!("/items/{id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn converts_route_parameter_to_requested_type() {
+    let response = response_for("42").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+    assert_eq!(serde_json::from_slice::<u32>(&bytes).unwrap(), 42);
+}
+
+#[tokio::test]
+async fn invalid_value_or_encoding_returns_json_bad_request() {
+    for id in ["invalid", "%FF"] {
+        let response = response_for(id).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{id}");
+        assert_eq!(response.headers()["content-type"], "application/json");
+        let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
+        let error: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(error["code"], json!("invalid_request"));
+        assert!(
+            error["message"]
+                .as_str()
+                .is_some_and(|value| !value.is_empty())
+        );
+    }
+}
+`}</Code>
+              <p>O router de teste tem uma rota que pede <code>ApiPath&lt;u32&gt;</code>. O <code>oneshot</code> simula a requisição. Os asserts comparam o JSON de sucesso ou o status e o envelope de erro.</p>
+            </Subchapter>
+            <Subchapter title="Rode os testes desta etapa">
+              <p>Na raiz de <code>lists-and-tasks</code>, execute o comando.</p>
+              <Code language="bash">{`cargo test infra::http::tests
+`}</Code>
+              <p>O filtro seleciona os testes deste módulo. Espere <strong>6 testes aprovados</strong>.</p>
+            </Subchapter>
+            <Glossary terms={["path_query", "extractors", "http_tests", "http", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters.state}>
             <p>Com a infraestrutura HTTP pronta, prepare o estado que os handlers vão receber. Nesta etapa ele carrega os serviços de listas.</p>
@@ -554,6 +606,7 @@ impl AppState {
 }
 `}</Code>
               <p>AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.</p>
+              <p>O Axum pode clonar o estado ao entregar <code>State&lt;AppState&gt;</code> a um handler. <code>#[derive(Clone)]</code> permite chamar <code>state.clone()</code>. O <code>Arc</code> mantém os serviços compartilhados entre os clones.</p>
             </Subchapter>
             <Glossary terms={["arc", "clone", "state", "modules"]} />
           </Chapter>
@@ -857,6 +910,17 @@ pub fn router() -> Router<AppState> {
               <p><code>mkdir -p</code> prepara <code>src/app</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
             <p>Declare <code>router</code> em <code>app/mod.rs</code>. A declaração dos testes entra na próxima etapa.</p>
+            <Subchapter title={<code>src/main.rs</code>}>
+              <Code language="rust" path="src/main.rs">{`mod app;
+mod app_state;
+mod features;
+mod infra;
+mod shared;
+
+fn main() {}
+`}</Code>
+              <p>Declare <code>app</code> na raiz antes de montar seu router. O corpo de <code>main</code> ainda fica vazio.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/mod.rs</code>}>
               <Code language="rust" path="src/app/mod.rs">{`pub mod router;
 `}</Code>
@@ -933,14 +997,13 @@ async fn main() -> Result<(), String> {
             <Glossary terms={["router", "state", "tcp_listener", "tokio", "async", "result", "question_mark", "http"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
-            <p>Com o router montado, envie requisições em memória e confira as respostas para entradas válidas e inválidas.</p>
+            <p>Com o router montado, prepare o banco em memória e os helpers para enviar requisições de teste.</p>
             <Subchapter title="Crie a pasta">
               <p>Na raiz de <code>lists-and-tasks</code>, execute o comando abaixo.</p>
               <Code language="bash">{`mkdir -p src/app/tests/lists
 `}</Code>
               <p><code>mkdir -p</code> prepara <code>src/app/tests/lists</code> e cria as pastas pais que estiverem faltando.</p>
             </Subchapter>
-            <p>Atualize <code>app/mod.rs</code> para incluir os testes. Declare os módulos de teste antes de implementar o apoio e os cenários.</p>
             <Subchapter title={<code>src/app/mod.rs</code>}>
               <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
 
@@ -1033,6 +1096,10 @@ pub async fn create_list_id(app: &Router) -> String {
 `}</Code>
               <p>Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.</p>
             </Subchapter>
+            <Glossary terms={["cfg_test", "modules", "http_tests", "router", "connection_pool", "memory_db", "json"]} />
+          </Chapter>
+          <Chapter {...chapters.testHttpEnvelope}>
+            <p>Com a aplicação de teste pronta, confira as respostas para uma rota desconhecida e um método incorreto.</p>
             <Subchapter title={<code>src/app/tests/errors.rs</code>}>
               <Code language="rust" path="src/app/tests/errors.rs" checkpoint>{`use axum::http::StatusCode;
 
@@ -1074,6 +1141,10 @@ async fn unsupported_method_returns_json_error_and_allowed_methods() {
 `}</Code>
               <p>Os dois testes enviam requisições ao router em memória. <code>GET /missing</code> verifica o 404 e o JSON <code>not_found</code>. <code>PATCH /lists</code> verifica o 405, o JSON <code>method_not_allowed</code> e se o cabeçalho <code>Allow</code> inclui <code>GET</code> e <code>POST</code>. Assim, o teste distingue uma URL que não existe de uma rota que existe e aceita outros métodos.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "json", "tests", "tokio"]} />
+          </Chapter>
+          <Chapter {...chapters.testCreateListHttp}>
+            <p>Com o formato de erro conferido, envie requisições ao POST e verifique o que chega ao banco.</p>
             <Subchapter title={<code>src/app/tests/lists/creation.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/creation.rs" checkpoint>{`use axum::http::StatusCode;
 use serde_json::json;
@@ -1142,6 +1213,10 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
 `}</Code>
               <p>O teste de sucesso confere o UUID, o nome sem espaços nas pontas e a gravação no banco. Os testes de entrada inválida conferem os erros JSON e verificam que nenhuma lista foi criada.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "sqlx", "json", "tokio", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testReadListHttp}>
+            <p>Depois da criação, confira a leitura de uma lista por ID e a listagem no formato paginado.</p>
             <Subchapter title={<code>src/app/tests/lists/listing.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/listing.rs" checkpoint>{`use crate::app::tests::support::{create_list, default_page, json_body, request, test_app};
 use axum::http::StatusCode;
@@ -1181,6 +1256,10 @@ async fn rejects_invalid_list_id() {
 `}</Code>
               <p>Os cenários conferem a página vazia, a busca de uma lista pelo ID criado e a rejeição HTTP de um ID inválido.</p>
             </Subchapter>
+            <Glossary terms={["http", "http_tests", "pagination", "path_query", "json", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testWriteListHttp}>
+            <p>Com a leitura verificada, confira como o router responde às duas operações que alteram dados existentes.</p>
             <Subchapter title={<code>src/app/tests/lists/updates.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/updates.rs" checkpoint>{`use crate::app::tests::support::{create_list_id, default_page, json_body, request, test_app};
 use axum::http::StatusCode;
@@ -1232,7 +1311,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
 `}</Code>
               <p>O teste exclui uma lista pelo ID e faz um novo <code>GET</code> para verificar se o router responde 404.</p>
             </Subchapter>
-            <Glossary terms={["cfg_test", "http_tests", "http", "json_format", "path_query", "memory_db", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["http", "http_tests", "path_query", "json", "tokio", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter8}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
@@ -1242,12 +1321,13 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <p><code>--check</code> pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>O resultado esperado é 54 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
+            <p>O resultado esperado é 80 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.</p>
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter9}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
+├── Cargo.lock
 ├── Cargo.toml
 └── src/
     ├── app/
@@ -1277,14 +1357,20 @@ async fn deletes_list_and_returns_not_found_afterwards() {
     │           │   ├── mod.rs
     │           │   ├── routes.rs
     │           │   └── update_list.rs
-    │           └── mod.rs
+    │           ├── mod.rs
+    │           └── services.rs
     ├── infra/
     │   ├── http/
     │   │   ├── error.rs
     │   │   ├── json.rs
     │   │   ├── mod.rs
     │   │   ├── pagination.rs
-    │   │   └── path.rs
+    │   │   ├── path.rs
+    │   │   └── tests/
+    │   │       ├── error.rs
+    │   │       ├── json.rs
+    │   │       ├── mod.rs
+    │   │       └── path.rs
     │   └── mod.rs
     └── main.rs
 `}</Code>
@@ -1305,6 +1391,7 @@ async fn deletes_list_and_returns_not_found_afterwards() {
             <Glossary terms={["cargo_commands", "xh", "http", "json_format", "path_query", "pagination"]} />
           </Chapter>
           <Chapter {...chapters.chapter11}>
+            <p>Depois de experimentar as listas no terminal, revise o caminho da requisição até o handler.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

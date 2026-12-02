@@ -10,11 +10,9 @@
 
 ## Construção e decisões
 
-AppState agora expõe lists e tasks com Arc. O router compõe list_routes::router() e task_routes::router(), preservando aliases para evitar conflitos entre funções homônimas. Os requests usam strings que viram tipos validados por IntoCommand; DTOs de resposta convertem os tipos novamente para o contrato JSON. O PUT substitui nome e descrição, preservando id e list_id. Omitir description remove o valor anterior. O teste de cascata fica em lists/deletes, e os testes de paginação compartilhada ficam em app/tests/pagination. A partir deste checkpoint, fontes e Cargo.toml correspondem exatamente à API 02 documentada.
+Os adaptadores HTTP compartilhados já estão prontos. Conecte os serviços de tarefas ao estado, monte as rotas e teste a integração com as listas e a paginação.
 
-Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
-
-## Inclua os serviços de tarefas no estado
+## 1. Inclua os serviços de tarefas no estado
 
 Os adaptadores HTTP compartilhados já estão disponíveis. Antes dos handlers, complete `AppState` para que eles também possam acessar `TaskServices`.
 
@@ -44,15 +42,19 @@ impl AppState {
 
 AppState é o estado que o router compartilha com os handlers. Os casos de uso operam por meio dos serviços guardados nele.
 
-## Declare o HTTP de tarefas e prepare as respostas
+## 2. Declare o HTTP de tarefas e prepare as respostas
 
 Com o estado pronto, prepare a borda HTTP da feature. Comece pelos módulos, pelo DTO de resposta e pela conversão dos erros de aplicação.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/features/task/infra/http
 ```
+
+`mkdir -p` prepara `src/features/task/infra/http` e cria as pastas pais que estiverem faltando.
 
 Registre `http` na infraestrutura da feature e declare seus módulos. Implemente o DTO e o mapeamento de erros antes dos handlers.
 
@@ -169,7 +171,7 @@ impl From<ListTasksError> for ApiError {
 
 As conversões mapeiam dados inválidos para 400, lista inexistente para 404 e banco ocupado para 503. As demais falhas do repositório viram 500.
 
-## Crie e consulte tarefas por lista
+## 3. Crie e consulte tarefas por lista
 
 No POST, o corpo inclui list_id. A consulta recebe o ID da lista na URL e a paginação na query string. A mesma lista pode existir e retornar uma página sem itens.
 
@@ -263,7 +265,7 @@ pub async fn list_tasks(
 
 O handler recebe o `ListId` da URL e a paginação da query string. O caso de uso retorna a página da lista pedida, que `PageResponse` transforma em JSON com itens e metadados.
 
-## Atualize e exclua tarefas
+## 4. Atualize e exclua tarefas
 
 Com a criação e a consulta prontas, escreva a atualização e a exclusão. O PUT recebe o ID da tarefa e substitui seus dados mutáveis. Para manter a descrição, envie o valor de novo. O DELETE retorna 204 quando a tarefa é removida.
 
@@ -357,7 +359,7 @@ pub async fn delete_task(
 
 O handler recebe um `TaskId` validado e chama o caso de uso. `Deleted` vira 204 sem corpo e `NotFound` vira 404 com erro em JSON.
 
-## Monte as rotas da feature de tarefas
+## 5. Monte as rotas da feature de tarefas
 
 Com os handlers prontos, reúna as operações no router de tarefas. O router principal vai receber este conjunto de rotas na próxima etapa.
 
@@ -386,7 +388,7 @@ pub fn router() -> Router<AppState> {
 
 O router registra `POST /tasks`, `PUT` e `DELETE` em `/tasks/{id}` e a listagem em `GET /lists/{id}/tasks`. A URL da listagem identifica a lista que deve ser consultada.
 
-## Conecte as rotas de tarefas ao router principal
+## 6. Conecte as rotas de tarefas ao router principal
 
 Com os dois routers de feature prontos, conecte-os no router principal. Ele passa o estado atualizado para todos os handlers.
 
@@ -420,9 +422,11 @@ pub fn router(state: AppState) -> Router {
 
 O router principal passa a combinar as rotas de listas e tarefas. `with_state` entrega a mesma instância de `AppState` às duas features.
 
-## Teste as rotas de tarefas
+## 7. Prepare o apoio dos testes HTTP de tarefas
 
-Com as rotas conectadas, prepare a suíte de tarefas. Primeiro declare os módulos e atualize o apoio compartilhado, depois envie as requisições pelos testes.
+Com as rotas de tarefas no router principal, prepare os módulos e o helper usado para cadastrar tarefas nos testes.
+
+### Crie a pasta
 
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
@@ -430,9 +434,9 @@ Na raiz de `lists-and-tasks`, execute o comando abaixo.
 mkdir -p src/app/tests/tasks
 ```
 
-Registre `tasks` em `app/tests/mod.rs` e declare os cenários em `tasks/mod.rs`. O módulo de paginação entra na próxima etapa.
+`mkdir -p` prepara `src/app/tests/tasks` e cria as pastas pais que estiverem faltando.
 
-### `src/app/tests/mod.rs` nesta etapa
+### `src/app/tests/mod.rs`
 
 ```rust
 mod errors;
@@ -540,6 +544,10 @@ pub async fn create_task(
 
 Este arquivo prepara dados e funções de apoio para que os cenários de teste possam se concentrar no resultado da operação.
 
+## 8. Teste a criação de tarefas
+
+Com o apoio no lugar, confira a criação e as respostas para dados inválidos ou uma lista ausente.
+
 ### `src/app/tests/tasks/creation.rs`
 
 <!-- file: src/app/tests/tasks/creation.rs -->
@@ -630,6 +638,10 @@ async fn rejects_empty_name() {
 
 O helper verifica o corpo da resposta de criação. Os cenários cobrem descrições opcionais e rejeições por lista ausente ou excluída, ID inválido e nome vazio.
 
+## 9. Teste a listagem de tarefas
+
+Depois de criar tarefas, confira que o GET usa o ID da lista e devolve uma coleção na ordem esperada.
+
 ### `src/app/tests/tasks/listing.rs`
 
 <!-- file: src/app/tests/tasks/listing.rs -->
@@ -686,6 +698,10 @@ async fn rejects_invalid_list_id() {
 ```
 
 Os testes garantem que a resposta só inclui tarefas da lista pedida. Eles também distinguem página vazia, lista inexistente e ID inválido.
+
+## 10. Teste a atualização de tarefas
+
+Depois da consulta, verifique a substituição dos campos e a resposta para IDs ausentes.
 
 ### `src/app/tests/tasks/updates.rs`
 
@@ -804,6 +820,10 @@ async fn rejects_misspelled_description_without_changing_task() {
 
 Os casos conferem a alteração dos campos, a remoção da descrição com `null` ou omissão e as respostas para IDs e corpos inválidos. Após uma atualização rejeitada, a tarefa continua com os valores originais.
 
+## 11. Teste a exclusão de tarefas
+
+Por fim, confira que o DELETE remove a tarefa selecionada e informa quando ela já está ausente.
+
 ### `src/app/tests/tasks/deletes.rs`
 
 <!-- file: src/app/tests/tasks/deletes.rs -->
@@ -865,9 +885,9 @@ async fn rejects_invalid_id() {
 
 Os testes conferem 204 para a remoção seletiva, 404 para uma tarefa ausente e 400 para um ID que não pode ser interpretado.
 
-## Teste paginação e cascata pelas rotas
+## 12. Teste a exclusão em cascata
 
-Com as rotas de tarefas cobertas, verifique primeiro a cascata no teste de exclusão de listas. Depois prepare a suíte de paginação para conferir o isolamento entre listas e o formato das páginas.
+Com a exclusão individual verificada, confira o efeito de apagar a lista inteira pelo router.
 
 ### `src/app/tests/lists/deletes.rs`
 
@@ -944,13 +964,19 @@ async fn deleting_list_removes_tasks_and_preserves_other_lists() {
 
 O novo cenário exclui uma lista pelo HTTP e confirma que a tarefa vinculada também sumiu. Em seguida, consulta outra lista e suas tarefas para verificar que elas foram preservadas.
 
+## 13. Prepare os testes de paginação HTTP
+
+Com o vínculo entre listas e tarefas coberto, prepare dados reais para exercitar os limites das páginas.
+
+### Crie a pasta dos testes de paginação
+
 Na raiz de `lists-and-tasks`, execute o comando abaixo.
 
 ```bash
 mkdir -p src/app/tests/pagination
 ```
 
-Atualize `app/tests/mod.rs` para incluir `pagination`, declare seus módulos e implemente o apoio antes dos cenários.
+`mkdir -p` prepara `src/app/tests/pagination` e cria as pastas pais que estiverem faltando.
 
 ### `src/app/tests/mod.rs`
 
@@ -1067,6 +1093,10 @@ pub fn item_ids(page: &Value) -> Vec<String> {
 ```
 
 O helper grava IDs conhecidos em ordem inversa e repete nomes para testar o desempate. Também grava uma tarefa em outra lista para conferir que a listagem fica restrita ao ID solicitado.
+
+## 14. Teste páginas e parâmetros inválidos
+
+Com o apoio pronto, envie requisições ao router para conferir as páginas e os parâmetros rejeitados.
 
 ### `src/app/tests/pagination/pages.rs`
 
@@ -1193,33 +1223,106 @@ async fn rejects_invalid_queries_with_json_errors_before_handlers() {
 
 Os testes passam consultas inválidas ao router e conferem a resposta JSON 400 devolvida pelo extrator, antes de o handler receber a paginação.
 
-## Verificação antes de avançar
+## 15. Confira esta versão
+
+Com os arquivos desta aula no lugar, execute os comandos abaixo.
+
+Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.
 
 ```bash
 cargo fmt --check
+```
+
+`--check` pede ao Rustfmt que aponte diferenças de formatação sem alterar os arquivos.
+
+```bash
 cargo test
 ```
 
-Resultado esperado: **128 testes aprovados**.
+O resultado esperado é 128 testes aprovados. Se aparecer um aviso de código ainda sem uso, confira a contagem de testes antes de avançar.
 
-## Experimente pelo terminal
+## 16. Confira os arquivos da aula
 
-Rode `cargo run` na raiz de `lists-and-tasks` e mantenha o servidor aberto. Em outro terminal, crie uma lista de teste.
+Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.
+
+```text
+lists-and-tasks/
+└── src/
+    ├── app/
+    │   ├── mod.rs
+    │   ├── router.rs
+    │   └── tests/
+    │       ├── errors.rs
+    │       ├── lists/
+    │       │   ├── creation.rs
+    │       │   ├── deletes.rs
+    │       │   ├── listing.rs
+    │       │   ├── mod.rs
+    │       │   └── updates.rs
+    │       ├── mod.rs
+    │       ├── pagination/
+    │       │   ├── mod.rs
+    │       │   ├── pages.rs
+    │       │   ├── support.rs
+    │       │   └── validation.rs
+    │       ├── support.rs
+    │       └── tasks/
+    │           ├── creation.rs
+    │           ├── deletes.rs
+    │           ├── listing.rs
+    │           ├── mod.rs
+    │           └── updates.rs
+    ├── app_state.rs
+    ├── features/
+    │   └── task/
+    │       └── infra/
+    │           ├── http/
+    │           │   ├── create_task.rs
+    │           │   ├── delete_task.rs
+    │           │   ├── error.rs
+    │           │   ├── list_tasks.rs
+    │           │   ├── mod.rs
+    │           │   ├── routes.rs
+    │           │   ├── task_response.rs
+    │           │   └── update_task.rs
+    │           ├── mod.rs
+    │           └── services.rs
+    └── main.rs
+```
+
+## 17. Experimente pelo terminal
+
+Com os testes passando, faça uma requisição ao servidor local e compare o status e o corpo da resposta.
+
+Na pasta lists-and-tasks, inicie o servidor e use outro terminal para os comandos abaixo. Se precisar de uma lista nova, crie primeiro uma lista de teste.
+
+```bash
+cargo run
+```
+
+Deixe este processo rodando para que o servidor possa receber os comandos do próximo terminal.
 
 ```bash
 xh --print=hb POST http://127.0.0.1:3000/lists name=Estudos
 ```
 
-Copie o ID retornado e troque `ID_DA_LISTA` nos dois comandos seguintes pelo UUID obtido.
+Copie o `id` retornado e substitua `ID_DA_LISTA` nos dois comandos seguintes pelo mesmo UUID.
 
 ```bash
 xh --print=hb POST http://127.0.0.1:3000/tasks list_id=ID_DA_LISTA "name=Estudar Rust"
+```
+
+O campo `list_id` vincula a tarefa à lista. As aspas em `"name=Estudar Rust"` mantêm o nome com espaços em um único argumento. A criação deve retornar 201.
+
+```bash
 xh --print=hb GET http://127.0.0.1:3000/lists/ID_DA_LISTA/tasks limit==2 offset==0
 ```
 
-O POST deve retornar 201 e o GET, 200 com a tarefa em `items`. Pare o servidor com Ctrl+C ao terminar.
+A consulta deve retornar 200 e trazer a tarefa em `items`. Ao terminar, pare o servidor com Ctrl+C.
 
-## Confira sua compreensão
+## 18. Confira sua compreensão
+
+Depois de experimentar as rotas, revise o efeito das validações e das operações sobre os registros.
 
 Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu raciocínio.
 

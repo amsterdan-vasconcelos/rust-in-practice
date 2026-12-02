@@ -19,9 +19,11 @@ const chapters = {
   chapter2: { id: "declare-os-modulos-da-feature", title: "2. Declare os módulos da feature" },
   chapter3: { id: "crie-os-tipos-do-id-e-do-nome", title: "3. Crie os tipos do ID e do nome" },
   chapter4: { id: "monte-a-entidade-list", title: "4. Monte a entidade List" },
-  chapter5: { id: "confira-esta-versao", title: "5. Confira esta versão" },
-  chapter6: { id: "confira-os-arquivos-da-aula", title: "6. Confira os arquivos da aula" },
-  chapter7: { id: "confira-sua-compreensao", title: "7. Confira sua compreensão" },
+  prepareDomainTests: { id: "declare-os-testes-do-dominio", title: "5. Declare os testes do domínio" },
+  testDomain: { id: "teste-id-e-nome", title: "6. Teste ID e nome" },
+  chapter5: { id: "confira-esta-versao", title: "7. Confira esta versão" },
+  chapter6: { id: "confira-os-arquivos-da-aula", title: "8. Confira os arquivos da aula" },
+  chapter7: { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
 }
 
 export default function ListDomainLesson() {
@@ -79,7 +81,7 @@ fn main() {}
               <p>Exponha o módulo <code>domain</code> da feature para que os casos de uso possam importar seus tipos nas próximas aulas.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/domain/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/domain/mod.rs" checkpoint>{`pub mod list;
+              <Code language="rust" path="src/features/list/domain/mod.rs">{`pub mod list;
 pub mod list_id;
 pub mod list_name;
 `}</Code>
@@ -118,33 +120,9 @@ impl fmt::Display for ListId {
         self.0.fmt(formatter)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::domain::list_id::*;
-
-    #[test]
-    fn parses_and_formats_a_uuid_without_changing_its_identity() {
-        let value = "550e8400-e29b-41d4-a716-446655440000";
-        let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
-
-        assert_eq!(id.to_string(), value);
-
-        assert_eq!(
-            id.to_string()
-                .parse::<ListId>()
-                .expect("o ID formatado deveria poder ser interpretado novamente"),
-            id
-        );
-    }
-
-    #[test]
-    fn rejects_invalid_uuid() {
-        assert!("invalid-id".parse::<ListId>().is_err());
-    }
-}
 `}</Code>
               <p>FromStr permite escrever value.parse::&lt;ListId&gt;(). Display permite apresentar o mesmo ID em texto. O Uuid continua dentro do newtype.</p>
+              <p>O atributo <code>derive</code> gera as implementações que o ID precisa. <code>Debug</code> permite inspecioná-lo com <code>format!("&#123;id:?&#125;")</code>. <code>Clone</code> permite chamar <code>id.clone()</code>, e <code>Copy</code> permite escrever <code>let outro = id;</code> e continuar usando <code>id</code>. <code>PartialEq</code> disponibiliza <code>id == outro</code>. <code>Eq</code> indica que a igualdade é total para o tipo.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/domain/list_name.rs</code>}>
               <Code language="rust" path="src/features/list/domain/list_name.rs" checkpoint>{`use thiserror::Error;
@@ -196,47 +174,10 @@ impl TryFrom<String> for ListName {
         Ok(Self(name))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::features::list::domain::list_name::*;
-
-    #[test]
-    fn trims_name_and_preserves_internal_spaces() {
-        let name = ListName::try_from("  Compras  da semana  ".to_string())
-            .expect("o nome de teste deveria ser válido");
-
-        assert_eq!(name.as_str(), "Compras  da semana");
-    }
-
-    #[test]
-    fn rejects_empty_and_whitespace_only_names() {
-        for value in ["", " ", "\\t\\n"] {
-            assert!(matches!(
-                ListName::try_from(value.to_string()),
-                Err(ListNameError::Empty)
-            ));
-        }
-    }
-
-    #[test]
-    fn enforces_unicode_length_after_trimming() {
-        let text = "á".repeat(ListName::MAX_LENGTH);
-
-        let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
-
-        assert_eq!(name.as_str(), text);
-
-        assert!(matches!(
-            ListName::try_from(format!("{text}á")),
-            Err(ListNameError::TooLong)
-        ));
-    }
-}
 `}</Code>
               <p>TryFrom&lt;String&gt; só constrói ListName se a validação passar. chars().count() conta valores Unicode após trim, em vez de contar os bytes da string.</p>
             </Subchapter>
-            <Glossary terms={["newtype", "uuid", "fallible_conversion", "thiserror", "result", "domain_validation", "strings"]} />
+            <Glossary terms={["newtype", "uuid", "fallible_conversion", "thiserror", "result", "domain_validation", "strings", "debug", "clone"]} />
           </Chapter>
           <Chapter {...chapters.chapter4}>
             <p>Com os dois tipos disponíveis, monte a lista com seu ID e um nome validado. A entidade recebe os valores já tipados.</p>
@@ -253,6 +194,95 @@ pub struct List {
             </Subchapter>
             <Glossary terms={["newtype", "domain_validation", "ownership"]} />
           </Chapter>
+          <Chapter {...chapters.prepareDomainTests}>
+            <p>Com os tipos e a entidade prontos, declare a suíte que vai conferir as regras do domínio.</p>
+            <Code language="bash">{`mkdir -p src/features/list/domain/tests
+`}</Code>
+            <p>A pasta reúne um arquivo de teste para cada tipo.</p>
+            <Subchapter title={<code>src/features/list/domain/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/mod.rs" checkpoint>{`pub mod list;
+pub mod list_id;
+pub mod list_name;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente <code>mod tests;</code> no fim. <code>#[cfg(test)]</code> carrega a suíte ao compilar os testes.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/domain/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/tests/mod.rs" checkpoint>{`mod list_id;
+mod list_name;
+`}</Code>
+              <p>Declare os arquivos dos cenários antes de escrevê-los.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test", "tests"]} />
+          </Chapter>
+          <Chapter {...chapters.testDomain}>
+            <p>Com os módulos declarados, teste primeiro o ID e o nome. Esses tipos validam os valores antes de montar a entidade.</p>
+            <Subchapter title={<code>src/features/list/domain/tests/list_id.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/tests/list_id.rs" checkpoint>{`use crate::features::list::domain::list_id::*;
+
+#[test]
+fn parses_and_formats_a_uuid_without_changing_its_identity() {
+    let value = "550e8400-e29b-41d4-a716-446655440000";
+    let id: ListId = value.parse().expect("o UUID de teste deveria ser válido");
+
+    assert_eq!(id.to_string(), value);
+
+    assert_eq!(
+        id.to_string()
+            .parse::<ListId>()
+            .expect("o ID formatado deveria poder ser interpretado novamente"),
+        id
+    );
+}
+
+#[test]
+fn rejects_invalid_uuid() {
+    assert!("invalid-id".parse::<ListId>().is_err());
+}
+`}</Code>
+              <p>Os testes conferem que um UUID válido mantém sua identidade no caminho de ida e volta e que um texto inválido produz erro.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/domain/tests/list_name.rs</code>}>
+              <Code language="rust" path="src/features/list/domain/tests/list_name.rs" checkpoint>{`use crate::features::list::domain::list_name::*;
+
+#[test]
+fn trims_name_and_preserves_internal_spaces() {
+    let name = ListName::try_from("  Compras  da semana  ".to_string())
+        .expect("o nome de teste deveria ser válido");
+
+    assert_eq!(name.as_str(), "Compras  da semana");
+}
+
+#[test]
+fn rejects_empty_and_whitespace_only_names() {
+    for value in ["", " ", "\\t\\n"] {
+        assert!(matches!(
+            ListName::try_from(value.to_string()),
+            Err(ListNameError::Empty)
+        ));
+    }
+}
+
+#[test]
+fn enforces_unicode_length_after_trimming() {
+    let text = "á".repeat(ListName::MAX_LENGTH);
+
+    let name = ListName::try_from(format!("  {text}  ")).expect("o limite deveria ser aceito");
+
+    assert_eq!(name.as_str(), text);
+
+    assert!(matches!(
+        ListName::try_from(format!("{text}á")),
+        Err(ListNameError::TooLong)
+    ));
+}
+`}</Code>
+              <p>Os cenários conferem o corte de espaços nas pontas, a rejeição de nomes vazios e a contagem de caracteres Unicode.</p>
+            </Subchapter>
+            <Glossary terms={["tests", "newtype", "fallible_conversion", "domain_validation", "strings", "unwrap"]} />
+          </Chapter>
           <Chapter {...chapters.chapter5}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>
             <p>Na pasta lists-and-tasks, confira a formatação dos arquivos e execute os testes desta versão.</p>
@@ -265,8 +295,9 @@ pub struct List {
             <Glossary terms={["cargo_commands", "tests"]} />
           </Chapter>
           <Chapter {...chapters.chapter6}>
-            <p>A árvore destaca os arquivos criados ou substituídos nesta aula. Mantenha os demais arquivos das etapas anteriores.</p>
+            <p>Confira os caminhos usados nesta aula. Mantenha os arquivos das etapas anteriores.</p>
             <Code language="text">{`lists-and-tasks/
+├── Cargo.lock
 ├── Cargo.toml
 └── src/
     ├── features/
@@ -275,7 +306,11 @@ pub struct List {
     │   │   │   ├── list.rs
     │   │   │   ├── list_id.rs
     │   │   │   ├── list_name.rs
-    │   │   │   └── mod.rs
+    │   │   │   ├── mod.rs
+    │   │   │   └── tests/
+    │   │   │       ├── list_id.rs
+    │   │   │       ├── list_name.rs
+    │   │   │       └── mod.rs
     │   │   └── mod.rs
     │   └── mod.rs
     └── main.rs
@@ -283,6 +318,7 @@ pub struct List {
             <Glossary terms={["modules", "cargo_artifacts"]} />
           </Chapter>
           <Chapter {...chapters.chapter7}>
+            <p>Com o domínio testado, revise o papel dos newtypes e a validação do nome.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>
         </LessonBody>

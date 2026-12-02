@@ -43,7 +43,7 @@ function highlightedLines(code: string, language: Exclude<Language, "text">) {
   })
 }
 
-function SnippetContent(props: Snippet & { label: string; numbered?: boolean }) {
+function SnippetContent(props: Snippet & { label: string; numbered?: boolean; wrap?: boolean }) {
   const lines = createMemo(() => {
     const code = props.children.replace(/\r?\n$/, "")
     return props.language === "text" ? code.split("\n") : highlightedLines(code, props.language)
@@ -54,6 +54,7 @@ function SnippetContent(props: Snippet & { label: string; numbered?: boolean }) 
       role="region"
       aria-label={props.label}
       lineNumbers={props.numbered}
+      wrap={props.wrap}
       class="syntax-highlight max-h-[31.5rem] bg-editor px-3 py-3 text-sm leading-[1.65] text-editor-text scheme-dark focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-editor-accent"
     >
       <For each={lines()}>{(line) => (
@@ -88,10 +89,15 @@ export function Code(props: Snippet & { path?: string; checkpoint?: true }) {
   )
 }
 
-export function CodeExample(props: Snippet) {
+export function CodeExample(props: Snippet & { title?: string }) {
   return (
-    <CodeBlock class="mt-4 rounded-lg bg-editor">
-      <SnippetContent language={props.language} label="Exemplo do glossário">{props.children}</SnippetContent>
+    <CodeBlock class={props.title ? "rounded-lg border-rust-line bg-editor" : "mt-4 rounded-lg bg-editor"}>
+      <Show when={props.title}>
+        <CodeBlockHeader class="border-b border-rust-line bg-rust-tint px-3 py-2.5">
+          <CodeBlockTitle class="font-semibold whitespace-normal wrap-anywhere text-ink">{props.title}</CodeBlockTitle>
+        </CodeBlockHeader>
+      </Show>
+      <SnippetContent language={props.language} label={props.title ?? "Exemplo do glossário"} wrap={Boolean(props.title)}>{props.children}</SnippetContent>
     </CodeBlock>
   )
 }

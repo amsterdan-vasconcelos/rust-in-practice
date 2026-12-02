@@ -203,9 +203,21 @@ export const reviews = {
     },
     {
       prompt: "O que o CORS configura nesta API?",
-      options: ["Sim, substitui o token se o host estiver permitido", "Sim, converte a origem em UserId", "CORS controla o acesso de páginas de outras origens"],
+      options: ["A lista de destinos aceitos no cabeçalho Host", "O nível de logs usado pelo servidor", "As origens que o navegador pode autorizar a acessar a API"],
       correct: 2,
       explanation: "O navegador aplica CORS. A aplicação ainda autentica o usuário e verifica a propriedade.",
+    },
+    {
+      prompt: "O que acontece quando DATABASE_PATH está presente, mas contém só espaços?",
+      options: ["A API usa todo.db", "A configuração devolve EmptyDatabasePath", "A API usa um banco em memória"],
+      correct: 1,
+      explanation: "O valor presente chega ao validador como Some. O validador aplica trim, detecta que o caminho está vazio e devolve um erro.",
+    },
+    {
+      prompt: "O que a camada de hosts devolve para um destino válido que ficou fora da lista permitida?",
+      options: ["403 com host_not_allowed", "400 com invalid_host", "408 com request_timeout"],
+      correct: 0,
+      explanation: "Um destino válido passa pela leitura da autoridade. O status 403 vem depois, quando o hostname fica fora da lista de destinos permitidos.",
     },
   ],
   "database": [

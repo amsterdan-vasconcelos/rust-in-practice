@@ -35,10 +35,10 @@ const groups = [
         load: () => import("./list-application"),
       },
       {
-        id: "03-list-turso",
-        title: "Persista listas com Turso local",
+        id: "03-list-sqlite",
+        title: "Persista listas com SQLite e SQLx",
         expectedTests: 37,
-        load: () => import("./list-turso"),
+        load: () => import("./list-sqlite"),
       },
       {
         id: "04-list-services",
@@ -70,10 +70,10 @@ const groups = [
         load: () => import("./task-application"),
       },
       {
-        id: "08-task-turso",
+        id: "08-task-sqlite",
         title: "Persista tarefas e preserve o vínculo com a lista",
         expectedTests: 102,
-        load: () => import("./task-turso"),
+        load: () => import("./task-sqlite"),
       },
       {
         id: "09-task-services",

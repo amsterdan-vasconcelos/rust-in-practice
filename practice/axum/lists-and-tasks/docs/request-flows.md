@@ -8,7 +8,7 @@
 2. ApiJson<CreateListRequest> usa Json para desserializar. IntoCommand chama ListName::try_from, aplicando trim e validação.
 3. O handler recebe o ListName e chama state.lists.create.execute(name).
 4. CreateList gera ListId e reúne os campos da entidade List. Chama ListRepository::save.
-5. TursoListRepository encaminha para save_list, que conecta e executa INSERT parametrizado.
+5. SqliteListRepository encaminha para save_list, que executa o INSERT parametrizado pelo pool.
 6. A entidade volta ao handler. From<List> para ListResponse consome o nome e formata o ID.
 7. A resposta é 201 com JSON. Uma entrada inválida é rejeitada antes da chamada de persistência.
 
@@ -20,8 +20,8 @@ sequenceDiagram
     participant E as ApiJson e IntoCommand
     participant H as Handler
     participant U as CreateTask
-    participant R as TursoTaskRepository
-    participant D as Turso local
+    participant R as SqliteTaskRepository
+    participant D as SQLite local
     C->>E: JSON com list_id, name e description
     E->>E: ListId, TaskName e TaskDescription
     E->>H: CreateTaskCommand
@@ -71,4 +71,4 @@ Banco Busy/BusySnapshot → RepositoryError::Busy → 503 service_unavailable
 Falha de leitura ou restrição inesperada → RepositoryError → 500 internal_error
 ```
 
-From permite que ? atravesse essas conversões; ? sozinho não escolhe um status HTTP. As implementações From que conectam erro de negócio a HTTP ficam em infra/http da feature. As que conectam turso::Error aos erros de repositório ficam em infra/repositories/turso. Não há Box, #[source] nem impressão de causas originais nesses caminhos.
+From permite que ? atravesse essas conversões; ? sozinho não escolhe um status HTTP. As implementações From que conectam erro de negócio a HTTP ficam em infra/http da feature. As que conectam sqlx::Error aos erros de repositório ficam em infra/repositories/sqlite. Não há Box, #[source] nem impressão de causas originais nesses caminhos.

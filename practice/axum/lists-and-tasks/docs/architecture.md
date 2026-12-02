@@ -10,18 +10,18 @@ A organização por feature reúne o que pertence ao mesmo assunto. Dentro de ca
 flowchart LR
     Main[main e AppState] --> Services[infra/services de cada feature]
     Services --> Cases[app/usecases]
-    Services --> Turso[infra/repositories/turso da feature]
+    Services --> SQLite[infra/repositories/sqlite da feature]
     HTTP[infra/http da feature] --> Cases
     HTTP --> Adapters[infra/http global]
     Cases --> Traits[app/interfaces]
     Cases --> Domain[domain]
     Cases --> Shared[shared/pagination]
-    Turso --> Traits
-    Turso --> Domain
-    Turso --> DB[infra/database/turso]
+    SQLite --> Traits
+    SQLite --> Domain
+    SQLite --> DB[infra/database/sqlite]
 ```
 
-A trait está em app: ela declara o que o caso de uso precisa. O adaptador Turso implementa essa trait; o caso de uso não importa Turso. A aplicação e o domínio não importam Axum, serde, Toasty ou Turso. thiserror e uuid são auxiliares usados nos valores e erros Rust, sem escolher HTTP ou banco. Tokio aparece nos testes async da aplicação, não no código dos seus casos de uso.
+A trait está em app: ela declara o que o caso de uso precisa. O adaptador SQLite implementa essa trait; o caso de uso não importa SQLite. A aplicação e o domínio não importam Axum, serde, SQLx ou SQLite. thiserror e uuid são auxiliares usados nos valores e erros Rust, sem escolher HTTP ou banco. Tokio aparece nos testes async da aplicação, não no código dos seus casos de uso.
 
 Há uma dependência explícita entre features: Task contém ListId. Isso representa o vínculo do negócio. Não existe uma promessa de isolamento total entre list e task.
 
@@ -86,7 +86,7 @@ src/
 │   │   │   │   └── update_list.rs
 │   │   │   ├── repositories/
 │   │   │   │   ├── mod.rs
-│   │   │   │   └── turso/
+│   │   │   │   └── sqlite/
 │   │   │   │       ├── tests/
 │   │   │   │       │   ├── deletes.rs
 │   │   │   │       │   ├── mod.rs
@@ -102,7 +102,7 @@ src/
 │   │   │   │       ├── list_row.rs
 │   │   │   │       ├── mod.rs
 │   │   │   │       ├── save_list.rs
-│   │   │   │       ├── turso_list_repository.rs
+│   │   │   │       ├── sqlite_list_repository.rs
 │   │   │   │       └── update_list.rs
 │   │   │   ├── mod.rs
 │   │   │   └── services.rs
@@ -144,7 +144,7 @@ src/
 │   │   │   │   └── update_task.rs
 │   │   │   ├── repositories/
 │   │   │   │   ├── mod.rs
-│   │   │   │   └── turso/
+│   │   │   │   └── sqlite/
 │   │   │   │       ├── tests/
 │   │   │   │       │   ├── deletes.rs
 │   │   │   │       │   ├── mod.rs
@@ -159,7 +159,7 @@ src/
 │   │   │   │       ├── mod.rs
 │   │   │   │       ├── save_task.rs
 │   │   │   │       ├── task_row.rs
-│   │   │   │       ├── turso_task_repository.rs
+│   │   │   │       ├── sqlite_task_repository.rs
 │   │   │   │       └── update_task.rs
 │   │   │   ├── mod.rs
 │   │   │   └── services.rs
@@ -174,7 +174,7 @@ src/
 │   │   └── path.rs
 │   ├── database/
 │   │   ├── mod.rs
-│   │   └── turso/
+│   │   └── sqlite/
 │   │       ├── connection.rs
 │   │       ├── error.rs
 │   │       ├── migrations/
@@ -206,21 +206,21 @@ src/
 | features/*/app/usecases | Orquestração com um repositório genérico R |
 | features/*/infra/services.rs | Seleção do repositório concreto e montagem dos casos de uso |
 | features/*/infra/http | DTOs de request/response, handlers, rotas e conversões de erro da feature |
-| features/*/infra/repositories/turso | Modelos Toasty, SQL parametrizado, implementação da trait e conversões de erro do driver |
+| features/*/infra/repositories/sqlite | Mapeadores de linhas do SQLx, SQL parametrizado, implementação da trait e conversões de erro do driver |
 | [src/infra/http](../src/infra/http/mod.rs) | ApiJson, ApiPath, ApiPagination, PageResponse e ApiError |
-| [src/infra/database/turso/connection.rs](../src/infra/database/turso/connection.rs) | Abertura e configuração de cada conexão |
+| [src/infra/database/sqlite/connection.rs](../src/infra/database/sqlite/connection.rs) | Abertura e configuração de cada conexão |
 | [src/shared/pagination.rs](../src/shared/pagination.rs) | Validação de limites e construção de Page<T> |
 
 ## Organização de módulos e imports
 
-Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da pasta: app/mod.rs, app/tests/mod.rs, app/tests/pagination/mod.rs e infra/database/turso/mod.rs. Um módulo simples pode continuar em um arquivo, como shared/pagination.rs. Um pequeno bloco #[cfg(test)] inline não exige criar uma pasta só para ele.
+Quando um módulo possui subarquivos, seu ponto de entrada é mod.rs dentro da pasta: app/mod.rs, app/tests/mod.rs, app/tests/pagination/mod.rs e infra/database/sqlite/mod.rs. Um módulo simples pode continuar em um arquivo, como shared/pagination.rs. Um pequeno bloco #[cfg(test)] inline não exige criar uma pasta só para ele.
 
 Os imports que começam em crate são agrupados em um use por escopo quando possível. list_routes e task_routes são aliases para os módulos de rotas, deixando a composição legível sem conflito entre as funções router.
 
-Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios Turso, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de teste ficam em módulos privados e usam `pub` para que os módulos de teste vizinhos possam chamá-los. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
+Nesta API usamos pub para simplificar a aula, em vez de pub(crate). Isso não torna os campos internos dos newtypes públicos. Nas operações dos repositórios SQLite, as funções usam `pub` dentro de módulos privados declarados com `mod`. Os imports dos modelos de linha partem de `crate::`. Os helpers de teste ficam em módulos privados e usam `pub` para que os módulos de teste vizinhos possam chamá-los. O projeto continua binário: não há lib.rs nem contrato de biblioteca publicado para outras crates.
 
 ## Montagem e compartilhamento
 
-AppState é clonável porque seus campos são Arc. Os serviços montam casos de uso com tipos concretos, por exemplo CreateTask<TursoTaskRepository>. Cada serviço cria um repositório concreto e o clona para os casos de uso. Todos os clones compartilham o mesmo `toasty::Db` e seu pool de conexões. Operações com SQL explícito usam a função `connect` para configurar chaves estrangeiras.
+AppState é clonável porque seus campos são Arc. Os serviços montam casos de uso com tipos concretos, por exemplo CreateTask<SqliteTaskRepository>. Cada serviço cria um repositório concreto e o clona para os casos de uso. Todos os clones compartilham o mesmo `SqlitePool`. Ao abrir uma conexão, o pool garante que as chaves estrangeiras estejam ativas.
 
 A composição fica na borda. Nenhum caso de uso precisa descobrir AppState, porta TCP ou caminho de arquivo. Leia o [fluxo completo](request-flows.md) antes de usar a árvore como roteiro de execução: a árvore representa responsabilidades, não uma ordem automática de chamadas.

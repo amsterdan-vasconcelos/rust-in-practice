@@ -38,7 +38,7 @@ limit entre 1 e 100, default 50; offset u32, default 0. O registro adicional per
 
 ## Banco e execução
 
-Um arquivo local no diretório de execução, pool interno do Toasty e scripts iniciais idempotentes. A inicialização não envolve todos os scripts numa transação única. Os testes em disco verificam preservação de dados, mas não tornam a API uma solução de migração para qualquer esquema antigo.
+O SQLx abre o arquivo local e usa um pool de uma conexão com chaves estrangeiras ativas. A inicialização executa os scripts idempotentes em uma transação. Os testes em disco conferem a preservação de dados de um esquema compatível.
 
 ## Limites que precisam aparecer no futuro site
 

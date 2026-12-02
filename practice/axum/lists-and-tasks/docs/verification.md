@@ -13,7 +13,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test -- --list
 ```
 
-Resultado esperado desta base: **128 testes aprovados**, formatação correta e Clippy sem avisos. Os testes HTTP usam Tower; a suíte também contém testes do Turso em memória e três testes da abertura/conexões, incluindo arquivos em disco.
+Resultado esperado desta base: **128 testes aprovados**, formatação correta e Clippy sem avisos. Os testes HTTP usam Tower; a suíte também contém testes do SQLite em memória e três testes da abertura/conexões, incluindo arquivos em disco.
 
 ## Reconstruir as aulas
 
@@ -58,12 +58,12 @@ A aula de ambiente vem antes da criação do pacote e fica fora da contagem de c
 | 00-project | 0 |
 | 01-list-domain | 5 |
 | 02-list-application | 25 |
-| 03-list-turso | 37 |
+| 03-list-sqlite | 37 |
 | 04-list-services | 38 |
 | 05-list-http | 54 |
 | 06-task-domain | 62 |
 | 07-task-application | 77 |
-| 08-task-turso | 102 |
+| 08-task-sqlite | 102 |
 | 09-task-services | 103 |
 | 10-task-http | 128 |
 | 11-quality | 128 |
@@ -82,4 +82,4 @@ Confirme links locais, nomes de arquivos com mod.rs e tabelas de rotas antes de 
 
 ## Organização dos testes
 
-A existência de tests.rs em um arquivo folha não é um erro: `infra/database/turso/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.
+A existência de tests.rs em um arquivo folha não é um erro: `infra/database/sqlite/tests.rs` não tem uma pasta tests/ correspondente. Quando há subarquivos, os testes usam tests/mod.rs. A organização documentada distingue testes inline, módulos por operação e helpers de preparação.

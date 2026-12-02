@@ -40,26 +40,26 @@ pub mod services;
               <p>O módulo <code>services</code> passa a ser público para que o estado HTTP possa construir <code>TaskServices</code> com o repositório já disponível.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
+    pub delete: DeleteTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
 
         Self {
             create: CreateTask::new(repository.clone()),
@@ -80,7 +80,7 @@ mod tests {
                 infra::services::*,
             },
         },
-        infra::database::turso::connection::open_database,
+        infra::database::sqlite::connection::open_database,
     };
 
     #[tokio::test]
@@ -118,7 +118,7 @@ mod tests {
 `}</Code>
               <p><code>TaskServices::new</code> repassa o mesmo banco aos casos de uso. O teste cria uma tarefa e a encontra pelo serviço de listagem, confirmando que ambos usam a mesma base.</p>
             </Subchapter>
-            <Glossary terms={["clone", "generics", "trait", "toasty", "memory_db", "sql_parameters", "tokio", "tests", "unwrap"]} />
+            <Glossary terms={["clone", "generics", "trait", "sqlx", "memory_db", "sql_parameters", "tokio", "tests", "unwrap"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>

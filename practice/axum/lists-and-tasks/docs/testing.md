@@ -10,18 +10,18 @@ A base tem **128 funções de teste executadas pelo Cargo**. Esse número inclui
 | --- | --- | --- |
 | features/*/domain, inline | Newtypes, normalização, limites e UUIDs | HTTP ou SQL |
 | features/*/app/usecases | Orquestração, ausência versus falha e paginação com fake | Compatibilidade com driver/schema reais |
-| features/*/infra/repositories/turso/tests | SQL real, linhas e valores, mapeamento e restrições | Rede TCP, carga ou concorrência de produção |
+| features/*/infra/repositories/sqlite/tests | SQL real, linhas e valores, mapeamento e restrições | Rede TCP, carga ou concorrência de produção |
 | features/*/infra/services | Montagem concreta e compartilhamento da base | Todos os cenários de cada caso de uso |
 | infra/http, inline | Conversão de extratores e formato de erros sem features | Router completo com autenticação/configuração inexistentes |
-| app/tests | Rotas reais, extratores, serviços e Turso em memória | Servidor em uma porta de rede |
-| infra/database/turso/tests.rs | Base antiga, reabertura em disco e FK por conexão | Histórico de migrations para esquemas arbitrários |
+| app/tests | Rotas reais, extratores, serviços e SQLite em memória | Servidor em uma porta de rede |
+| infra/database/sqlite/tests.rs | Base antiga, reabertura em disco e FK por conexão | Histórico de migrations para esquemas arbitrários |
 | shared/pagination, inline | Defaults, limites, registro extra e truncate | Interpretação de query ou LIMIT/OFFSET no SQL |
 
 ## Organização e fixtures
 
 Os módulos com subarquivos usam tests/mod.rs. app/tests separa lists, tasks, errors e pagination. Os casos de uso de task também usam arquivos por operação; os de list têm blocos inline pequenos e um test_repository compartilhado. Testes de domínio permanecem inline, próximos das regras que explicam.
 
-support prepara dados necessários ao cenário, sem realizar escondido as verificações principais de outra operação. No Turso de tarefas, saved_task grava por repositório e confere o pré-requisito Created; as verificações de colunas estão em saves.rs. A camada de aplicação não chama Turso para comprovar sua regra. A camada SQL chama o adaptador diretamente, não precisa executar o caso de uso para toda fixture.
+support prepara dados necessários ao cenário, sem realizar escondido as verificações principais de outra operação. No SQLite de tarefas, saved_task grava por repositório e confere o pré-requisito Created; as verificações de colunas estão em saves.rs. A camada de aplicação não chama SQLite para comprovar sua regra. A camada SQL chama o adaptador diretamente, não precisa executar o caso de uso para toda fixture.
 
 Fakes não são bancos completos. Eles implementam o contrato necessário aos casos de uso, guardam valores em memória e permitem simular Persistence. O fake de tarefas verifica unavailable em todos os métodos. A categoria de erro técnico não deve virar ausência de lista. Falhas de validação são exercitadas nos newtypes e nos extratores, pois os casos de uso recebem valores já validados.
 
@@ -57,12 +57,12 @@ Execute na raiz de lists-and-tasks. A partir da raiz do repositório, use `--man
 | --- | --- |
 | Domínio de listas | 5 |
 | Aplicação de listas | 15 |
-| Turso de listas | 12 |
+| SQLite de listas | 12 |
 | Serviços de listas | 1 |
 | HTTP local da feature list | 1 |
 | Domínio de tarefas | 8 |
 | Aplicação de tarefas | 15 |
-| Turso de tarefas | 22 |
+| SQLite de tarefas | 22 |
 | Serviços de tarefas | 1 |
 | HTTP composto em app | 34 |
 | Adaptadores HTTP globais | 6 |
@@ -108,21 +108,21 @@ features::list::app::usecases::update_list::tests::returns_none_for_missing_id
 features::list::app::usecases::update_list::tests::updates_existing_list_name
 ```
 
-### Turso de listas — 12
+### SQLite de listas — 12
 
 ```text
-features::list::infra::repositories::turso::tests::deletes::delete_returns_not_found_for_missing_id
-features::list::infra::repositories::turso::tests::deletes::deletes_existing_list
-features::list::infra::repositories::turso::tests::queries::finds_list_by_id
-features::list::infra::repositories::turso::tests::queries::finds_saved_lists
-features::list::infra::repositories::turso::tests::queries::rejects_invalid_data_from_database
-features::list::infra::repositories::turso::tests::queries::returns_empty_when_no_lists_exist
-features::list::infra::repositories::turso::tests::queries::returns_none_for_missing_id
-features::list::infra::repositories::turso::tests::query_plans::listing_uses_its_composite_index
-features::list::infra::repositories::turso::tests::saves::rejects_a_duplicate_list_id
-features::list::infra::repositories::turso::tests::saves::saves_a_list_in_turso
-features::list::infra::repositories::turso::tests::updates::update_returns_not_found_for_missing_id
-features::list::infra::repositories::turso::tests::updates::updates_list_name
+features::list::infra::repositories::sqlite::tests::deletes::delete_returns_not_found_for_missing_id
+features::list::infra::repositories::sqlite::tests::deletes::deletes_existing_list
+features::list::infra::repositories::sqlite::tests::queries::finds_list_by_id
+features::list::infra::repositories::sqlite::tests::queries::finds_saved_lists
+features::list::infra::repositories::sqlite::tests::queries::rejects_invalid_data_from_database
+features::list::infra::repositories::sqlite::tests::queries::returns_empty_when_no_lists_exist
+features::list::infra::repositories::sqlite::tests::queries::returns_none_for_missing_id
+features::list::infra::repositories::sqlite::tests::query_plans::listing_uses_its_composite_index
+features::list::infra::repositories::sqlite::tests::saves::rejects_a_duplicate_list_id
+features::list::infra::repositories::sqlite::tests::saves::saves_a_list_in_sqlite
+features::list::infra::repositories::sqlite::tests::updates::update_returns_not_found_for_missing_id
+features::list::infra::repositories::sqlite::tests::updates::updates_list_name
 ```
 
 ### Serviços de listas — 1
@@ -170,31 +170,31 @@ features::task::app::usecases::tests::update_task::removes_previous_description
 features::task::app::usecases::tests::update_task::updates_only_requested_task_and_preserves_identity
 ```
 
-### Turso de tarefas — 21
+### SQLite de tarefas — 22
 
 ```text
-features::task::infra::repositories::turso::tests::deletes::deletes_only_requested_task_and_keeps_list
-features::task::infra::repositories::turso::tests::deletes::deleting_list_cascades_to_tasks
-features::task::infra::repositories::turso::tests::deletes::missing_task_returns_not_found
-features::task::infra::repositories::turso::tests::queries::deleted_list_returns_none_instead_of_empty_tasks
-features::task::infra::repositories::turso::tests::queries::excludes_tasks_from_other_lists
-features::task::infra::repositories::turso::tests::queries::existing_list_without_tasks_returns_empty
-features::task::infra::repositories::turso::tests::queries::missing_list_returns_none
-features::task::infra::repositories::turso::tests::queries::reads_absent_description
-features::task::infra::repositories::turso::tests::queries::reads_all_tasks_in_name_order
-features::task::infra::repositories::turso::tests::queries::reads_description
-features::task::infra::repositories::turso::tests::queries::rejects_stored_description_above_domain_limit
-features::task::infra::repositories::turso::tests::query_plans::listing_uses_its_composite_index
-features::task::infra::repositories::turso::tests::saves::creating_task_after_list_deletion_returns_list_not_found
-features::task::infra::repositories::turso::tests::saves::foreign_key_still_rejects_direct_insert_without_list
-features::task::infra::repositories::turso::tests::saves::save_reports_missing_list_without_inserting_task
-features::task::infra::repositories::turso::tests::saves::saves_task_with_description
-features::task::infra::repositories::turso::tests::saves::saves_task_without_description
-features::task::infra::repositories::turso::tests::saves::saving_duplicate_task_remains_a_constraint_error
-features::task::infra::repositories::turso::tests::updates::missing_task_returns_none
-features::task::infra::repositories::turso::tests::updates::removes_description
-features::task::infra::repositories::turso::tests::updates::rolls_back_update_when_the_returned_task_is_invalid
-features::task::infra::repositories::turso::tests::updates::updates_name_and_description
+features::task::infra::repositories::sqlite::tests::deletes::deletes_only_requested_task_and_keeps_list
+features::task::infra::repositories::sqlite::tests::deletes::deleting_list_cascades_to_tasks
+features::task::infra::repositories::sqlite::tests::deletes::missing_task_returns_not_found
+features::task::infra::repositories::sqlite::tests::queries::deleted_list_returns_none_instead_of_empty_tasks
+features::task::infra::repositories::sqlite::tests::queries::excludes_tasks_from_other_lists
+features::task::infra::repositories::sqlite::tests::queries::existing_list_without_tasks_returns_empty
+features::task::infra::repositories::sqlite::tests::queries::missing_list_returns_none
+features::task::infra::repositories::sqlite::tests::queries::reads_absent_description
+features::task::infra::repositories::sqlite::tests::queries::reads_all_tasks_in_name_order
+features::task::infra::repositories::sqlite::tests::queries::reads_description
+features::task::infra::repositories::sqlite::tests::queries::rejects_stored_description_above_domain_limit
+features::task::infra::repositories::sqlite::tests::query_plans::listing_uses_its_composite_index
+features::task::infra::repositories::sqlite::tests::saves::creating_task_after_list_deletion_returns_list_not_found
+features::task::infra::repositories::sqlite::tests::saves::foreign_key_still_rejects_direct_insert_without_list
+features::task::infra::repositories::sqlite::tests::saves::save_reports_missing_list_without_inserting_task
+features::task::infra::repositories::sqlite::tests::saves::saves_task_with_description
+features::task::infra::repositories::sqlite::tests::saves::saves_task_without_description
+features::task::infra::repositories::sqlite::tests::saves::saving_duplicate_task_remains_a_constraint_error
+features::task::infra::repositories::sqlite::tests::updates::missing_task_returns_none
+features::task::infra::repositories::sqlite::tests::updates::removes_description
+features::task::infra::repositories::sqlite::tests::updates::rolls_back_update_when_the_returned_task_is_invalid
+features::task::infra::repositories::sqlite::tests::updates::updates_name_and_description
 ```
 
 ### Serviços de tarefas — 1
@@ -256,9 +256,9 @@ infra::http::path::tests::invalid_value_or_encoding_returns_json_bad_request
 ### Abertura e conexões do banco — 3
 
 ```text
-infra::database::turso::tests::each_connection_rejects_tasks_without_an_existing_list
-infra::database::turso::tests::initializes_legacy_database_without_losing_existing_lists
-infra::database::turso::tests::reopening_database_preserves_lists_and_tasks
+infra::database::sqlite::tests::each_connection_rejects_tasks_without_an_existing_list
+infra::database::sqlite::tests::initializes_legacy_database_without_losing_existing_lists
+infra::database::sqlite::tests::reopening_database_preserves_lists_and_tasks
 ```
 
 ### Paginação sem frameworks — 5

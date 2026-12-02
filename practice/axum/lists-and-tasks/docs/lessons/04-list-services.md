@@ -5,11 +5,11 @@
 ## Objetivos
 
 - Preencher o tipo genérico dos casos de uso
-- Compartilhar o `toasty::Db` entre repositórios concretos
+- Compartilhar o `SqlitePool` entre repositórios concretos
 
 ## Construção e decisões
 
-ListServices escolhe TursoListRepository e monta os cinco casos de uso. O construtor cria um TursoListRepository e entrega um clone aos primeiros casos de uso. O último recebe o repositório original. Todos compartilham o mesmo `toasty::Db`. O teste comprova que criar pelo serviço grava uma lista no banco. O servidor ainda não existe.
+ListServices escolhe SqliteListRepository e monta os cinco casos de uso. O construtor cria um SqliteListRepository e entrega um clone aos primeiros casos de uso. O último recebe o repositório original. Todos compartilham o mesmo `SqlitePool`. O teste comprova que criar pelo serviço grava uma lista no banco. O servidor ainda não existe.
 
 ## Comandos
 
@@ -35,27 +35,27 @@ A infraestrutura passa a expor `services` ao lado de `repositories` para que o e
 
 <!-- file: src/features/list/infra/services.rs -->
 ```rust
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::list::{
     app::usecases::{
         create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
         update_list::UpdateList,
     },
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
 };
 
 pub struct ListServices {
-    pub create: CreateList<TursoListRepository>,
-    pub get: GetList<TursoListRepository>,
-    pub list: ListLists<TursoListRepository>,
-    pub update: UpdateList<TursoListRepository>,
-    pub delete: DeleteList<TursoListRepository>,
+    pub create: CreateList<SqliteListRepository>,
+    pub get: GetList<SqliteListRepository>,
+    pub list: ListLists<SqliteListRepository>,
+    pub update: UpdateList<SqliteListRepository>,
+    pub delete: DeleteList<SqliteListRepository>,
 }
 
 impl ListServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoListRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteListRepository::new(database);
 
         Self {
             create: CreateList::new(repository.clone()),
@@ -71,32 +71,28 @@ impl ListServices {
 mod tests {
     use crate::{
         features::list::{domain::list_name::ListName, infra::services::*},
-        infra::database::turso::connection::open_database,
+        infra::database::sqlite::connection::open_database,
     };
-    use toasty::sql;
     #[tokio::test]
     async fn creates_and_persists_a_list_through_services() {
         let database = open_database(":memory:").await.unwrap();
-        let mut connection = crate::infra::database::turso::connection::connect(&database)
-            .await
-            .unwrap();
-        let services = ListServices::new(database);
+        let services = ListServices::new(database.clone());
         let list = services
             .create
             .execute(ListName::try_from("Compras".to_owned()).unwrap())
             .await
             .unwrap();
-        let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+        let name: String = sqlx::query_scalar("SELECT name FROM lists WHERE id = ?1")
             .bind(list.id.to_string())
-            .exec(&mut connection)
+            .fetch_one(&database)
             .await
             .unwrap();
-        assert_eq!(rows[0].as_record_unwrap()[0].as_str().unwrap(), "Compras");
+        assert_eq!(name, "Compras");
     }
 }
 ```
 
-`ListServices::new` cria um repositório Turso e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.
+`ListServices::new` cria um repositório SQLite e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.
 
 ## Verificação antes de avançar
 
@@ -116,17 +112,17 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 ### 1. O que ListServices::new recebe para montar os casos de uso?
 
 - **A.** Uma requisição HTTP completa
-- **B.** Um handle Db para montar o repositório Turso
+- **B.** Um pool SQLx para montar o repositório SQLite
 - **C.** Um vetor com todas as listas armazenadas
 
 <details>
 <summary>Ver resposta</summary>
 
-**B.** O construtor recebe o Db, cria o adaptador e entrega handles do repositório aos casos de uso.
+**B.** O construtor recebe o SqlitePool, cria o adaptador e entrega handles do repositório aos casos de uso.
 
 </details>
 
-### 2. O que acontece quando o repositório Turso é clonado para outro caso de uso?
+### 2. O que acontece quando o repositório SQLite é clonado para outro caso de uso?
 
 - **A.** A tabela é duplicada em memória
 - **B.** O novo serviço precisa aplicar todas as migrações de novo
@@ -148,6 +144,6 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 <details>
 <summary>Ver resposta</summary>
 
-**A.** O teste cria a lista pelo serviço e consulta o Turso para conferir o valor persistido.
+**A.** O teste cria a lista pelo serviço e consulta o SQLite para conferir o valor persistido.
 
 </details>

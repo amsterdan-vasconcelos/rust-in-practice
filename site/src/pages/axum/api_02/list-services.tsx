@@ -32,7 +32,7 @@ export default function ListServicesLesson() {
         <LessonBody>
           <p>Continue na pasta lists-and-tasks, a mesma que você criou no começo do curso. Crie os arquivos novos e substitua o conteúdo inteiro dos arquivos já existentes pelos blocos indicados.</p>
           <Chapter {...chapters.chapter1}>
-            <p>O contrato, os casos de uso e o adaptador já estão prontos. Agora ListServices escolhe o repositório Turso e entrega um clone a cada caso de uso. O teste chama o serviço e lê a tabela para conferir a gravação.</p>
+            <p>O contrato, os casos de uso e o adaptador já estão prontos. Agora ListServices escolhe o repositório SQLite e entrega um clone a cada caso de uso. O teste chama o serviço e lê a tabela para conferir a gravação.</p>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod repositories;
 pub mod services;
@@ -40,27 +40,27 @@ pub mod services;
               <p>A infraestrutura passa a expor <code>services</code> ao lado de <code>repositories</code> para que o estado HTTP possa instanciar <code>ListServices</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/services.rs" checkpoint>{`use toasty::Db;
+              <Code language="rust" path="src/features/list/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::list::{
     app::usecases::{
         create_list::CreateList, delete_list::DeleteList, get_list::GetList, list_lists::ListLists,
         update_list::UpdateList,
     },
-    infra::repositories::turso::turso_list_repository::TursoListRepository,
+    infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
 };
 
 pub struct ListServices {
-    pub create: CreateList<TursoListRepository>,
-    pub get: GetList<TursoListRepository>,
-    pub list: ListLists<TursoListRepository>,
-    pub update: UpdateList<TursoListRepository>,
-    pub delete: DeleteList<TursoListRepository>,
+    pub create: CreateList<SqliteListRepository>,
+    pub get: GetList<SqliteListRepository>,
+    pub list: ListLists<SqliteListRepository>,
+    pub update: UpdateList<SqliteListRepository>,
+    pub delete: DeleteList<SqliteListRepository>,
 }
 
 impl ListServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoListRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteListRepository::new(database);
 
         Self {
             create: CreateList::new(repository.clone()),
@@ -76,33 +76,29 @@ impl ListServices {
 mod tests {
     use crate::{
         features::list::{domain::list_name::ListName, infra::services::*},
-        infra::database::turso::connection::open_database,
+        infra::database::sqlite::connection::open_database,
     };
-    use toasty::sql;
     #[tokio::test]
     async fn creates_and_persists_a_list_through_services() {
         let database = open_database(":memory:").await.unwrap();
-        let mut connection = crate::infra::database::turso::connection::connect(&database)
-            .await
-            .unwrap();
-        let services = ListServices::new(database);
+        let services = ListServices::new(database.clone());
         let list = services
             .create
             .execute(ListName::try_from("Compras".to_owned()).unwrap())
             .await
             .unwrap();
-        let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+        let name: String = sqlx::query_scalar("SELECT name FROM lists WHERE id = ?1")
             .bind(list.id.to_string())
-            .exec(&mut connection)
+            .fetch_one(&database)
             .await
             .unwrap();
-        assert_eq!(rows[0].as_record_unwrap()[0].as_str().unwrap(), "Compras");
+        assert_eq!(name, "Compras");
     }
 }
 `}</Code>
-              <p><code>ListServices::new</code> cria um repositório Turso e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.</p>
+              <p><code>ListServices::new</code> cria um repositório SQLite e distribui clones do handle entre os casos de uso. O teste cria uma lista pelo serviço e consulta a mesma base para confirmar que o nome validado foi persistido.</p>
             </Subchapter>
-            <Glossary terms={["clone", "generics", "trait", "toasty", "memory_db", "tokio", "tests", "unwrap", "sql_parameters"]} />
+            <Glossary terms={["clone", "generics", "trait", "sqlx", "memory_db", "tokio", "tests", "unwrap", "sql_parameters"]} />
           </Chapter>
           <Chapter {...chapters.chapter2}>
             <p>Com os arquivos desta aula no lugar, execute os comandos abaixo.</p>

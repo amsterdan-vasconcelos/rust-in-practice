@@ -20,6 +20,16 @@
       "permanent": false
     },
     {
+      "source": "/listas-e-tarefas/list-turso",
+      "destination": "/listas-e-tarefas/list-sqlite",
+      "permanent": false
+    },
+    {
+      "source": "/listas-e-tarefas/task-turso",
+      "destination": "/listas-e-tarefas/task-sqlite",
+      "permanent": false
+    },
+    {
       "source": "/autenticacao-e-configuracao",
       "destination": "/autenticacao-e-configuracao/setup",
       "permanent": false

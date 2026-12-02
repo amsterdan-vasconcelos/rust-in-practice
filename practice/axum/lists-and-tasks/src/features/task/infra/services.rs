@@ -1,23 +1,23 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
+    pub delete: DeleteTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
 
         Self {
             create: CreateTask::new(repository.clone()),
@@ -38,7 +38,7 @@ mod tests {
                 infra::services::*,
             },
         },
-        infra::database::turso::connection::open_database,
+        infra::database::sqlite::connection::open_database,
     };
 
     #[tokio::test]

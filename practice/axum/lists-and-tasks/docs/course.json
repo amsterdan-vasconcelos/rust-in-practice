@@ -120,18 +120,17 @@
       ]
     },
     {
-      "id": "03-list-turso",
-      "slug": "03-list-turso",
+      "id": "03-list-sqlite",
+      "slug": "03-list-sqlite",
       "order": 4,
-      "title": "Persistência de listas com Turso local",
-      "document": "lessons/03-list-turso.md",
+      "title": "Persistência de listas com SQLite e SQLx",
+      "document": "lessons/03-list-sqlite.md",
       "prerequisites": [
         "02-list-application"
       ],
       "expected_tests": 37,
       "dependencies_added": [
-        "turso",
-        "toasty"
+        "sqlx"
       ],
       "learning_objectives": [
         "Abrir o banco somente na borda",
@@ -142,31 +141,31 @@
         "Cargo.toml",
         "src/features/list/infra/mod.rs",
         "src/features/list/infra/repositories/mod.rs",
-        "src/features/list/infra/repositories/turso/delete_list.rs",
-        "src/features/list/infra/repositories/turso/error.rs",
-        "src/features/list/infra/repositories/turso/find_list.rs",
-        "src/features/list/infra/repositories/turso/find_lists.rs",
-        "src/features/list/infra/repositories/turso/list_row.rs",
-        "src/features/list/infra/repositories/turso/mod.rs",
-        "src/features/list/infra/repositories/turso/save_list.rs",
-        "src/features/list/infra/repositories/turso/tests/deletes.rs",
-        "src/features/list/infra/repositories/turso/tests/mod.rs",
-        "src/features/list/infra/repositories/turso/tests/queries.rs",
-        "src/features/list/infra/repositories/turso/tests/query_plans.rs",
-        "src/features/list/infra/repositories/turso/tests/saves.rs",
-        "src/features/list/infra/repositories/turso/tests/support.rs",
-        "src/features/list/infra/repositories/turso/tests/updates.rs",
-        "src/features/list/infra/repositories/turso/turso_list_repository.rs",
-        "src/features/list/infra/repositories/turso/update_list.rs",
+        "src/features/list/infra/repositories/sqlite/delete_list.rs",
+        "src/features/list/infra/repositories/sqlite/error.rs",
+        "src/features/list/infra/repositories/sqlite/find_list.rs",
+        "src/features/list/infra/repositories/sqlite/find_lists.rs",
+        "src/features/list/infra/repositories/sqlite/list_row.rs",
+        "src/features/list/infra/repositories/sqlite/mod.rs",
+        "src/features/list/infra/repositories/sqlite/save_list.rs",
+        "src/features/list/infra/repositories/sqlite/tests/deletes.rs",
+        "src/features/list/infra/repositories/sqlite/tests/mod.rs",
+        "src/features/list/infra/repositories/sqlite/tests/queries.rs",
+        "src/features/list/infra/repositories/sqlite/tests/query_plans.rs",
+        "src/features/list/infra/repositories/sqlite/tests/saves.rs",
+        "src/features/list/infra/repositories/sqlite/tests/support.rs",
+        "src/features/list/infra/repositories/sqlite/tests/updates.rs",
+        "src/features/list/infra/repositories/sqlite/sqlite_list_repository.rs",
+        "src/features/list/infra/repositories/sqlite/update_list.rs",
         "src/features/list/mod.rs",
         "src/infra/mod.rs",
-        "src/infra/database/turso/mod.rs",
-        "src/infra/database/turso/connection.rs",
-        "src/infra/database/turso/migrations/0001_create_lists.sql",
-        "src/infra/database/turso/migrations/0002_index_lists.sql",
+        "src/infra/database/sqlite/mod.rs",
+        "src/infra/database/sqlite/connection.rs",
+        "src/infra/database/sqlite/migrations/0001_create_lists.sql",
+        "src/infra/database/sqlite/migrations/0002_index_lists.sql",
         "src/infra/database/mod.rs",
         "src/main.rs",
-        "src/infra/database/turso/error.rs"
+        "src/infra/database/sqlite/error.rs"
       ]
     },
     {
@@ -176,7 +175,7 @@
       "title": "Montagem dos serviços de listas",
       "document": "lessons/04-list-services.md",
       "prerequisites": [
-        "03-list-turso"
+        "03-list-sqlite"
       ],
       "expected_tests": 38,
       "dependencies_added": [],
@@ -283,7 +282,7 @@
       "learning_objectives": [
         "Distinguir lista ausente de falha técnica",
         "Testar cada operação separadamente",
-        "Simular falhas sem Turso"
+        "Simular falhas sem SQLite"
       ],
       "files": [
         "src/features/task/app/interfaces/mod.rs",
@@ -304,11 +303,11 @@
       ]
     },
     {
-      "id": "08-task-turso",
-      "slug": "08-task-turso",
+      "id": "08-task-sqlite",
+      "slug": "08-task-sqlite",
       "order": 9,
       "title": "Persistência de tarefas, integridade e reabertura",
-      "document": "lessons/08-task-turso.md",
+      "document": "lessons/08-task-sqlite.md",
       "prerequisites": [
         "07-task-application"
       ],
@@ -322,27 +321,27 @@
       "files": [
         "src/features/task/infra/mod.rs",
         "src/features/task/infra/repositories/mod.rs",
-        "src/features/task/infra/repositories/turso/delete_task.rs",
-        "src/features/task/infra/repositories/turso/error.rs",
-        "src/features/task/infra/repositories/turso/find_tasks_by_list.rs",
-        "src/features/task/infra/repositories/turso/mod.rs",
-        "src/features/task/infra/repositories/turso/save_task.rs",
-        "src/features/task/infra/repositories/turso/task_row.rs",
-        "src/features/task/infra/repositories/turso/tests/deletes.rs",
-        "src/features/task/infra/repositories/turso/tests/mod.rs",
-        "src/features/task/infra/repositories/turso/tests/queries.rs",
-        "src/features/task/infra/repositories/turso/tests/query_plans.rs",
-        "src/features/task/infra/repositories/turso/tests/saves.rs",
-        "src/features/task/infra/repositories/turso/tests/support.rs",
-        "src/features/task/infra/repositories/turso/tests/updates.rs",
-        "src/features/task/infra/repositories/turso/turso_task_repository.rs",
-        "src/features/task/infra/repositories/turso/update_task.rs",
+        "src/features/task/infra/repositories/sqlite/delete_task.rs",
+        "src/features/task/infra/repositories/sqlite/error.rs",
+        "src/features/task/infra/repositories/sqlite/find_tasks_by_list.rs",
+        "src/features/task/infra/repositories/sqlite/mod.rs",
+        "src/features/task/infra/repositories/sqlite/save_task.rs",
+        "src/features/task/infra/repositories/sqlite/task_row.rs",
+        "src/features/task/infra/repositories/sqlite/tests/deletes.rs",
+        "src/features/task/infra/repositories/sqlite/tests/mod.rs",
+        "src/features/task/infra/repositories/sqlite/tests/queries.rs",
+        "src/features/task/infra/repositories/sqlite/tests/query_plans.rs",
+        "src/features/task/infra/repositories/sqlite/tests/saves.rs",
+        "src/features/task/infra/repositories/sqlite/tests/support.rs",
+        "src/features/task/infra/repositories/sqlite/tests/updates.rs",
+        "src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs",
+        "src/features/task/infra/repositories/sqlite/update_task.rs",
         "src/features/task/mod.rs",
-        "src/infra/database/turso/mod.rs",
-        "src/infra/database/turso/connection.rs",
-        "src/infra/database/turso/tests.rs",
-        "src/infra/database/turso/migrations/0003_create_tasks.sql",
-        "src/infra/database/turso/migrations/0004_index_tasks.sql"
+        "src/infra/database/sqlite/mod.rs",
+        "src/infra/database/sqlite/connection.rs",
+        "src/infra/database/sqlite/tests.rs",
+        "src/infra/database/sqlite/migrations/0003_create_tasks.sql",
+        "src/infra/database/sqlite/migrations/0004_index_tasks.sql"
       ]
     },
     {
@@ -352,7 +351,7 @@
       "title": "Montagem dos serviços de tarefas",
       "document": "lessons/09-task-services.md",
       "prerequisites": [
-        "08-task-turso"
+        "08-task-sqlite"
       ],
       "expected_tests": 103,
       "dependencies_added": [],

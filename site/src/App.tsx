@@ -45,6 +45,10 @@ const Router = createRouter({
             path: api01Path + "/turso",
             component: lazy(() => import("./pages/axum/api_01/index").then((module) => ({ default: module.Api01DatabaseRedirect }))),
         },
+        ...["list-turso", "task-turso"].map((slug) => ({
+            path: api02Path + "/" + slug,
+            component: lazy(() => import("./pages/axum/api_02/index").then((module) => ({ default: module.Api02DatabaseRedirect }))),
+        })),
         ...axumCourses.flatMap(({ path, index, lessons }) => [
             { path, component: lazy(index) },
             ...lessons.map((lesson) => ({

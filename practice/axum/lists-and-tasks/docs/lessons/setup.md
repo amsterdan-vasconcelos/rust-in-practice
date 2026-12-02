@@ -49,7 +49,7 @@ cargo --version
 xh --version
 ```
 
-Use Rust 1.95 ou superior. Se os três comandos mostrarem suas versões, avance para [a criação do projeto](00-project.md).
+Use Rust 1.94 ou superior. Se os três comandos mostrarem suas versões, avance para [a criação do projeto](00-project.md).
 
 ## Confira sua compreensão
 
@@ -58,7 +58,7 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 ### 1. Quais ferramentas o curso pede que você instale com o mise?
 
 - **A.** Rust e xh
-- **B.** Rust e um servidor Turso separado
+- **B.** Rust e um servidor SQLite separado
 - **C.** Cargo e Node.js
 
 <details>

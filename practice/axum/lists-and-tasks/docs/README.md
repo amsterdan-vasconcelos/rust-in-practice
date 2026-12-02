@@ -6,7 +6,7 @@ Esta documentação descreve a API 02 concluída e fornece uma trilha para recon
 
 ## Escopo e fonte de verdade
 
-Duas features, list e task, com domain → app → infra. Há newtypes, erros tipados, Toasty com Turso local, adaptadores próprios sobre Axum, respostas JSON de erro e paginação. A base tem **128 testes**. Não há OpenAPI, configuração própria de pool, autenticação, configuração por ambiente, Box de causas ou logging com eprintln!.
+Duas features, list e task, com domain → app → infra. Há newtypes, erros tipados, SQLx com SQLite local, adaptadores próprios sobre Axum, respostas JSON de erro e paginação. A base tem **128 testes**. Não há OpenAPI, configuração própria de pool, autenticação, configuração por ambiente, Box de causas ou logging com eprintln!.
 
 O código atual é a fonte de verdade. Os blocos completos das aulas são checkpoints compiláveis dessa implementação. O último checkpoint coincide com todos os arquivos de src/, Cargo.toml e Cargo.lock do baseline.
 
@@ -20,12 +20,12 @@ Use uma pasta de estudo nova, separada da implementação de referência. Instal
 | 02 | [Criar uma API independente com Cargo](lessons/00-project.md) | 0 | nenhuma |
 | 03 | [Domínio de listas com ListId e ListName](lessons/01-list-domain.md) | 5 | thiserror, uuid |
 | 04 | [Contratos, casos de uso e paginação sem frameworks](lessons/02-list-application.md) | 25 | tokio (dev) |
-| 05 | [Persistência de listas com Turso local](lessons/03-list-turso.md) | 37 | turso |
+| 05 | [Persistência de listas com SQLite e SQLx](lessons/03-list-sqlite.md) | 37 | sqlx |
 | 06 | [Montagem dos serviços de listas](lessons/04-list-services.md) | 38 | nenhuma |
 | 07 | [HTTP de listas e adaptadores compartilhados](lessons/05-list-http.md) | 54 | tokio (produção), axum, serde, tower (dev), serde_json (dev) |
 | 08 | [Domínio de tarefas e vínculo com listas](lessons/06-task-domain.md) | 62 | nenhuma |
 | 09 | [Casos de uso de tarefas com repositório em memória](lessons/07-task-application.md) | 77 | nenhuma |
-| 10 | [Persistência de tarefas, integridade e reabertura](lessons/08-task-turso.md) | 102 | nenhuma |
+| 10 | [Persistência de tarefas, integridade e reabertura](lessons/08-task-sqlite.md) | 102 | nenhuma |
 | 11 | [Montagem dos serviços de tarefas](lessons/09-task-services.md) | 103 | nenhuma |
 | 12 | [HTTP de tarefas, cascata e paginação ponta a ponta](lessons/10-task-http.md) | 128 | nenhuma |
 | 13 | [Verificação final e preparação editorial](lessons/11-quality.md) | 128 | nenhuma |
@@ -52,4 +52,4 @@ As aulas de aplicação apresentam o contrato completo do CRUD e arquivos por ca
 - [baseline.json](baseline.json): hashes dos fontes e manifestos e nomes exatos dos testes da base.
 - [check_lessons.py](check_lessons.py): reconstrói cada checkpoint em diretório temporário, executa fmt/test, confere o estado final e roda Clippy.
 
-O site apresenta estas etapas na trilha `/listas-e-tarefas/setup`. Os exemplos SQL e Rust usam o Turso local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.
+O site apresenta estas etapas na trilha `/listas-e-tarefas/setup`. Os exemplos usam SQLx para acessar o SQLite local. Ao alterar a API, atualize a implementação, os testes, os checkpoints e os exemplos do site em conjunto.

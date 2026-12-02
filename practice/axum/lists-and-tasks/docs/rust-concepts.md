@@ -42,7 +42,7 @@ Os nomes usam trim, que retorna &str. A implementação reaproveita a String ori
 
 ## Genéricos e associated types
 
-CreateTask<R: TaskRepository> aceita uma implementação concreta da trait. Nos testes, R é o fake; no serviço, é TursoTaskRepository. Isso não exige Box<dyn Trait>. IntoCommand tem um associated type Command: cada request escolhe o tipo do comando produzido. Page<T> guarda entidades; PageResponse<T> guarda DTOs.
+CreateTask<R: TaskRepository> aceita uma implementação concreta da trait. Nos testes, R é o fake; no serviço, é SqliteTaskRepository. Isso não exige Box<dyn Trait>. IntoCommand tem um associated type Command: cada request escolhe o tipo do comando produzido. Page<T> guarda entidades; PageResponse<T> guarda DTOs.
 
 ## Clone, Copy, Arc e Mutex
 

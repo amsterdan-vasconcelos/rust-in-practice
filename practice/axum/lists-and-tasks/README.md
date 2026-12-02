@@ -1,4 +1,4 @@
-# API 02 — listas e tarefas com Rust, Axum, Turso e Toasty
+# API 02 — listas e tarefas com Rust, Axum, SQLx e SQLite
 
 API didática organizada por feature e por camadas domain → app → infra. O projeto é construído do zero com newtypes, listas, erros tipados, adaptadores HTTP e paginação.
 
@@ -16,7 +16,7 @@ A trilha instala dependências somente quando são usadas e testa cada camada an
 
 ## Executar
 
-É necessária uma toolchain Rust com suporte à edição 2024. Não é necessária conta, token ou CLI do Turso: a implementação usa o driver Turso do Toasty com banco local.
+Use Rust 1.94 ou superior. O SQLx abre o SQLite dentro do processo e grava no arquivo local `todo.db`.
 
 A partir da pasta rust-in-practice:
 
@@ -109,6 +109,6 @@ Consulte o [contrato completo](docs/http-api.md) para PUT/DELETE, códigos de er
 
 ## Estrutura e escopo
 
-app/mod.rs reexporta o router de app/router.rs; app/tests/mod.rs organiza testes de listas, tarefas, erros e paginação. Cada feature contém domain, app e infra. infra/database/turso/connection.rs abre a base e configura conexões; shared/pagination.rs não depende de HTTP nem banco.
+app/mod.rs reexporta o router de app/router.rs; app/tests/mod.rs organiza testes de listas, tarefas, erros e paginação. Cada feature contém domain, app e infra. infra/database/sqlite/connection.rs abre a base e configura conexões; shared/pagination.rs não depende de HTTP nem banco.
 
-O Toasty gerencia as conexões a partir de um `toasty::Db` compartilhado. Os adaptadores usam modelos de persistência próprios. A API tem erros simples e configuração local. Os scripts SQL são idempotentes, mas não formam um sistema de migrations com histórico. A [árvore completa](docs/architecture.md) e as [decisões didáticas](docs/decisions.md) registram esses limites.
+Os serviços e repositórios compartilham um `SqlitePool`. Os scripts SQL são idempotentes e rodam em uma transação na abertura do banco. A [árvore completa](docs/architecture.md) e as [decisões didáticas](docs/decisions.md) detalham a infraestrutura.

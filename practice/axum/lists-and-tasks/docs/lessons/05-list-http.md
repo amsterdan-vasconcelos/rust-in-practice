@@ -10,7 +10,7 @@
 
 ## Construção e decisões
 
-Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e Turso em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. A aula 12 acrescenta as rotas de tarefas.
+Axum entra depois de domínio, aplicação e persistência testados. Json, Path e Query são os extratores nativos usados internamente pelos adaptadores ApiJson, ApiPath e ApiPagination. ApiJson desserializa o DTO e executa IntoCommand antes de entregar o valor ao handler. Os adaptadores e o envelope ApiError dão às rotas um formato de erro consistente. Os testes dos adapters usam exemplos isolados; os de app usam o router real com Tower e SQLite em memória. AppState contém só lists por enquanto. app/mod.rs declara router; app/router.rs monta rotas; app/tests/mod.rs declara os testes. Você já pode executar cargo run e exercitar /health e o CRUD de listas. O banco nesta aula já é todo.db. A aula 12 acrescenta as rotas de tarefas.
 
 Na raiz de `lists-and-tasks`, siga os arquivos na ordem abaixo. Use cada bloco como a versão inteira do arquivo naquela etapa.
 
@@ -30,10 +30,9 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
-turso = { version = "0.8.3", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
@@ -43,7 +42,7 @@ tower = { version = "0.5", features = ["util"] }
 
 A feature `derive` do Serde habilita `Serialize` e `Deserialize` via `#[derive(...)]`. Tokio passa para `[dependencies]`: `macros` habilita `#[tokio::main]`, `rt-multi-thread` fornece o runtime padrão desse atributo e `net` habilita `TcpListener`. Nos testes, `util` do Tower habilita `ServiceExt::oneshot` para enviar uma requisição ao router em memória.
 
-A feature `turso` do Toasty habilita o driver local. `default-features = false` desliga as features padrão das duas crates. As features de `uuid` e `tokio` foram configuradas nas aulas de domínio e aplicação.
+`default-features = false` desliga os recursos opcionais padrão do SQLx. `runtime-tokio` integra o driver ao runtime assíncrono, `sqlite` habilita o banco local e `derive` disponibiliza `#[derive(sqlx::FromRow)]` para mapear os resultados das consultas.
 
 ## Declare os módulos HTTP compartilhados
 
@@ -548,8 +547,8 @@ Registre `app_state` na raiz para tornar `AppState` acessível aos handlers. O c
 <!-- file: src/app_state.rs -->
 ```rust
 use crate::features::list::infra::services::ListServices;
+use sqlx::SqlitePool;
 use std::sync::Arc;
-use toasty::Db;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -557,7 +556,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(database: Db) -> Self {
+    pub fn new(database: SqlitePool) -> Self {
         Self {
             lists: Arc::new(ListServices::new(database)),
         }
@@ -964,7 +963,7 @@ async fn main() -> Result<(), String> {
     }
 
     let database_path = "todo.db";
-    let database = infra::database::turso::connection::open_database(database_path)
+    let database = infra::database::sqlite::connection::open_database(database_path)
         .await
         .map_err(|error| format!("não foi possível abrir o banco {database_path}: {error}"))?;
     let state = app_state::AppState::new(database);
@@ -990,7 +989,7 @@ async fn main() -> Result<(), String> {
 `main.rs` liga as peças que já construímos. `mod app;` registra o módulo do router principal. `#[tokio::main]` cria o runtime que executa a função assíncrona.
 
 1. **Confira os argumentos.** `args_os().nth(1)` procura o item depois do executável. Se existir, `main` devolve `Err` antes de abrir o banco. Rode `cargo run` sem argumentos para o programa.
-2. **Abra o banco.** `open_database("todo.db")` usa um arquivo no diretório de execução e aplica os scripts do Turso. `AppState::new(database)` recebe o `Db` e monta os serviços.
+2. **Abra o banco.** `open_database("todo.db")` usa um arquivo no diretório de execução e aplica os scripts de criação de tabelas e índices pelo SQLx. `AppState::new(database)` recebe o `SqlitePool` e monta os serviços.
 3. **Monte as rotas.** `app::router::router(state)` liga o estado às rotas de listas e de saúde. Os handlers acessam os serviços por meio de `State`.
 4. **Inicie o servidor.** `TcpListener::bind` reserva `127.0.0.1:3000` para conexões locais. `axum::serve(listener, router)` recebe as requisições pelo listener e as encaminha usando o router. O `await` espera enquanto o servidor estiver em execução.
 
@@ -1048,7 +1047,7 @@ As declarações incluem os cenários de criação, exclusão, consulta e atuali
 <!-- file: src/app/tests/support.rs -->
 ```rust
 use crate::{
-    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::sqlite::connection::open_database,
 };
 use axum::{
     Router,
@@ -1056,20 +1055,17 @@ use axum::{
     http::{Request, Response, StatusCode},
 };
 use serde_json::{Value, json};
-use toasty::Connection;
+use sqlx::SqlitePool;
 use tower::ServiceExt;
 pub async fn test_app() -> Router {
-    test_app_with_connection().await.0
+    test_app_with_database().await.0
 }
 
-pub async fn test_app_with_connection() -> (Router, Connection) {
+pub async fn test_app_with_database() -> (Router, SqlitePool) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-    (router(AppState::new(database)), connection)
+    (router(AppState::new(database.clone())), database)
 }
 
 pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
@@ -1168,16 +1164,14 @@ Os dois testes enviam requisições ao router em memória. `GET /missing` verifi
 
 <!-- file: src/app/tests/lists/creation.rs -->
 ```rust
-use toasty::sql;
-
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::app::tests::support::{default_page, json_body, request, test_app_with_connection};
+use crate::app::tests::support::{default_page, json_body, request, test_app_with_database};
 
 #[tokio::test]
 async fn creates_and_persists_list_with_trimmed_name_and_uuid() {
-    let (app, mut connection) = test_app_with_connection().await;
+    let (app, database) = test_app_with_database().await;
     let response = request(&app, "POST", "/lists", r#"{"name":"  Compras  "}"#).await;
     assert_eq!(response.status(), StatusCode::CREATED);
     let created = json_body(response).await;
@@ -1187,25 +1181,17 @@ async fn creates_and_persists_list_with_trimmed_name_and_uuid() {
     uuid::Uuid::parse_str(id).expect("o ID retornado deveria ser um UUID válido");
     assert_eq!(created["name"], "Compras");
 
-    let rows = sql::query("SELECT name FROM lists WHERE id = ?1")
+    let name: String = sqlx::query_scalar("SELECT name FROM lists WHERE id = ?1")
         .bind(id)
-        .exec(&mut connection)
+        .fetch_one(&database)
         .await
         .expect("a consulta deveria funcionar");
-    let row = rows
-        .first()
-        .expect("a lista criada deveria existir")
-        .as_record_unwrap();
-    assert_eq!(
-        row[0].as_str().expect("o nome deveria ser texto"),
-        "Compras"
-    );
-    assert_eq!(rows.len(), 1);
+    assert_eq!(name, "Compras");
 }
 
 #[tokio::test]
 async fn invalid_requests_return_json_errors_without_creating_lists() {
-    let (app, mut connection) = test_app_with_connection().await;
+    let (app, database) = test_app_with_database().await;
     for (body, expected_status, expected_code) in [
         (
             r#"{"name":"   "}"#,
@@ -1232,11 +1218,11 @@ async fn invalid_requests_return_json_errors_without_creating_lists() {
         assert!(error["message"].is_string(), "{body}");
     }
 
-    let rows = sql::query("SELECT COUNT(*) FROM lists")
-        .exec(&mut connection)
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM lists")
+        .fetch_one(&database)
         .await
         .expect("a consulta deveria funcionar");
-    assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::I64(0));
+    assert_eq!(count, 0);
 
     let response = request(&app, "GET", "/lists", "").await;
     assert_eq!(response.status(), StatusCode::OK);

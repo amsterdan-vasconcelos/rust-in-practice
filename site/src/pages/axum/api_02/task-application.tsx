@@ -11,7 +11,7 @@ import { reviews } from "./reviews"
 const objectives = [
   "Distinguir lista ausente de falha técnica",
   "Testar cada operação separadamente",
-  "Simular falhas sem Turso"
+  "Simular falhas sem SQLite"
 ]
 
 const chapters = {

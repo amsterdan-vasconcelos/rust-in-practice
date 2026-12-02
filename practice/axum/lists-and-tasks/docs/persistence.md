@@ -1,15 +1,14 @@
-# Persistência com Turso local
+# Persistência com SQLite local
 
 [Índice](README.md) · [Arquitetura](architecture.md) · [Testes](testing.md)
 
 ## Banco e conexões
 
-O driver Turso do Toasty abre `turso:todo.db` a partir do diretório em que `cargo run` é executado. Os testes usam `turso::memory:`. A base roda no processo e esta API mantém os seus próprios scripts de criação.
+O SQLx abre `todo.db` no diretório em que `cargo run` é executado. Cada teste que passa `:memory:` recebe seu próprio banco. O `SqlitePool` compartilha uma conexão entre serviços e repositórios e aplica `foreign_keys(true)` ao abri-la. Isso permite ao SQLite verificar referências e executar `ON DELETE CASCADE`.
 
-O `toasty::Db` é o handle compartilhado pelos serviços e repositórios. O Toasty gerencia as conexões. A função `connect` pega uma conexão desse pool e executa `PRAGMA foreign_keys = ON` antes de usá-la no SQL explícito que depende da integridade referencial.
+`ListRow` e `TaskRow` usam `sqlx::FromRow` para decodificar as colunas retornadas. Os métodos de conversão reconstroem as entidades e validam os valores lidos. Os parâmetros entram com `bind`. Na descrição, `Option<&str>` representa texto ou `NULL`.
 
-`ListRow` e `TaskRow` representam tabelas na infraestrutura. Cada modelo é `pub` em um módulo privado, o que permite o uso pelos adaptadores irmãos. Os campos ficam privados e são acessados pelos métodos de conversão do próprio modelo. Os repositórios reconstroem entidades e validam os valores lidos. Usamos `toasty::sql::statement` para escritas que retornam a quantidade de linhas afetadas e `toasty::sql::query` para operações que retornam linhas. Os valores entram com `bind`. A descrição opcional das tarefas usa `bind_typed` com `Type::Text`, incluindo quando o valor é `NULL`.
-
+As escritas sem retorno de colunas usam `execute` e consultam `rows_affected()` quando precisam distinguir um ID ausente de uma operação aplicada. As consultas que retornam valores usam `fetch_all` ou `fetch_optional`. A atualização de tarefa usa `RETURNING` em uma transação para validar a entidade antes de confirmar a alteração.
 
 ## Esquema
 
@@ -51,7 +50,7 @@ A chave de tasks.list_id referencia lists.id e tem ON DELETE CASCADE. Nomes e id
 
 `open_database` executa os quatro scripts na ordem declarada nos `include_str!`. A numeração segue a construção do curso, começando pela tabela e pelo índice de listas e depois pela tabela e pelo índice de tarefas. `CREATE TABLE IF NOT EXISTS` e `CREATE INDEX IF NOT EXISTS` permitem reabrir a mesma base e preservar registros. O teste de base antiga começa com só a tabela lists; outro teste reabre uma base completa duas vezes e confere listas e tarefas.
 
-A pasta se chama migrations, mas esta versão não mantém tabela de histórico, versão aplicada, rollback ou alteração incremental de colunas. Os scripts não migram automaticamente um esquema incompatível já existente. Uma falha durante a inicialização não é revertida por uma transação que englobe todos os scripts.
+A abertura aplica o esquema em uma transação. Se um script falhar, o SQLx desfaz as alterações da transação. Os scripts são reaplicados a cada abertura e pressupõem um esquema compatível.
 
 Use um arquivo de banco vazio para começar o projeto.
 
@@ -83,7 +82,7 @@ SELECT ?1, ?2, ?3, ?4
 WHERE EXISTS (SELECT 1 FROM lists WHERE id = ?2)
 ```
 
-Esse statement faz a verificação e a tentativa de inserção juntas. Zero linhas resulta em ListNotFound. Havendo lista, uma violação de chave primária continua sendo ConstraintViolation. Não convertemos toda violação de restrição em 404. A FK também impede inserções órfãs feitas por SQL direto quando a conexão foi configurada.
+Esse statement faz a verificação e a tentativa de inserção juntas. Zero linhas resulta em ListNotFound. Havendo lista, uma violação de chave primária continua sendo ConstraintViolation. Não convertemos toda violação de restrição em 404. A chave estrangeira também impede inserções órfãs feitas por SQL direto pelo pool da aplicação.
 
 ## Consulta de tarefas e snapshot
 
@@ -101,4 +100,4 @@ Os nomes usam a ordenação do banco, sem configuração de comparação linguí
 
 ID tipado vira String por Display/to_string; nome vira &str por as_str. Uma descrição emprestada usa as_ref().map(...) para obter Option<&str>, sem retirar o valor da entidade. Na leitura, parse e TryFrom validam de novo. Um registro armazenado inválido produz Persistence; não vira uma entidade parcialmente válida.
 
-Busy e BusySnapshot viram a categoria Busy, Constraint vira ConstraintViolation, os demais erros viram Persistence. As categorias são convertidas no HTTP em 503 ou 500. Os detalhes originais do driver são descartados de propósito nesta versão didática.
+O classificador reúne `SQLITE_BUSY`, `SQLITE_LOCKED` e espera expirada do pool em `Busy`. Violações de restrição viram `ConstraintViolation`. As demais falhas viram `Persistence`. O HTTP transforma essas categorias nos status 503 ou 500 conforme o erro.

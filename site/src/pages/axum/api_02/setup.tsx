@@ -22,7 +22,7 @@ export default function SetupLesson() {
         <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
         <LessonDescription items={environmentObjectives} />
         <LessonBody>
-          <EnvironmentSetup exercise="criar e consultar listas" />
+          <EnvironmentSetup exercise="criar e consultar listas" rustRequirement="Use Rust 1.94 ou superior para compilar o SQLx usado no curso." />
           <Chapter {...chapters.review}>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

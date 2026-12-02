@@ -5,7 +5,7 @@ export const reviews = {
   "setup": [
     {
       prompt: "Quais ferramentas o curso pede que você instale com o mise?",
-      options: ["Rust e xh", "Rust e um servidor Turso separado", "Cargo e Node.js"],
+      options: ["Rust e xh", "Rust e um servidor SQLite separado", "Cargo e Node.js"],
       correct: 0,
       explanation: "Rust inclui rustc e Cargo. O xh é o cliente HTTP usado nos exercícios.",
     },
@@ -77,12 +77,12 @@ export const reviews = {
     },
     {
       prompt: "Por que os testes dos casos de uso recebem um repositório em memória?",
-      options: ["Para testar os resultados da aplicação com dados e falhas controlados", "Para confirmar que o Turso usa o índice correto", "Para testar os status HTTP sem montar os casos de uso"],
+      options: ["Para testar os resultados da aplicação com dados e falhas controlados", "Para confirmar que o SQLite usa o índice correto", "Para testar os status HTTP sem montar os casos de uso"],
       correct: 0,
       explanation: "O repositório em memória implementa o mesmo contrato e permite testar a lógica da aplicação sem abrir o banco.",
     },
   ],
-  "03-list-turso": [
+  "03-list-sqlite": [
     {
       prompt: "Em que ordem open_database aplica os scripts nesta etapa?",
       options: ["Índice das listas, depois tabela de listas", "Tabela de tarefas, depois tabela de listas", "Tabela de listas, depois índice das listas"],
@@ -90,10 +90,10 @@ export const reviews = {
       explanation: "O índice depende da tabela. A função executa os scripts na ordem declarada nos include_str!.",
     },
     {
-      prompt: "Por que delete_list usa o helper connect()?",
-      options: ["Para ativar as chaves estrangeiras na conexão que executará o DELETE", "Para obter o ID da lista a partir do pool", "Para garantir que o DELETE retorne o nome da lista"],
+      prompt: "O que permite excluir as tarefas ao apagar a lista?",
+      options: ["A chave estrangeira com ON DELETE CASCADE, habilitada em cada conexão do pool", "O pool encontra as tarefas pelo ID da lista", "O DELETE retorna o nome da lista ao repositório"],
       correct: 0,
-      explanation: "PRAGMA foreign_keys vale por conexão. Quando a tabela de tarefas for acrescentada, essa configuração permitirá a exclusão em cascata.",
+      explanation: "O SQLx aplica foreign_keys(true) a cada conexão. Quando a tabela de tarefas for acrescentada, ON DELETE CASCADE permitirá ao SQLite excluir as tarefas vinculadas.",
     },
     {
       prompt: "O que o teste com EXPLAIN QUERY PLAN verifica?",
@@ -105,12 +105,12 @@ export const reviews = {
   "04-list-services": [
     {
       prompt: "O que ListServices::new recebe para montar os casos de uso?",
-      options: ["Uma requisição HTTP completa", "Um handle Db para montar o repositório Turso", "Um vetor com todas as listas armazenadas"],
+      options: ["Uma requisição HTTP completa", "Um pool SQLx para montar o repositório SQLite", "Um vetor com todas as listas armazenadas"],
       correct: 1,
-      explanation: "O construtor recebe o Db, cria o adaptador e entrega handles do repositório aos casos de uso.",
+      explanation: "O construtor recebe o SqlitePool, cria o adaptador e entrega handles do repositório aos casos de uso.",
     },
     {
-      prompt: "O que acontece quando o repositório Turso é clonado para outro caso de uso?",
+      prompt: "O que acontece quando o repositório SQLite é clonado para outro caso de uso?",
       options: ["A tabela é duplicada em memória", "O novo serviço precisa aplicar todas as migrações de novo", "Os dois serviços continuam usando a mesma base"],
       correct: 2,
       explanation: "O clone compartilha o handle subjacente do banco e seu pool de conexões.",
@@ -119,7 +119,7 @@ export const reviews = {
       prompt: "O que o teste creates_and_persists_a_list_through_services confere?",
       options: ["Que a lista criada pelo serviço foi gravada no banco", "Que um POST retorna 201 e Content-Type JSON", "Que o router pode abrir uma porta TCP"],
       correct: 0,
-      explanation: "O teste cria a lista pelo serviço e consulta o Turso para conferir o valor persistido.",
+      explanation: "O teste cria a lista pelo serviço e consulta o SQLite para conferir o valor persistido.",
     },
   ],
   "05-list-http": [
@@ -182,7 +182,7 @@ export const reviews = {
       explanation: "A atualização só troca os campos mutáveis. O teste confere as duas identidades após a escrita.",
     },
   ],
-  "08-task-turso": [
+  "08-task-sqlite": [
     {
       prompt: "Por que a consulta usa LEFT JOIN partindo da lista?",
       options: ["Para ordenar tarefas sempre pelo ID da lista", "Para criar a lista automaticamente se ela não existir", "Para distinguir lista ausente de lista existente com página vazia"],
@@ -211,9 +211,9 @@ export const reviews = {
     },
     {
       prompt: "Onde TaskServices::new monta o adaptador concreto de tarefas?",
-      options: ["No código que serializa TaskResponse", "Na implementação de AppState do roteador HTTP", "No construtor dos serviços, a partir do Db"],
+      options: ["No código que serializa TaskResponse", "Na implementação de AppState do roteador HTTP", "No construtor dos serviços, a partir do SqlitePool"],
       correct: 2,
-      explanation: "O construtor cria TursoTaskRepository e o repassa aos quatro casos de uso.",
+      explanation: "O construtor cria SqliteTaskRepository e o repassa aos quatro casos de uso.",
     },
     {
       prompt: "Por que o cenário de teste salva uma lista antes de criar a tarefa?",

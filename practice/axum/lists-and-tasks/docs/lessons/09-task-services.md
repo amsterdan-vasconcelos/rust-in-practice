@@ -9,7 +9,7 @@
 
 ## Construção e decisões
 
-TaskServices monta CreateTask, ListTasks, UpdateTask e DeleteTask a partir de um TursoTaskRepository clonável. O repositório e seus clones compartilham o mesmo `toasty::Db`. Seu teste cria uma lista com ListServices, grava uma tarefa e a encontra por TaskServices.list. É uma verificação da montagem dos serviços, diferente dos testes SQL do adaptador. AppState continua temporariamente contendo só lists; tasks será integrado às rotas na próxima aula.
+TaskServices monta CreateTask, ListTasks, UpdateTask e DeleteTask a partir de um SqliteTaskRepository clonável. O repositório e seus clones compartilham o mesmo `SqlitePool`. Seu teste cria uma lista com ListServices, grava uma tarefa e a encontra por TaskServices.list. É uma verificação da montagem dos serviços, diferente dos testes SQL do adaptador. AppState continua temporariamente contendo só lists; tasks será integrado às rotas na próxima aula.
 
 ## Comandos
 
@@ -35,26 +35,26 @@ O módulo `services` passa a ser público para que o estado HTTP possa construir
 
 <!-- file: src/features/task/infra/services.rs -->
 ```rust
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
+    pub delete: DeleteTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
 
         Self {
             create: CreateTask::new(repository.clone()),
@@ -75,7 +75,7 @@ mod tests {
                 infra::services::*,
             },
         },
-        infra::database::turso::connection::open_database,
+        infra::database::sqlite::connection::open_database,
     };
 
     #[tokio::test]
@@ -146,12 +146,12 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 
 - **A.** No código que serializa TaskResponse
 - **B.** Na implementação de AppState do roteador HTTP
-- **C.** No construtor dos serviços, a partir do Db
+- **C.** No construtor dos serviços, a partir do SqlitePool
 
 <details>
 <summary>Ver resposta</summary>
 
-**C.** O construtor cria TursoTaskRepository e o repassa aos quatro casos de uso.
+**C.** O construtor cria SqliteTaskRepository e o repassa aos quatro casos de uso.
 
 </details>
 

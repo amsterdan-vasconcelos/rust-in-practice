@@ -1,5 +1,5 @@
 use crate::{
-    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::sqlite::connection::open_database,
 };
 use axum::{
     Router,
@@ -7,20 +7,17 @@ use axum::{
     http::{Request, Response, StatusCode},
 };
 use serde_json::{Value, json};
-use toasty::Connection;
+use sqlx::SqlitePool;
 use tower::ServiceExt;
 pub async fn test_app() -> Router {
-    test_app_with_connection().await.0
+    test_app_with_database().await.0
 }
 
-pub async fn test_app_with_connection() -> (Router, Connection) {
+pub async fn test_app_with_database() -> (Router, SqlitePool) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-    (router(AppState::new(database)), connection)
+    (router(AppState::new(database.clone())), database)
 }
 
 pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {

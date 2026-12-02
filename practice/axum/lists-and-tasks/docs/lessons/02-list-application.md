@@ -924,7 +924,7 @@ Escolha uma alternativa por pergunta. Depois, abra a resposta para conferir seu 
 ### 3. Por que os testes dos casos de uso recebem um repositório em memória?
 
 - **A.** Para testar os resultados da aplicação com dados e falhas controlados
-- **B.** Para confirmar que o Turso usa o índice correto
+- **B.** Para confirmar que o SQLite usa o índice correto
 - **C.** Para testar os status HTTP sem montar os casos de uso
 
 <details>

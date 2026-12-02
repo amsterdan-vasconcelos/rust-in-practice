@@ -5,15 +5,15 @@ use crate::{
         list::{
             app::interfaces::list_repository::ListRepository,
             domain::{list::List, list_id::ListId, list_name::ListName},
-            infra::repositories::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
         },
         task::{
             app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
         },
     },
-    infra::database::turso::connection::open_database,
+    infra::database::sqlite::connection::open_database,
 };
 
 use axum::Router;
@@ -27,8 +27,8 @@ pub async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let lists = TursoListRepository::new(database.clone());
-    let tasks = TursoTaskRepository::new(database.clone());
+    let lists = SqliteListRepository::new(database.clone());
+    let tasks = SqliteTaskRepository::new(database.clone());
     let ids: Vec<_> = (0..count)
         .map(|i| format!("00000000-0000-4000-8000-{i:012x}"))
         .collect();

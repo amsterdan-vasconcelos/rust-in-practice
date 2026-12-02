@@ -41,7 +41,7 @@ As aulas de aplicação apresentam o contrato final das operações da feature e
 - Lista inexistente versus lista existente sem tarefas no LEFT JOIN.
 - AppState/Arc dos serviços versus Database clonado.
 
-Os diagramas Mermaid dos guias podem servir de base. As visualizações devem usar os nomes da aula atual e indicar que o projeto usa os padrões do pool do Toasty.
+Os diagramas Mermaid dos guias podem servir de base. As visualizações devem usar os nomes da aula atual e indicar que o projeto usa um pool SQLx de uma conexão com chaves estrangeiras ativas.
 
 ## Contratos e exemplos
 

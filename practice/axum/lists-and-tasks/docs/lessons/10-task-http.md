@@ -23,8 +23,8 @@ Os adaptadores HTTP compartilhados já estão disponíveis. Antes dos handlers, 
 <!-- file: src/app_state.rs -->
 ```rust
 use crate::features::{list::infra::services::ListServices, task::infra::services::TaskServices};
+use sqlx::SqlitePool;
 use std::sync::Arc;
-use toasty::Db;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -33,7 +33,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(database: Db) -> Self {
+    pub fn new(database: SqlitePool) -> Self {
         Self {
             lists: Arc::new(ListServices::new(database.clone())),
             tasks: Arc::new(TaskServices::new(database)),
@@ -460,7 +460,7 @@ O módulo declara os cenários HTTP das quatro operações de tarefas.
 <!-- file: src/app/tests/support.rs -->
 ```rust
 use crate::{
-    app::router::router, app_state::AppState, infra::database::turso::connection::open_database,
+    app::router::router, app_state::AppState, infra::database::sqlite::connection::open_database,
 };
 use axum::{
     Router,
@@ -468,20 +468,17 @@ use axum::{
     http::{Request, Response, StatusCode},
 };
 use serde_json::{Value, json};
-use toasty::Connection;
+use sqlx::SqlitePool;
 use tower::ServiceExt;
 pub async fn test_app() -> Router {
-    test_app_with_connection().await.0
+    test_app_with_database().await.0
 }
 
-pub async fn test_app_with_connection() -> (Router, Connection) {
+pub async fn test_app_with_database() -> (Router, SqlitePool) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let connection = crate::infra::database::turso::connection::connect(&database)
-        .await
-        .expect("a conexão deveria abrir");
-    (router(AppState::new(database)), connection)
+    (router(AppState::new(database.clone())), database)
 }
 
 pub async fn request(app: &Router, method: &str, uri: &str, body: &str) -> Response<Body> {
@@ -990,15 +987,15 @@ use crate::{
         list::{
             app::interfaces::list_repository::ListRepository,
             domain::{list::List, list_id::ListId, list_name::ListName},
-            infra::repositories::turso::turso_list_repository::TursoListRepository,
+            infra::repositories::sqlite::sqlite_list_repository::SqliteListRepository,
         },
         task::{
             app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository},
             domain::{task::Task, task_id::TaskId, task_name::TaskName},
-            infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+            infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
         },
     },
-    infra::database::turso::connection::open_database,
+    infra::database::sqlite::connection::open_database,
 };
 
 use axum::Router;
@@ -1012,8 +1009,8 @@ pub async fn seeded_collections(count: usize) -> (Router, Vec<String>) {
     let database = open_database(":memory:")
         .await
         .expect("o banco deveria abrir");
-    let lists = TursoListRepository::new(database.clone());
-    let tasks = TursoTaskRepository::new(database.clone());
+    let lists = SqliteListRepository::new(database.clone());
+    let tasks = SqliteTaskRepository::new(database.clone());
     let ids: Vec<_> = (0..count)
         .map(|i| format!("00000000-0000-4000-8000-{i:012x}"))
         .collect();

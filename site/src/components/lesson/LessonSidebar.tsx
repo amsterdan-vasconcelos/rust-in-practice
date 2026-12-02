@@ -43,7 +43,7 @@ export function LessonSidebar(props: {
                   class="flex min-h-10 w-full items-center gap-2 rounded-md bg-rust-tint px-2 text-left text-sm font-[650] text-rust-deep hover:bg-rust-deep/15 focus-visible:outline-offset-[-2px]"
                 >
                   <Icon name={showLessons() ? "arrow-right" : "arrow-left"} />
-                  {showLessons() ? "Capítulos da aula atual" : "Voltar às aulas"}
+                  {showLessons() ? "Capítulos da aula atual" : "Todas as aulas"}
                 </Button>
                 <Show when={showLessons()} fallback={
                   <Show when={currentLesson()}>

@@ -13,39 +13,41 @@ const objectives = [
   "Implementar casos de uso com UserId"
 ]
 
-const chapters = [
-  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "2. Declare os módulos" },
-  { id: "prepare-a-paginacao-compartilhada", title: "3. Prepare a paginação compartilhada" },
-  { id: "declare-o-contrato-com-proprietario", title: "4. Declare o contrato com proprietário" },
-  { id: "prepare-o-repositorio-em-memoria", title: "5. Prepare o ID e o repositório de teste" },
-  { id: "implemente-os-casos-de-uso", title: "6. Implemente os casos de uso" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
-] as const
+const chapters = {
+  sharedDirectory: { id: "crie-os-caminhos-desta-etapa", title: "1. Crie a pasta compartilhada" },
+  sharedModules: { id: "declare-os-modulos", title: "2. Declare os módulos compartilhados" },
+  sharedFiles: { id: "prepare-a-paginacao-compartilhada", title: "3. Implemente a paginação e o apoio de teste" },
+  contractModules: { id: "prepare-os-modulos-do-contrato", title: "4. Prepare a pasta e os módulos do contrato" },
+  contract: { id: "declare-o-contrato-com-proprietario", title: "5. Declare o contrato com proprietário" },
+  usecaseModules: { id: "declare-os-modulos-dos-casos-de-uso", title: "6. Prepare a pasta e os módulos dos casos de uso" },
+  usecases: { id: "implemente-os-casos-de-uso", title: "7. Implemente os casos de uso" },
+  testRepository: { id: "prepare-o-repositorio-em-memoria", title: "8. Prepare o repositório em memória" },
+  readTests: { id: "teste-criacao-e-consultas", title: "9. Teste criação e consultas" },
+  writeTests: { id: "teste-atualizacao-e-exclusao", title: "10. Teste atualização e exclusão" },
+  verify: { id: "confira-a-etapa-antes-de-continuar", title: "11. Confira a etapa antes de continuar" },
+  files: { id: "confira-os-arquivos-desta-aula", title: "12. Confira os arquivos desta aula" },
+  review: { id: "confira-sua-compreensao", title: "13. Confira sua compreensão" },
+} as const
 
 export default function Api03Lesson() {
   const { lesson, total, pagination } = getLessonPage("list-application")
   usePageMetadata(lesson.title + " · API 03 · Rust em Prática", objectives.join(". ") + ".")
 
   return (
-    <LessonLayout navigation={lessonGroups} outline={[objectivesSection, ...chapters]}>
+    <LessonLayout navigation={lessonGroups} outline={[objectivesSection, ...Object.values(chapters)]}>
       <Lesson>
         <LessonTitle number={lesson.number} total={total}>{lesson.title}</LessonTitle>
         <LessonDescription items={objectives} />
         <LessonBody>
           <p>Receber o UUID de uma lista diz qual recurso a pessoa quer. Ainda precisamos saber qual conta está pedindo a operação. Vamos exigir os dois dados nos casos de uso e levar a identidade até o repositório.</p>
-          <Chapter {...chapters[0]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/features/list/app/interfaces
-mkdir -p src/features/list/app/usecases
-mkdir -p src/shared
+          <Chapter {...chapters.sharedDirectory}>
+            <p>A paginação e o ID de teste vão servir a mais de uma feature. Na pasta do projeto, comece pelo diretório compartilhado.</p>
+            <Code language="bash">{`mkdir -p src/shared
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
-          <Chapter {...chapters[1]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+          <Chapter {...chapters.sharedModules}>
+            <p>A pasta está pronta. Declare <code>shared</code> no ponto de entrada e depois registre seus dois módulos.</p>
             <Subchapter title={<code>src/main.rs</code>}>
               <Code language="rust" path="src/main.rs" checkpoint>{`mod features;
 mod shared;
@@ -64,39 +66,10 @@ pub mod test_support;
 `}</Code>
               <p>As operações importam <code>pagination</code> pelo módulo <code>shared</code>. O <code>#[cfg(test)]</code> faz o Cargo incluir <code>test_support</code> só ao compilar os testes.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
-pub mod domain;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
-pub mod usecases;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>interfaces</code>, <code>usecases</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>list_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
-pub mod delete_list;
-pub mod get_list;
-pub mod list_lists;
-pub mod update_list;
-
-#[cfg(test)]
-mod test_repository;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>update_list</code>, <code>test_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
             <Glossary terms={["modules", "cfg_test"]} />
           </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Listas e tarefas vão usar a mesma leitura de limite e offset. Centralize o cálculo da próxima página antes de escrever o contrato de listas.</p>
+          <Chapter {...chapters.sharedFiles}>
+            <p>Preencha <code>shared</code> por completo. Primeiro, concentre as regras de limite e deslocamento usadas por listas e tarefas. Depois, prepare o UUID que os testes vão usar como identidade de uma conta.</p>
             <Subchapter title={<code>src/shared/pagination.rs</code>}>
               <Code language="rust" path="src/shared/pagination.rs" checkpoint>{`use thiserror::Error;
 
@@ -195,9 +168,47 @@ mod tests {
 `}</Code>
               <p>Pagination centraliza limit e offset. fetch_limit pede um item a mais do que o limite. Page::from_fetched remove o item extra e marca has_more quando há uma página seguinte.</p>
             </Subchapter>
-            <Glossary terms={["pagination", "newtype", "tests"]} />
+            <Subchapter title={<code>src/shared/test_support.rs</code>}>
+              <Code language="rust" path="src/shared/test_support.rs" checkpoint>{`use crate::features::user::domain::user_id::UserId;
+
+pub const TEST_USER_ID: &str = "b868e006-a5d7-491b-b9cd-db47661d6e62";
+
+pub fn test_user_id() -> UserId {
+    TEST_USER_ID
+        .parse()
+        .expect("o ID de teste deveria ser válido")
+}
+`}</Code>
+              <p>Use <code>test_user_id()</code> para passar a identidade de uma conta aos casos de uso. A constante guarda o mesmo UUID em texto para os testes que vão gravá-lo no SQLite ou montar os dados de um token.</p>
+            </Subchapter>
+            <Glossary terms={["pagination", "newtype", "tests", "uuid", "cfg_test"]} />
           </Chapter>
-          <Chapter {...chapters[3]}>
+          <Chapter {...chapters.contractModules}>
+            <p>Com a paginação e o apoio aos testes prontos, entre na feature de listas. O contrato do repositório vai usar <code>Pagination</code>, que você acabou de definir.</p>
+            <Subchapter title="Crie a pasta das interfaces">
+              <Code language="bash">{`mkdir -p src/features/list/app/interfaces
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, você pode criar a pasta pelo editor ou usar <code>New-Item -ItemType Directory -Force src/features/list/app/interfaces</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/mod.rs" checkpoint>{`pub mod app;
+pub mod domain;
+`}</Code>
+              <p>Acrescente <code>app</code> ao arquivo, junto do <code>domain</code> da aula anterior. Assim a feature de listas passa a ter uma camada de aplicação.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/mod.rs">{`pub mod interfaces;
+`}</Code>
+              <p>Crie <code>app/mod.rs</code> com <code>interfaces</code>. O Rust encontrará o contrato pelo caminho declarado a seguir.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/interfaces/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/interfaces/mod.rs" checkpoint>{`pub mod list_repository;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>list_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters.contract}>
             <p>Cada operação inclui o usuário como parâmetro. Ao salvar, o contrato recebe o proprietário separadamente do objeto List. O contrato também representa o resultado de uma atualização ou exclusão.</p>
             <Subchapter title={<code>src/features/list/app/interfaces/list_repository.rs</code>}>
               <Code language="rust" path="src/features/list/app/interfaces/list_repository.rs" checkpoint>{`use crate::{
@@ -265,23 +276,232 @@ pub trait ListRepository {
             </Subchapter>
             <Glossary terms={["trait", "result", "async"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
-            <p>Os casos de uso recebem a identidade de quem pede a operação. Prepare um ID compartilhado pelos testes e o repositório em memória que vai receber as chamadas. Vamos conferir o filtro por proprietário na aula de SQLite.</p>
-            <Subchapter title={<code>src/shared/test_support.rs</code>}>
-              <Code language="rust" path="src/shared/test_support.rs" checkpoint>{`use crate::features::user::domain::user_id::UserId;
+          <Chapter {...chapters.usecaseModules}>
+            <p>O contrato já descreve o que o repositório oferece. Prepare os módulos que vão chamar essas operações.</p>
+            <Subchapter title="Crie a pasta dos casos de uso">
+              <Code language="bash">{`mkdir -p src/features/list/app/usecases
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/list/app/usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+              <p>Substitua o conteúdo de <code>app/mod.rs</code> por esta versão. Ela mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/mod.rs">{`pub mod create_list;
+pub mod delete_list;
+pub mod get_list;
+pub mod list_lists;
+pub mod update_list;
+`}</Code>
+              <p>Declare os cinco módulos de operação. Na etapa dos testes, você vai voltar a este arquivo para incluir o módulo de testes.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters.usecases}>
+            <p>Com o repositório descrito pela interface, implemente o que cada operação faz com a identidade da conta e com os dados que recebe.</p>
+            <Subchapter title={<code>src/features/list/app/usecases/create_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/create_list.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    features::user::domain::user_id::UserId,
+};
 
-pub const TEST_USER_ID: &str = "b868e006-a5d7-491b-b9cd-db47661d6e62";
+pub struct CreateList<R> {
+    repository: R,
+}
 
-pub fn test_user_id() -> UserId {
-    TEST_USER_ID
-        .parse()
-        .expect("o ID de teste deveria ser válido")
+impl<R: ListRepository> CreateList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        owner_id: UserId,
+        name: ListName,
+    ) -> Result<List, ListRepositoryError> {
+        let list = List {
+            id: ListId::new(),
+            name,
+        };
+
+        self.repository.save(owner_id, &list).await?;
+
+        Ok(list)
+    }
 }
 `}</Code>
-              <p>Use <code>test_user_id()</code> para passar a identidade de uma conta aos casos de uso. A constante guarda o mesmo UUID em texto para os testes que vão gravá-lo no SQLite ou montar os dados de um token.</p>
+              <p>Crie um ID para a lista e salve o par formado pela lista e pelo <code>owner_id</code>. Se a gravação falhar, <code>?</code> devolve o erro do repositório.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/test_repository.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/test_repository.rs" checkpoint>{`use crate::{
+            <Subchapter title={<code>src/features/list/app/usecases/get_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/get_list.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
+        domain::{list::List, list_id::ListId},
+    },
+    features::user::domain::user_id::UserId,
+};
+
+pub struct GetList<R> {
+    repository: R,
+}
+
+impl<R: ListRepository> GetList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        owner_id: UserId,
+        id: ListId,
+    ) -> Result<Option<List>, ListRepositoryError> {
+        self.repository.find_by_id(owner_id, id).await
+    }
+}
+`}</Code>
+              <p>Passe o ID da conta e o da lista para <code>find_by_id</code>. O resultado pode conter uma lista, indicar ausência ou carregar um erro.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/list_lists.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/list_lists.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
+        domain::list::List,
+    },
+    features::user::domain::user_id::UserId,
+    shared::pagination::{Page, Pagination},
+};
+
+pub struct ListLists<R> {
+    repository: R,
+}
+
+impl<R: ListRepository> ListLists<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        owner_id: UserId,
+        pagination: Pagination,
+    ) -> Result<Page<List>, ListRepositoryError> {
+        Ok(Page::from_fetched(
+            self.repository.find_all(owner_id, pagination).await?,
+            pagination,
+        ))
+    }
+}
+`}</Code>
+              <p>Peça ao repositório os itens no recorte da conta. <code>Page::from_fetched</code> usa o item extra para marcar se há uma página seguinte.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/update_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/update_list.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{
+            ListRepository, ListRepositoryError, UpdateListOutcome,
+        },
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    features::user::domain::user_id::UserId,
+};
+
+pub struct UpdateList<R> {
+    repository: R,
+}
+
+impl<R: ListRepository> UpdateList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        owner_id: UserId,
+        id: ListId,
+        name: ListName,
+    ) -> Result<Option<List>, ListRepositoryError> {
+        match self.repository.update_name(owner_id, id, &name).await? {
+            UpdateListOutcome::Updated => Ok(Some(List { id, name })),
+            UpdateListOutcome::NotFound => Ok(None),
+        }
+    }
+}
+`}</Code>
+              <p>Envie o proprietário, o ID da lista e o nome validado ao repositório. O <code>match</code> devolve uma lista com o novo nome quando a gravação encontra o recurso.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{
+            DeleteListOutcome, ListRepository, ListRepositoryError,
+        },
+        domain::list_id::ListId,
+    },
+    features::user::domain::user_id::UserId,
+};
+
+pub struct DeleteList<R> {
+    repository: R,
+}
+
+impl<R: ListRepository> DeleteList<R> {
+    pub fn new(repository: R) -> Self {
+        Self { repository }
+    }
+
+    pub async fn execute(
+        &self,
+        owner_id: UserId,
+        id: ListId,
+    ) -> Result<DeleteListOutcome, ListRepositoryError> {
+        self.repository.delete(owner_id, id).await
+    }
+}
+`}</Code>
+              <p>Passe os dois IDs para <code>delete</code>. O resultado do contrato indica se o repositório excluiu a lista ou devolveu <code>NotFound</code>.</p>
+            </Subchapter>
+            <Glossary terms={["generics", "pagination", "question_mark", "option", "enum_match"]} />
+          </Chapter>
+          <Chapter {...chapters.testRepository}>
+            <p>Os casos de uso estão implementados. Prepare os módulos de teste e os repositórios que vão receber as chamadas. Na aula de SQLite, veremos o filtro por proprietário sendo aplicado às consultas.</p>
+            <Subchapter title="Crie a pasta de testes">
+              <Code language="bash">{`mkdir -p src/features/list/app/usecases/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, use o editor ou <code>New-Item -ItemType Directory -Force src/features/list/app/usecases/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/mod.rs" checkpoint>{`pub mod create_list;
+pub mod delete_list;
+pub mod get_list;
+pub mod list_lists;
+pub mod update_list;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o conteúdo do arquivo por esta versão. As declarações anteriores continuam aqui, e <code>#[cfg(test)]</code> inclui <code>tests</code> ao executar <code>cargo test</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/mod.rs" checkpoint>{`mod create_list;
+mod delete_list;
+mod failing_repository;
+mod get_list;
+mod list_lists;
+mod support;
+mod update_list;
+`}</Code>
+              <p>Declare um módulo por operação e os dois arquivos de apoio. As operações vão compartilhar o repositório em memória e o que simula falhas.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/support.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
+
+use crate::{
     features::list::{
         app::interfaces::list_repository::{
             DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
@@ -291,11 +511,10 @@ pub fn test_user_id() -> UserId {
     features::user::domain::user_id::UserId,
     shared::pagination::Pagination,
 };
-use std::sync::Mutex;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct InMemoryListRepository {
-    pub lists: Mutex<Vec<List>>,
+    pub lists: Arc<Mutex<Vec<List>>>,
 }
 
 impl ListRepository for InMemoryListRepository {
@@ -373,6 +592,20 @@ impl ListRepository for InMemoryListRepository {
         Ok(DeleteListOutcome::Deleted)
     }
 }
+`}</Code>
+              <p><code>InMemoryListRepository</code> implementa o mesmo contrato que os casos de uso recebem. O <code>Arc</code> permite clonar o acesso ao mesmo vetor, e o <code>Mutex</code> protege cada acesso. Assim o teste pode entregar um clone do repositório ao caso de uso e conferir o estado pela cópia que guardou.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/failing_repository.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/failing_repository.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::interfaces::list_repository::{
+            DeleteListOutcome, ListRepository, ListRepositoryError, UpdateListOutcome,
+        },
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    features::user::domain::user_id::UserId,
+    shared::pagination::Pagination,
+};
 
 pub struct FailingListRepository;
 
@@ -396,12 +629,15 @@ impl ListRepository for FailingListRepository {
     async fn save(&self, _: UserId, _: &List) -> Result<(), ListRepositoryError> {
         Err(persistence_error())
     }
+
     async fn find_all(&self, _: UserId, _: Pagination) -> Result<Vec<List>, ListRepositoryError> {
         Err(persistence_error())
     }
+
     async fn find_by_id(&self, _: UserId, _: ListId) -> Result<Option<List>, ListRepositoryError> {
         Err(persistence_error())
     }
+
     async fn update_name(
         &self,
         _: UserId,
@@ -410,517 +646,382 @@ impl ListRepository for FailingListRepository {
     ) -> Result<UpdateListOutcome, ListRepositoryError> {
         Err(persistence_error())
     }
+
     async fn delete(&self, _: UserId, _: ListId) -> Result<DeleteListOutcome, ListRepositoryError> {
         Err(persistence_error())
     }
 }
 `}</Code>
-              <p>O Mutex protege o vetor enquanto cada método acessa os dados. Ao listar, o fake ordena por nome e ID e usa a paginação do contrato. O contrato inclui o argumento UserId. Os testes no SQLite vão verificar o filtro por proprietário.</p>
+              <p>Cada operação deste repositório devolve uma falha simulada. Use <code>assert_persistence_source</code> para conferir que o caso de uso preservou a categoria e a causa do erro.</p>
             </Subchapter>
-            <Glossary terms={["test_double", "mutex", "cfg_test", "tests"]} />
+            <Glossary terms={["modules", "cfg_test", "test_double", "arc", "mutex", "clone", "error_source"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
-            <p>Faça criação e consulta primeiro. Depois encaminhe o usuário nas alterações e exclusões. Nenhum desses casos precisa conhecer o cabeçalho HTTP de onde virá o ID.</p>
-            <Subchapter title={<code>src/features/list/app/usecases/create_list.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/create_list.rs" checkpoint>{`use crate::{
+          <Chapter {...chapters.readTests}>
+            <p>Comece com criação, busca individual e listagem. Cada cenário usa um repositório próprio e o ID compartilhado em <code>shared</code>.</p>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/create_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/create_list.rs" checkpoint>{`use crate::{
     features::list::{
-        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
+        app::usecases::{
+            create_list::CreateList,
+            tests::{
+                failing_repository::{FailingListRepository, assert_persistence_source},
+                support::InMemoryListRepository,
+            },
+        },
+        domain::list_name::ListName,
+    },
+    shared::test_support::test_user_id,
+};
+
+#[tokio::test]
+async fn creates_a_list_with_a_valid_name() {
+    let repository = InMemoryListRepository::default();
+    let usecase = CreateList::new(repository.clone());
+
+    let list = usecase
+        .execute(
+            test_user_id(),
+            ListName::try_from("  Compras  ".to_string())
+                .expect("o nome de teste deveria ser válido"),
+        )
+        .await
+        .expect("a criação da lista deveria funcionar");
+
+    assert_eq!(list.name.as_str(), "Compras");
+
+    let saved_lists = repository
+        .lists
+        .lock()
+        .expect("a trava do repositório de teste deveria estar disponível");
+
+    assert_eq!(saved_lists.len(), 1);
+    assert_eq!(saved_lists[0].id, list.id);
+    assert_eq!(saved_lists[0].name, list.name);
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_with_original_source() {
+    let error = CreateList::new(FailingListRepository)
+        .execute(
+            test_user_id(),
+            ListName::try_from("Escola".to_string()).unwrap(),
+        )
+        .await
+        .unwrap_err();
+    assert_persistence_source(&error);
+}
+`}</Code>
+              <p>Crie uma lista com um nome já validado e compare o resultado com o registro que ficou no repositório. O outro teste confere a propagação da falha de gravação.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/get_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/get_list.rs" checkpoint>{`use crate::{
+    features::list::{
+        app::{
+            interfaces::list_repository::ListRepository,
+            usecases::{
+                get_list::GetList,
+                tests::{
+                    failing_repository::{FailingListRepository, assert_persistence_source},
+                    support::InMemoryListRepository,
+                },
+            },
+        },
         domain::{list::List, list_id::ListId, list_name::ListName},
     },
-    features::user::domain::user_id::UserId,
+    shared::test_support::test_user_id,
 };
 
-pub struct CreateList<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> CreateList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        owner_id: UserId,
-        name: ListName,
-    ) -> Result<List, ListRepositoryError> {
-        let list = List {
-            id: ListId::new(),
-            name,
-        };
-
-        self.repository.save(owner_id, &list).await?;
-
-        Ok(list)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        features::list::app::usecases::{
-            create_list::*,
-            test_repository::{
-                FailingListRepository, InMemoryListRepository, assert_persistence_source,
-            },
-        },
-        shared::test_support::test_user_id,
+#[tokio::test]
+async fn returns_existing_list() {
+    let repository = InMemoryListRepository::default();
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
     };
-
-    #[tokio::test]
-    async fn creates_a_list_with_a_valid_name() {
-        let repository = InMemoryListRepository::default();
-        let usecase = CreateList::new(repository);
-
-        let list = usecase
-            .execute(
-                test_user_id(),
-                ListName::try_from("  Compras  ".to_string())
-                    .expect("o nome de teste deveria ser válido"),
-            )
-            .await
-            .expect("a criação da lista deveria funcionar");
-
-        assert_eq!(list.name.as_str(), "Compras");
-
-        let saved_lists = usecase
-            .repository
-            .lists
-            .lock()
-            .expect("a trava do repositório de teste deveria estar disponível");
-
-        assert_eq!(saved_lists.len(), 1);
-        assert_eq!(saved_lists[0].id, list.id);
-        assert_eq!(saved_lists[0].name, list.name);
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure_with_original_source() {
-        let error = CreateList::new(FailingListRepository)
-            .execute(
-                test_user_id(),
-                ListName::try_from("Escola".to_string()).unwrap(),
-            )
-            .await
-            .unwrap_err();
-        assert_persistence_source(&error);
-    }
-}
-`}</Code>
-              <p>Este arquivo verifica 2 cenários, entre eles <code>creates_a_list_with_a_valid_name</code>, <code>propagates_repository_failure_with_original_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/get_list.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/get_list.rs" checkpoint>{`use crate::{
-    features::list::{
-        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
-        domain::{list::List, list_id::ListId},
-    },
-    features::user::domain::user_id::UserId,
-};
-
-pub struct GetList<R> {
-    repository: R,
+    repository
+        .save(test_user_id(), &list)
+        .await
+        .expect("a preparação deveria salvar a lista");
+    let usecase = GetList::new(repository);
+    let found = usecase
+        .execute(test_user_id(), list.id)
+        .await
+        .expect("a busca deveria funcionar")
+        .expect("a lista salva deveria existir");
+    assert_eq!(found.id, list.id);
+    assert_eq!(found.name, list.name);
 }
 
-impl<R: ListRepository> GetList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        owner_id: UserId,
-        id: ListId,
-    ) -> Result<Option<List>, ListRepositoryError> {
-        self.repository.find_by_id(owner_id, id).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        features::list::{
-            app::usecases::{
-                get_list::*,
-                test_repository::{
-                    FailingListRepository, InMemoryListRepository, assert_persistence_source,
-                },
-            },
-            domain::list_name::ListName,
-        },
-        shared::test_support::test_user_id,
-    };
-
-    #[tokio::test]
-    async fn returns_existing_list() {
-        let repository = InMemoryListRepository::default();
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Compras".to_string())
-                .expect("o nome de teste deveria ser válido"),
-        };
-        repository
-            .save(test_user_id(), &list)
-            .await
-            .expect("a preparação deveria salvar a lista");
-        let usecase = GetList::new(repository);
-        let found = usecase
-            .execute(test_user_id(), list.id)
-            .await
-            .expect("a busca deveria funcionar")
-            .expect("a lista salva deveria existir");
-        assert_eq!(found.id, list.id);
-        assert_eq!(found.name, list.name);
-    }
-    #[tokio::test]
-    async fn returns_none_for_missing_id() {
-        let usecase = GetList::new(InMemoryListRepository::default());
-        assert!(
-            usecase
-                .execute(test_user_id(), ListId::new())
-                .await
-                .expect("a busca por ID inexistente deveria funcionar")
-                .is_none()
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure_with_original_source() {
-        let error = GetList::new(FailingListRepository)
+#[tokio::test]
+async fn returns_none_for_missing_id() {
+    let usecase = GetList::new(InMemoryListRepository::default());
+    assert!(
+        usecase
             .execute(test_user_id(), ListId::new())
             .await
-            .unwrap_err();
-        assert_persistence_source(&error);
-    }
+            .expect("a busca por ID inexistente deveria funcionar")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_with_original_source() {
+    let error = GetList::new(FailingListRepository)
+        .execute(test_user_id(), ListId::new())
+        .await
+        .unwrap_err();
+    assert_persistence_source(&error);
 }
 `}</Code>
-              <p>Este arquivo verifica 3 cenários, entre eles <code>returns_existing_list</code>, <code>returns_none_for_missing_id</code>, <code>propagates_repository_failure_with_original_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+              <p>Salve uma lista de exemplo para buscar pelo ID. Os demais cenários conferem o retorno para um ID ausente e para uma falha do repositório.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/list_lists.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/list_lists.rs" checkpoint>{`use crate::{
+            <Subchapter title={<code>src/features/list/app/usecases/tests/list_lists.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/list_lists.rs" checkpoint>{`use crate::{
     features::list::{
-        app::interfaces::list_repository::{ListRepository, ListRepositoryError},
-        domain::list::List,
-    },
-    features::user::domain::user_id::UserId,
-    shared::pagination::{Page, Pagination},
-};
-
-pub struct ListLists<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> ListLists<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        owner_id: UserId,
-        pagination: Pagination,
-    ) -> Result<Page<List>, ListRepositoryError> {
-        Ok(Page::from_fetched(
-            self.repository.find_all(owner_id, pagination).await?,
-            pagination,
-        ))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        features::list::{
-            app::usecases::{
-                list_lists::*,
-                test_repository::{
-                    FailingListRepository, InMemoryListRepository, assert_persistence_source,
+        app::{
+            interfaces::list_repository::ListRepository,
+            usecases::{
+                list_lists::ListLists,
+                tests::{
+                    failing_repository::{FailingListRepository, assert_persistence_source},
+                    support::InMemoryListRepository,
                 },
             },
-            domain::{list_id::ListId, list_name::ListName},
         },
-        shared::test_support::test_user_id,
-    };
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    shared::{pagination::Pagination, test_support::test_user_id},
+};
 
-    #[tokio::test]
-    async fn returns_saved_lists() {
-        let repository = InMemoryListRepository::default();
-        let usecase = ListLists::new(repository);
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Escola".to_string())
-                .expect("o nome de teste deveria ser válido"),
-        };
+#[tokio::test]
+async fn returns_saved_lists() {
+    let repository = InMemoryListRepository::default();
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Escola".to_string()).expect("o nome de teste deveria ser válido"),
+    };
+    repository
+        .save(test_user_id(), &list)
+        .await
+        .expect("a preparação deveria salvar a lista");
+    let usecase = ListLists::new(repository);
+    let lists = usecase
+        .execute(test_user_id(), Default::default())
+        .await
+        .expect("a listagem deveria funcionar");
+    assert_eq!(lists.items.len(), 1);
+    assert_eq!(lists.items[0].id, list.id);
+}
+
+#[tokio::test]
+async fn returns_empty_when_no_lists_exist() {
+    let usecase = ListLists::new(InMemoryListRepository::default());
+    assert!(
         usecase
-            .repository
-            .save(test_user_id(), &list)
-            .await
-            .expect("a preparação deveria salvar a lista");
-        let lists = usecase
             .execute(test_user_id(), Default::default())
             .await
-            .expect("a listagem deveria funcionar");
-        assert_eq!(lists.items.len(), 1);
-        assert_eq!(lists.items[0].id, list.id);
-    }
-    #[tokio::test]
-    async fn returns_empty_when_no_lists_exist() {
-        let usecase = ListLists::new(InMemoryListRepository::default());
-        assert!(
-            usecase
-                .execute(test_user_id(), Default::default())
-                .await
-                .expect("a consulta do repositório vazio deveria funcionar")
-                .items
-                .is_empty()
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure_with_original_source() {
-        let error = ListLists::new(FailingListRepository)
-            .execute(test_user_id(), Pagination::default())
-            .await
-            .unwrap_err();
-        assert_persistence_source(&error);
-    }
+            .expect("a consulta do repositório vazio deveria funcionar")
+            .items
+            .is_empty()
+    );
+}
 
-    #[tokio::test]
-    async fn applies_offset_and_detects_next_page() {
-        let repository = InMemoryListRepository::default();
-        let mut ids = Vec::new();
-        for name in ["A", "B", "C"] {
-            let list = List {
-                id: ListId::new(),
-                name: ListName::try_from(name.to_string()).unwrap(),
-            };
-            repository.save(test_user_id(), &list).await.unwrap();
-            ids.push(list.id);
-        }
-        let page = ListLists::new(repository)
-            .execute(test_user_id(), Pagination::new(1, 1).unwrap())
-            .await
-            .unwrap();
-        assert_eq!(page.items.len(), 1);
-        assert_eq!(page.items[0].id, ids[1]);
-        assert!(page.has_more);
-        assert_eq!(page.pagination.limit(), 1);
-        assert_eq!(page.pagination.offset(), 1);
+#[tokio::test]
+async fn propagates_repository_failure_with_original_source() {
+    let error = ListLists::new(FailingListRepository)
+        .execute(test_user_id(), Pagination::default())
+        .await
+        .unwrap_err();
+    assert_persistence_source(&error);
+}
+
+#[tokio::test]
+async fn applies_offset_and_detects_next_page() {
+    let repository = InMemoryListRepository::default();
+    let mut ids = Vec::new();
+    for name in ["A", "B", "C"] {
+        let list = List {
+            id: ListId::new(),
+            name: ListName::try_from(name.to_string()).unwrap(),
+        };
+        repository.save(test_user_id(), &list).await.unwrap();
+        ids.push(list.id);
     }
+    let page = ListLists::new(repository)
+        .execute(test_user_id(), Pagination::new(1, 1).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 1);
+    assert_eq!(page.items[0].id, ids[1]);
+    assert!(page.has_more);
+    assert_eq!(page.pagination.limit(), 1);
+    assert_eq!(page.pagination.offset(), 1);
 }
 `}</Code>
-              <p>Este arquivo verifica 4 cenários, entre eles <code>returns_saved_lists</code>, <code>returns_empty_when_no_lists_exist</code>, <code>propagates_repository_failure_with_original_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+              <p>Confira a resposta com listas e com o repositório vazio. O cenário de paginação salva três itens e pede uma página com deslocamento de um e limite de um. Já o repositório que falha permite conferir a causa devolvida.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/update_list.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/update_list.rs" checkpoint>{`use crate::{
+            <Glossary terms={["tests", "test_double", "pagination", "option", "error_source"]} />
+          </Chapter>
+          <Chapter {...chapters.writeTests}>
+            <p>Agora exercite as operações de escrita restantes. Guarde um acesso ao repositório para verificar o estado antes e depois da operação.</p>
+            <Subchapter title={<code>src/features/list/app/usecases/tests/update_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/update_list.rs" checkpoint>{`use crate::{
     features::list::{
-        app::interfaces::list_repository::{
-            ListRepository, ListRepositoryError, UpdateListOutcome,
+        app::{
+            interfaces::list_repository::ListRepository,
+            usecases::{
+                tests::{
+                    failing_repository::{FailingListRepository, assert_persistence_source},
+                    support::InMemoryListRepository,
+                },
+                update_list::UpdateList,
+            },
         },
         domain::{list::List, list_id::ListId, list_name::ListName},
     },
-    features::user::domain::user_id::UserId,
+    shared::test_support::test_user_id,
 };
 
-pub struct UpdateList<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> UpdateList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        owner_id: UserId,
-        id: ListId,
-        name: ListName,
-    ) -> Result<Option<List>, ListRepositoryError> {
-        match self.repository.update_name(owner_id, id, &name).await? {
-            UpdateListOutcome::Updated => Ok(Some(List { id, name })),
-            UpdateListOutcome::NotFound => Ok(None),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        features::list::app::usecases::{
-            test_repository::{
-                FailingListRepository, InMemoryListRepository, assert_persistence_source,
-            },
-            update_list::*,
-        },
-        shared::test_support::test_user_id,
+#[tokio::test]
+async fn updates_existing_list_name() {
+    let repository = InMemoryListRepository::default();
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string()).expect("o nome inicial deveria ser válido"),
     };
+    repository
+        .save(test_user_id(), &list)
+        .await
+        .expect("a preparação deveria salvar a lista");
+    let usecase = UpdateList::new(repository.clone());
+    let updated = usecase
+        .execute(
+            test_user_id(),
+            list.id,
+            ListName::try_from("  Escola  ".to_string()).expect("o novo nome deveria ser válido"),
+        )
+        .await
+        .expect("a atualização deveria funcionar")
+        .expect("a lista a atualizar deveria existir");
+    assert_eq!(updated.name.as_str(), "Escola");
+    let saved = repository
+        .find_by_id(test_user_id(), list.id)
+        .await
+        .expect("a consulta da lista atualizada deveria funcionar")
+        .expect("a lista atualizada deveria existir");
+    assert_eq!(saved.name, updated.name);
+}
 
-    #[tokio::test]
-    async fn updates_existing_list_name() {
-        let repository = InMemoryListRepository::default();
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Compras".to_string())
-                .expect("o nome inicial deveria ser válido"),
-        };
-        repository
-            .save(test_user_id(), &list)
+#[tokio::test]
+async fn returns_none_for_missing_id() {
+    let usecase = UpdateList::new(InMemoryListRepository::default());
+    let name =
+        ListName::try_from("Escola".to_string()).expect("o nome de teste deveria ser válido");
+    assert!(
+        usecase
+            .execute(test_user_id(), ListId::new(), name)
             .await
-            .expect("a preparação deveria salvar a lista");
-        let usecase = UpdateList::new(repository);
-        let updated = usecase
-            .execute(
-                test_user_id(),
-                list.id,
-                ListName::try_from("  Escola  ".to_string())
-                    .expect("o novo nome deveria ser válido"),
-            )
-            .await
-            .expect("a atualização deveria funcionar")
-            .expect("a lista a atualizar deveria existir");
-        assert_eq!(updated.name.as_str(), "Escola");
-        let saved = usecase
-            .repository
-            .find_by_id(test_user_id(), list.id)
-            .await
-            .expect("a consulta da lista atualizada deveria funcionar")
-            .expect("a lista atualizada deveria existir");
-        assert_eq!(saved.name, updated.name);
-    }
+            .expect("a atualização de ID inexistente deveria retornar sem erro")
+            .is_none()
+    );
+}
 
-    #[tokio::test]
-    async fn returns_none_for_missing_id() {
-        let usecase = UpdateList::new(InMemoryListRepository::default());
-        let name =
-            ListName::try_from("Escola".to_string()).expect("o nome de teste deveria ser válido");
-        assert!(
-            usecase
-                .execute(test_user_id(), ListId::new(), name)
-                .await
-                .expect("a atualização de ID inexistente deveria retornar sem erro")
-                .is_none()
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure_with_original_source() {
-        let error = UpdateList::new(FailingListRepository)
-            .execute(
-                test_user_id(),
-                ListId::new(),
-                ListName::try_from("Escola".to_string()).unwrap(),
-            )
-            .await
-            .unwrap_err();
-        assert_persistence_source(&error);
-    }
+#[tokio::test]
+async fn propagates_repository_failure_with_original_source() {
+    let error = UpdateList::new(FailingListRepository)
+        .execute(
+            test_user_id(),
+            ListId::new(),
+            ListName::try_from("Escola".to_string()).unwrap(),
+        )
+        .await
+        .unwrap_err();
+    assert_persistence_source(&error);
 }
 `}</Code>
-              <p>Este arquivo verifica 3 cenários, entre eles <code>updates_existing_list_name</code>, <code>returns_none_for_missing_id</code>, <code>propagates_repository_failure_with_original_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+              <p>Salve uma lista e altere seu nome. Consulte o mesmo repositório pelo ID para confirmar o nome guardado. Os outros testes cobrem o ID ausente e a falha de atualização.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/app/usecases/delete_list.rs</code>}>
-              <Code language="rust" path="src/features/list/app/usecases/delete_list.rs" checkpoint>{`use crate::{
+            <Subchapter title={<code>src/features/list/app/usecases/tests/delete_list.rs</code>}>
+              <Code language="rust" path="src/features/list/app/usecases/tests/delete_list.rs" checkpoint>{`use crate::{
     features::list::{
-        app::interfaces::list_repository::{
-            DeleteListOutcome, ListRepository, ListRepositoryError,
-        },
-        domain::list_id::ListId,
-    },
-    features::user::domain::user_id::UserId,
-};
-
-pub struct DeleteList<R> {
-    repository: R,
-}
-
-impl<R: ListRepository> DeleteList<R> {
-    pub fn new(repository: R) -> Self {
-        Self { repository }
-    }
-
-    pub async fn execute(
-        &self,
-        owner_id: UserId,
-        id: ListId,
-    ) -> Result<DeleteListOutcome, ListRepositoryError> {
-        self.repository.delete(owner_id, id).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{
-        features::list::{
-            app::usecases::{
-                delete_list::*,
-                test_repository::{
-                    FailingListRepository, InMemoryListRepository, assert_persistence_source,
+        app::{
+            interfaces::list_repository::{DeleteListOutcome, ListRepository},
+            usecases::{
+                delete_list::DeleteList,
+                tests::{
+                    failing_repository::{FailingListRepository, assert_persistence_source},
+                    support::InMemoryListRepository,
                 },
             },
-            domain::{list::List, list_name::ListName},
         },
-        shared::test_support::test_user_id,
-    };
+        domain::{list::List, list_id::ListId, list_name::ListName},
+    },
+    shared::test_support::test_user_id,
+};
 
-    #[tokio::test]
-    async fn deletes_existing_list() {
-        let repository = InMemoryListRepository::default();
-        let list = List {
-            id: ListId::new(),
-            name: ListName::try_from("Compras".to_string())
-                .expect("o nome de teste deveria ser válido"),
-        };
-        repository
-            .save(test_user_id(), &list)
+#[tokio::test]
+async fn deletes_existing_list() {
+    let repository = InMemoryListRepository::default();
+    let list = List {
+        id: ListId::new(),
+        name: ListName::try_from("Compras".to_string())
+            .expect("o nome de teste deveria ser válido"),
+    };
+    repository
+        .save(test_user_id(), &list)
+        .await
+        .expect("a preparação deveria salvar a lista");
+    let usecase = DeleteList::new(repository.clone());
+    assert_eq!(
+        usecase
+            .execute(test_user_id(), list.id)
             .await
-            .expect("a preparação deveria salvar a lista");
-        let usecase = DeleteList::new(repository);
-        assert_eq!(
-            usecase
-                .execute(test_user_id(), list.id)
-                .await
-                .expect("a exclusão deveria funcionar"),
-            DeleteListOutcome::Deleted
-        );
-        assert!(
-            usecase
-                .repository
-                .find_by_id(test_user_id(), list.id)
-                .await
-                .expect("a consulta após a exclusão deveria funcionar")
-                .is_none()
-        );
-    }
-    #[tokio::test]
-    async fn returns_not_found_for_missing_id() {
-        let usecase = DeleteList::new(InMemoryListRepository::default());
-        assert_eq!(
-            usecase
-                .execute(test_user_id(), ListId::new())
-                .await
-                .expect("a exclusão de ID inexistente deveria retornar sem erro"),
-            DeleteListOutcome::NotFound
-        );
-    }
-    #[tokio::test]
-    async fn propagates_repository_failure_with_original_source() {
-        let error = DeleteList::new(FailingListRepository)
+            .expect("a exclusão deveria funcionar"),
+        DeleteListOutcome::Deleted
+    );
+    assert!(
+        repository
+            .find_by_id(test_user_id(), list.id)
+            .await
+            .expect("a consulta após a exclusão deveria funcionar")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn returns_not_found_for_missing_id() {
+    let usecase = DeleteList::new(InMemoryListRepository::default());
+    assert_eq!(
+        usecase
             .execute(test_user_id(), ListId::new())
             .await
-            .unwrap_err();
-        assert_persistence_source(&error);
-    }
+            .expect("a exclusão de ID inexistente deveria retornar sem erro"),
+        DeleteListOutcome::NotFound
+    );
+}
+
+#[tokio::test]
+async fn propagates_repository_failure_with_original_source() {
+    let error = DeleteList::new(FailingListRepository)
+        .execute(test_user_id(), ListId::new())
+        .await
+        .unwrap_err();
+    assert_persistence_source(&error);
 }
 `}</Code>
-              <p>Este arquivo verifica 3 cenários, entre eles <code>deletes_existing_list</code>, <code>returns_not_found_for_missing_id</code>, <code>propagates_repository_failure_with_original_source</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+              <p>Depois de excluir a lista, consulte o ID para conferir que ele sumiu. Garanta também que a exclusão de um ID ausente devolve <code>NotFound</code> e que um erro preserva a causa.</p>
             </Subchapter>
-            <Glossary terms={["generics", "pagination", "question_mark"]} />
+            <Glossary terms={["tests", "clone", "test_double", "enum_match", "error_source"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters.verify}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 51 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters.files}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/
 └── main.rs
@@ -937,7 +1038,15 @@ src/features/list/app/usecases/
 ├── get_list.rs
 ├── list_lists.rs
 ├── mod.rs
-├── test_repository.rs
+├── tests/
+│   ├── create_list.rs
+│   ├── delete_list.rs
+│   ├── failing_repository.rs
+│   ├── get_list.rs
+│   ├── list_lists.rs
+│   ├── mod.rs
+│   ├── support.rs
+│   └── update_list.rs
 └── update_list.rs
 src/shared/
 ├── mod.rs
@@ -945,7 +1054,7 @@ src/shared/
 └── test_support.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters.review}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

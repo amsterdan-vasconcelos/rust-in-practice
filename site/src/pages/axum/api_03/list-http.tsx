@@ -14,16 +14,17 @@ const objectives = [
 ]
 
 const chapters = [
-  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie os caminhos desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie a pasta da feature HTTP" },
   { id: "declare-os-modulos", title: "2. Declare os módulos" },
   { id: "prepare-os-dtos-e-o-mapa-de-erros", title: "3. Prepare os DTOs e o mapa de erros" },
   { id: "ligue-cada-operacao-ao-usuario-autenticado", title: "4. Ligue cada operação ao usuário autenticado" },
   { id: "registre-as-rotas-protegidas", title: "5. Registre as rotas protegidas" },
-  { id: "confira-o-crud-de-listas-pelo-router", title: "6. Confira o CRUD de listas pelo router" },
-  { id: "experimente-com-e-sem-token", title: "7. Experimente com e sem token" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  { id: "prepare-os-modulos-de-teste-do-router", title: "6. Prepare a pasta e os módulos de teste do router" },
+  { id: "confira-o-crud-de-listas-pelo-router", title: "7. Confira o CRUD de listas pelo router" },
+  { id: "experimente-com-e-sem-token", title: "8. Experimente com e sem token" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -38,31 +39,13 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>Podemos autenticar Lia. Agora ela precisa criar e consultar suas próprias listas. O ponto decisivo é obter o proprietário do contexto autenticado e passar esse valor adiante.</p>
           <Chapter {...chapters[0]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/app/tests/lists
-mkdir -p src/features/list/infra/http
+            <p>Na raiz do projeto, prepare a pasta dos DTOs, dos handlers e das rotas da feature.</p>
+            <Code language="bash">{`mkdir -p src/features/list/infra/http
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
           <Chapter {...chapters[1]}>
             <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod lists;
-mod signin;
-mod signup;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>lists</code>, <code>signin</code>, <code>signup</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/lists/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/lists/mod.rs" checkpoint>{`mod creation;
-mod deletes;
-mod listing;
-mod schemas;
-mod updates;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>creation</code>, <code>deletes</code>, <code>listing</code>, <code>schemas</code>, <code>updates</code>.</p>
-            </Subchapter>
             <Subchapter title={<code>src/features/list/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/list/infra/mod.rs" checkpoint>{`pub mod http;
 pub mod repositories;
@@ -71,19 +54,18 @@ pub mod services;
               <p>Esta declaração faz o Rust carregar <code>http</code>, <code>repositories</code>, <code>services</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`mod error;
+              <Code language="rust" path="src/features/list/infra/http/mod.rs">{`mod error;
 
 pub mod create_list;
 pub mod delete_list;
 pub mod get_list;
 pub mod list_lists;
 pub mod list_response;
-pub mod routes;
 pub mod update_list;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>error</code>, <code>create_list</code>, <code>delete_list</code>, <code>get_list</code>, <code>list_lists</code>, <code>list_response</code>, <code>routes</code>, <code>update_list</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Declare os arquivos que recebem as entradas e montam as respostas da feature. O módulo <code>routes</code> entra depois dos handlers.</p>
             </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Transforme as listas em dados de resposta e trate erros de aplicação com os códigos HTTP correspondentes. O contrato do cliente precisa mostrar a lista sem depender do modelo interno do SQLite.</p>
@@ -420,6 +402,19 @@ pub async fn delete_list(
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>Agora que os handlers existem, reúna as rotas da feature e acrescente-as ao grupo que exige Bearer. Mantenha cadastro e login no grupo público.</p>
+            <Subchapter title={<code>src/features/list/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/http/mod.rs" checkpoint>{`mod error;
+
+pub mod create_list;
+pub mod delete_list;
+pub mod get_list;
+pub mod list_lists;
+pub mod list_response;
+pub mod routes;
+pub mod update_list;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa com <code>routes</code>, mantendo as declarações dos handlers.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/list/infra/http/routes.rs</code>}>
               <Code language="rust" path="src/features/list/infra/http/routes.rs" checkpoint>{`use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -568,6 +563,32 @@ async fn health() -> &'static str {
             <Glossary terms={["router", "middleware", "jwt", "openapi"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
+            <p>As rotas da feature já estão ligadas ao router principal. Agora acrescente os módulos que vão testar essa integração.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/app/tests/lists
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/app/tests/lists</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod lists;
+mod signin;
+mod signup;
+mod support;
+`}</Code>
+              <p>Substitua <code>app/tests/mod.rs</code> pela versão cumulativa, que inclui <code>lists</code> junto dos testes anteriores.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/lists/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/lists/mod.rs" checkpoint>{`mod creation;
+mod deletes;
+mod listing;
+mod schemas;
+mod updates;
+`}</Code>
+              <p>Declare os arquivos que vão verificar as operações e o contrato HTTP da feature.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
             <p>Os testes montam uma conta e uma sessão de apoio. Depois enviam as requisições reais ao router e verificam o código e o corpo de cada operação.</p>
             <Subchapter title={<code>src/app/tests/lists/creation.rs</code>}>
               <Code language="rust" path="src/app/tests/lists/creation.rs" checkpoint>{`use crate::app::tests::support::{default_page, json_body, request, test_app};
@@ -743,7 +764,7 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
             </Subchapter>
             <Glossary terms={["http_tests", "json", "pagination"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Reinicie o servidor com cargo run no terminal do projeto. No outro terminal, obtenha um access token novo para Lia e troque COLE_O_ACCESS_TOKEN pelo valor retornado. Mantenha o prefixo Bearer.</p>
             <Code language="bash">{`xh GET http://127.0.0.1:8000/lists
 `}</Code>
@@ -759,14 +780,14 @@ async fn updates_list_and_exposes_updated_name_in_listing() {
             <p>Espere 200 com items e pagination. Pare o servidor com Ctrl+C antes de editar a próxima etapa.</p>
             <Glossary terms={["xh", "jwt", "user_authorization"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 169 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 171 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/app/
 └── router.rs
@@ -793,7 +814,7 @@ src/features/list/infra/http/
 └── update_list.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

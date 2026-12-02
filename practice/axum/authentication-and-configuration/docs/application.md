@@ -103,7 +103,7 @@ de entidades a partir do banco.
 | `DeleteList` | Devolve `DeleteListOutcome::Deleted` ou `DeleteListOutcome::NotFound`. |
 | `CreateTask` | Gera o ID e salva; lista inexistente produz `ListNotFound`. |
 | `ListTasks` | Devolve uma página; distingue lista inexistente de lista vazia. |
-| `UpdateTask` | Atualiza nome e descrição; devolve a tarefa ou `None`. |
+| `UpdateTask` | Atualiza o nome e aplica a mudança de descrição. Devolve a tarefa ou `None`. |
 | `DeleteTask` | Devolve `DeleteTaskOutcome::Deleted` ou `DeleteTaskOutcome::NotFound`. |
 | `SignUp` | Validações garantidas pelos tipos; gera hash pelo contrato e salva; email duplicado produz `EmailAlreadyExists`. |
 
@@ -116,9 +116,11 @@ No contrato do repositório, a atualização de listas usa
 em `Some(List)` ou `None`, entregando os dados da lista atualizada quando existe.
 A atualização de tarefas já devolve `Option<Task>` e mantém esse contrato.
 
-A atualização HTTP de tarefa exige o nome. Descrição ausente ou `null` remove a
-descrição anterior. A atualização não aceita alterar `list_id`; não há uma
-operação HTTP para mover a tarefa entre listas.
+O comando de atualização guarda `DescriptionChange`. `Keep` preserva a
+descrição, `Clear` remove e `Set(TaskDescription)` substitui pelo texto validado.
+`Task` guarda apenas o estado da descrição em `Option<TaskDescription>`.
+O HTTP exige o nome e converte descrição ausente, `null` e texto nas três
+variantes. A atualização preserva o `list_id`.
 
 As listagens usam `limit` e `offset`, ordenam por nome e ID e informam `has_more`.
 Não calculam uma contagem total. Consulte os formatos em [Contrato HTTP](http-api.md).

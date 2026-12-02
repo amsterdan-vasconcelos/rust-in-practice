@@ -296,7 +296,8 @@ pub struct Task {
     pub description: Option<TaskDescription>,
 }
 `}</Code>
-              <p>O ListId conecta a tarefa à lista. Option&lt;TaskDescription&gt; preserva a diferença entre faltar descrição e guardar uma descrição vazia.</p>
+              <p><code>ListId</code> liga a tarefa à lista. <code>Option&lt;TaskDescription&gt;</code> representa o estado da tarefa já criada. <code>None</code> significa que ela está sem descrição. <code>Some</code> guarda o texto, inclusive quando ele é vazio.</p>
+              <p>Quando atualizarmos uma tarefa, o pedido poderá significar manter, apagar ou substituir a descrição. Vamos representar essas três instruções em um tipo próprio do comando. A entidade guarda o resultado da alteração.</p>
             </Subchapter>
             <Glossary terms={["option", "ownership"]} />
           </Chapter>

@@ -6,11 +6,10 @@ use crate::{
         list::domain::list_id::ListId,
         task::{
             app::interfaces::task_repository::{
-                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+                DeleteTaskOutcome, DescriptionChange, SaveTaskOutcome, TaskRepository,
+                TaskRepositoryError,
             },
-            domain::{
-                task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
-            },
+            domain::{task::Task, task_id::TaskId, task_name::TaskName},
             infra::repositories::sqlite::{
                 delete_task::delete_task, find_tasks_by_list::find_tasks_by_list,
                 save_task::save_task, update_task::update_task,
@@ -53,7 +52,7 @@ impl TaskRepository for SqliteTaskRepository {
         owner_id: UserId,
         id: TaskId,
         name: &TaskName,
-        description: Option<&TaskDescription>,
+        description: &DescriptionChange,
     ) -> Result<Option<Task>, TaskRepositoryError> {
         update_task(&self.pool, owner_id, id, name, description).await
     }

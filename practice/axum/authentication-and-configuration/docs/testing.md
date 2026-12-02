@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Mapa do código](code-map.md) · [Manutenção](development.md)
 
-A suíte executa **273 testes** em Unix. São 257 testes do binário e 16 testes que
+A suíte executa **275 testes** em Unix. São 259 testes do binário e 16 testes que
 executam a API em um processo separado.
 
 Os testes de aplicação de usuários usam fakes para cadastro e login. Há testes
@@ -29,7 +29,7 @@ Não conclua que uma suíte em outro sistema executou todos esses mesmos cenári
 | Local | O que comprova |
 | --- | --- |
 | features/*/domain, inline | Newtypes, normalização, limites e UUIDs |
-| features/list/app/usecases, inline | Decisões de negócio e falhas com fake |
+| features/list/app/usecases/tests/mod.rs | Decisões de negócio e falhas com fake |
 | features/task/app/usecases/tests/mod.rs | Criação, listagem, atualização e exclusão sem SQLite |
 | features/user/app/usecases/tests/mod.rs | Cadastro e login com repositório e hasher falsos |
 | features/*/infra/repositories/sqlite/tests/mod.rs | SQL real, mapeamento, isolamento, restrições e planos |
@@ -85,10 +85,10 @@ consultas usam os índices esperados.
 | --- | --- |
 | Domínio | 28 |
 | Aplicação de listas | 15 |
-| Aplicação de tarefas | 15 |
+| Aplicação de tarefas | 16 |
 | Aplicação de usuários | 9 |
 | Argon2 | 5 |
-| Adaptadores SQL | 42 |
+| Adaptadores SQL | 43 |
 | Serviços | 4 |
 | HTTP local da feature | 1 |
 | Router composto | 103 |
@@ -97,7 +97,7 @@ consultas usam os índices esperados.
 | Banco, pool e migrations | 14 |
 | Paginação compartilhada | 2 |
 | Processo/TCP/exportação | 16 |
-| **Total aprovado** | **273** |
+| **Total aprovado** | **275** |
 
 ## Inventário por módulo
 
@@ -179,21 +179,21 @@ features::user::infra::argon2_password_hasher::tests::reports_mismatch_for_diffe
 ### Aplicação de listas
 
 ```text
-features::list::app::usecases::create_list::tests::creates_a_list_with_a_valid_name
-features::list::app::usecases::create_list::tests::propagates_repository_failure_with_original_source
-features::list::app::usecases::delete_list::tests::deletes_existing_list
-features::list::app::usecases::delete_list::tests::propagates_repository_failure_with_original_source
-features::list::app::usecases::delete_list::tests::returns_not_found_for_missing_id
-features::list::app::usecases::get_list::tests::propagates_repository_failure_with_original_source
-features::list::app::usecases::get_list::tests::returns_existing_list
-features::list::app::usecases::get_list::tests::returns_none_for_missing_id
-features::list::app::usecases::list_lists::tests::applies_offset_and_detects_next_page
-features::list::app::usecases::list_lists::tests::propagates_repository_failure_with_original_source
-features::list::app::usecases::list_lists::tests::returns_empty_when_no_lists_exist
-features::list::app::usecases::list_lists::tests::returns_saved_lists
-features::list::app::usecases::update_list::tests::propagates_repository_failure_with_original_source
-features::list::app::usecases::update_list::tests::returns_none_for_missing_id
-features::list::app::usecases::update_list::tests::updates_existing_list_name
+features::list::app::usecases::tests::create_list::creates_a_list_with_a_valid_name
+features::list::app::usecases::tests::create_list::propagates_repository_failure_with_original_source
+features::list::app::usecases::tests::delete_list::deletes_existing_list
+features::list::app::usecases::tests::delete_list::propagates_repository_failure_with_original_source
+features::list::app::usecases::tests::delete_list::returns_not_found_for_missing_id
+features::list::app::usecases::tests::get_list::propagates_repository_failure_with_original_source
+features::list::app::usecases::tests::get_list::returns_existing_list
+features::list::app::usecases::tests::get_list::returns_none_for_missing_id
+features::list::app::usecases::tests::list_lists::applies_offset_and_detects_next_page
+features::list::app::usecases::tests::list_lists::propagates_repository_failure_with_original_source
+features::list::app::usecases::tests::list_lists::returns_empty_when_no_lists_exist
+features::list::app::usecases::tests::list_lists::returns_saved_lists
+features::list::app::usecases::tests::update_list::propagates_repository_failure_with_original_source
+features::list::app::usecases::tests::update_list::returns_none_for_missing_id
+features::list::app::usecases::tests::update_list::updates_existing_list_name
 ```
 
 ### Aplicação de tarefas
@@ -210,6 +210,7 @@ features::task::app::usecases::tests::list_tasks::applies_offset_and_detects_nex
 features::task::app::usecases::tests::list_tasks::existing_list_without_tasks_returns_empty_page
 features::task::app::usecases::tests::list_tasks::missing_list_is_a_business_error
 features::task::app::usecases::tests::list_tasks::persistence_failure_is_not_reported_as_missing_list
+features::task::app::usecases::tests::update_task::keeps_previous_description_when_requested
 features::task::app::usecases::tests::update_task::missing_task_returns_none_without_inserting
 features::task::app::usecases::tests::update_task::propagates_repository_failure_without_changing_task
 features::task::app::usecases::tests::update_task::removes_previous_description
@@ -249,6 +250,7 @@ features::task::infra::repositories::sqlite::tests::saves::save_reports_missing_
 features::task::infra::repositories::sqlite::tests::saves::saves_task_with_description
 features::task::infra::repositories::sqlite::tests::saves::saves_task_without_description
 features::task::infra::repositories::sqlite::tests::saves::saving_duplicate_task_remains_a_constraint_error
+features::task::infra::repositories::sqlite::tests::updates::keeps_previous_description_when_requested
 features::task::infra::repositories::sqlite::tests::updates::missing_task_returns_none
 features::task::infra::repositories::sqlite::tests::updates::removes_description
 features::task::infra::repositories::sqlite::tests::updates::rolls_back_update_when_the_task_cannot_be_reconstructed
@@ -370,10 +372,10 @@ app::tests::tasks::schemas::documents_task_update
 app::tests::tasks::schemas::request_description_remains_optional_and_nullable
 app::tests::tasks::schemas::response_description_is_required_and_nullable
 app::tests::tasks::updates::null_removes_description
-app::tests::tasks::updates::omitted_description_removes_previous_value
+app::tests::tasks::updates::omitted_description_keeps_previous_value
 app::tests::tasks::updates::rejects_empty_name_without_changing_task
 app::tests::tasks::updates::rejects_invalid_task_id
-app::tests::tasks::updates::rejects_misspelled_description_without_changing_task
+app::tests::tasks::updates::rejects_invalid_description_fields_without_changing_task
 app::tests::tasks::updates::returns_not_found_for_missing_task
 app::tests::tasks::updates::updates_name_and_description
 ```

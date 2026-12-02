@@ -53,4 +53,4 @@ JWT, hashes Argon2id e autorização por proprietário para listas e tarefas.
 
 ## Inventário da suíte atual
 
-[Organização, comandos e inventário dos testes](testing.md): 273 testes.
+[Organização, comandos e inventário dos testes](testing.md): 275 testes.

@@ -2,6 +2,8 @@
 
 Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar qualquer curso em `site/`. Use a aula de domínio da API 01 como referência de composição. Consulte o README para instalar e executar o site. [Aula de domínio da API 01](src/pages/axum/api_01/domain.tsx) · [README do site](README.md)
 
+Incorpore novas regras de construção à seção correspondente conforme forem definidas nas revisões das aulas.
+
 ## Páginas e navegação
 
 - Escreva as aulas diretamente em TSX, com uma página por aula e uma pasta por curso em `src/pages/`. Use `index.tsx` para a página inicial do curso. Quando houver trilhas, agrupe as páginas em subpastas, como `src/pages/axum/api_01/`.
@@ -12,7 +14,7 @@ Siga este guia ao construir páginas do Rust na Prática e ao criar ou revisar q
 
 ## Layout e componentes da aula
 
-- Use `LessonLayout` com `navigation`, `outline` e `children`. A barra lateral compartilhada mostra os capítulos da aula atual e destaca o capítulo em leitura. A ação “Voltar às aulas” abre a lista do curso na mesma barra. Em telas menores, ofereça a mesma navegação em um painel lateral aberto por botão.
+- Use `LessonLayout` com `navigation`, `outline` e `children`. A barra lateral compartilhada mostra os capítulos da aula atual e destaca o capítulo em leitura. A ação “Todas as aulas” abre a lista do curso na mesma barra. Em telas menores, ofereça a mesma navegação em um painel lateral aberto por botão.
 - Componha a aula com `Lesson`, `LessonTitle`, `LessonDescription` e `LessonBody`. Use `LessonPagination` ao final, quando houver sequência de aulas.
 - Mantenha em `src/components/` as peças usadas em mais de uma página. Os componentes compostos recebem dados e `children`, e a página decide a ordem do conteúdo. Use a [Solid UI para Solid 2.0](https://www.solid-ui.com/docs/components/) como primeira escolha em toda a interface. Confira o registro antes de criar qualquer componente. Se já houver uma peça apropriada, importe-a para `src/components/ui/` e componha ou adapte essa peça. Só crie um componente próprio quando a Solid UI não oferecer o comportamento necessário. O UI SDK fornece as primitivas usadas pela Solid UI.
 - Preserve a semântica e o teclado. Use um `h1` para o título principal, mantenha o destino `#conteudo` do link “Ir para o conteúdo” e marque a página atual na navegação. O índice usa links `#id` com rolagem suave quando a pessoa permite movimento. Preserve o foco visível e o acesso às aulas com JavaScript desativado. [Layout da aula](src/components/lesson/LessonLayout.tsx) · [Componentes de conteúdo](src/components/lesson/Lesson.tsx)
@@ -73,7 +75,7 @@ Use essa definição no corpo e no índice.
 2. Mostre só o código necessário para o passo atual e explique logo abaixo o que ele faz. Quando o mesmo arquivo crescer em etapas, apresente a versão cumulativa e diga se é para substituir o arquivo inteiro ou acrescentar o trecho. Use um comando por linha e indique a pasta de execução.
 3. Em Rust, declare os módulos dos pais até o módulo folha antes de implementar o arquivo novo. Assim, o Rust Analyzer acompanha o código enquanto a pessoa escreve. Para módulos organizados em pastas, siga o padrão `mod.rs` com as declarações dos módulos.
 4. Explique as escolhas na primeira vez que aparecem. Ao usar `#[derive(...)]`, diga o que cada trait permite fazer e mostre uma chamada curta. Ao usar `pub`, diga quem precisa acessar o módulo, o tipo, o campo ou a função indicada. Explique erros e validações com entradas concretas.
-5. Apresente cada dependência, abstração e ferramenta quando ela resolver um problema da etapa. Ao habilitar uma feature de uma dependência, explique qual recurso ela libera e onde ele será usado. Ao desativar as features padrão, explique a escolha. Nas APIs de Axum, comece pelo domínio. Na aplicação, apresente ou atualize primeiro o contrato em `app/interfaces/`. Em seguida, declare o caso de uso em `app/usecases/mod.rs` e implemente-o no arquivo correspondente. Atualize o repositório em memória antes de escrever os testes do caso de uso. Rode esses testes antes de passar à implementação no banco e no HTTP. Em outros cursos, escolha a sequência que respeite os pré-requisitos do assunto.
+5. Apresente cada dependência, abstração e ferramenta quando ela resolver um problema da etapa. Ao habilitar uma feature de uma dependência, explique qual recurso ela libera e onde ele será usado. Ao desativar as features padrão, explique a escolha. Nos cursos de APIs com Axum, siga a ordem das etapas abaixo. Nos demais cursos, respeite os pré-requisitos do assunto.
 6. Escreva os testes depois do comportamento que eles cobrem. Ensine a rodá-los quando já houver casos úteis, explicando o resultado esperado. Na criação do primeiro projeto, começar com `cargo run` já permite verificar o que foi feito. Feche a aula com uma forma concreta de conferir a etapa e, quando o sistema de arquivos mudar, mostre a árvore final com os caminhos relevantes.
 
 ## Nomes das operações de leitura nas aulas
@@ -81,13 +83,32 @@ Use essa definição no corpo e no índice.
 - Siga a convenção do projeto prático nos exemplos. Use `get_<entidade>` para o caso de uso que busca um item, `list_<entidades>` para o que lista uma coleção e `find` para as consultas do repositório.
 - Ao apresentar o fluxo, mostre como o caso de uso chama o contrato. Por exemplo, `GetList` chama `find_by_id`, implementado pelo adaptador com `find_list`. `ListLists` chama `find_all`, que usa `find_lists`, e monta a página com os registros retornados.
 
+## Arquitetura das APIs de Axum
+
+Use arquitetura limpa organizada por feature. Cada feature reúne seu domínio, sua camada de aplicação e seus adaptadores de infraestrutura.
+
+```text
+src/features/<feature>/
+├── domain/
+├── app/
+│   ├── interfaces/
+│   └── usecases/
+└── infra/
+    ├── http/
+    └── repositories/
+```
+
 ## Ordem das etapas nas APIs de Axum
 
-- Na API 01, mantenha o ritmo introdutório. Ensine uma operação por vez, com passos curtos e verificações ao longo da implementação.
-- A partir da API 02, agrupe as operações da mesma camada. Conclua o código de `src/shared/` que a aula usa. Em seguida, conclua os contratos de `app/interfaces/`. Só então declare e implemente os casos de uso em `app/usecases/`. Prepare o repositório em memória antes dos testes dos casos de uso.
-- A partir da API 02, nas aulas de infraestrutura, conclua o trabalho global em `src/infra/` antes do trabalho específico em `src/features/`. No banco, apresente conexão, migrações, erros e testes globais antes dos repositórios das features. No HTTP, apresente os adaptadores compartilhados antes dos handlers. Depois de implementar as rotas da feature, conecte-as ao router principal e rode os testes de integração.
-- Dentro de cada bloco, separe a criação das pastas, a declaração dos módulos e a implementação. Crie apenas as pastas da etapa atual. Declare os módulos do pai até o arquivo folha e introduza cada arquivo de apoio antes do código que o usa. Se um `mod.rs` for crescer em outra etapa, mostre sua versão cumulativa quando chegar a hora.
-- Mantenha a sequência do roteiro na documentação do projeto prático. Ao revisar, percorra os blocos como um aluno que está copiando e executando os exemplos na ordem da página.
+- Comece pelo domínio. Trabalhe uma feature por vez e conclua seu `domain/` e seu `app/` antes de passar à próxima. Quando todas as features tiverem domínio e aplicação, implemente a `infra/` de uma feature por vez.
+- Dentro de `app/`, conclua primeiro os contratos em `interfaces/`. Só depois crie a pasta `usecases/`, declare seus módulos e implemente os casos de uso.
+- Após implementar a camada, declare seus módulos de teste sob `#[cfg(test)]`. Prepare fixtures, dublês e demais objetos de teste antes de escrever os cenários que os usam.
+- Coloque os testes dos casos de uso em `usecases/tests/`, com um arquivo por operação. Guarde o repositório em memória em `usecases/tests/support.rs`. Rode esses testes antes de passar ao banco ou ao HTTP.
+- Conclua o trabalho da etapa na pasta em que está antes de passar à próxima. Conclua o código de `src/shared/` que a etapa usa antes de entrar nas features. Ao sair de `features/` para preparar código compartilhado, finalize esse bloco antes de voltar. Aplique essa ordem também ao trabalhar em subpastas de uma feature e nas demais pastas globais.
+- Prepare a infraestrutura global antes dos adaptadores que dependem dela. No banco, apresente conexão, migrações, erros e testes globais antes dos repositórios das features. No HTTP, apresente os adaptadores compartilhados antes dos handlers. Depois de implementar as rotas da feature, conecte-as ao router principal e rode os testes de integração.
+- Separe a criação da pasta, a declaração dos módulos e a implementação. Mostre cada caminho quando ele for usado. Por exemplo, crie `interfaces/` e escreva os contratos antes de apresentar o comando que cria `usecases/`. Declare os módulos do pai até o arquivo folha e mostre a versão cumulativa de `mod.rs` quando ele crescer.
+- Na API 01, ensine uma operação por vez, com passos curtos e verificações ao longo da implementação. A partir da API 02, agrupe as operações da mesma camada dentro da feature.
+- Mantenha a sequência do roteiro na documentação do projeto prático. Ao revisar, percorra os blocos na ordem em que o aluno vai copiá-los e executá-los.
 
 ## Autoria e revisão de Traits em prática
 

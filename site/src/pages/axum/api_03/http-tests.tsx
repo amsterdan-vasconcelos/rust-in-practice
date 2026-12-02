@@ -2024,7 +2024,7 @@ async fn unknown_paths_use_a_fixed_marker_regardless_of_length() {
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 257 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 259 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
           <Chapter {...chapters[9]}>

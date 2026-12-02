@@ -15,17 +15,18 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie as pastas da infraestrutura HTTP" },
+  { id: "declare-os-modulos", title: "3. Declare os módulos HTTP" },
   { id: "prepare-o-formato-das-rejeicoes-http", title: "4. Prepare o formato das rejeições HTTP" },
   { id: "defina-host-e-origem", title: "5. Defina host e origem" },
   { id: "confira-as-politicas-e-as-mensagens", title: "6. Confira as políticas e as mensagens" },
-  { id: "valide-as-entradas-do-processo", title: "7. Valide as entradas do processo" },
-  { id: "reuna-a-configuracao-da-aplicacao", title: "8. Reúna a configuração da aplicação" },
-  { id: "teste-a-conversao-da-configuracao", title: "9. Teste a conversão da configuração" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "10. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "11. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "12. Confira sua compreensão" },
+  { id: "prepare-os-modulos-da-configuracao", title: "7. Prepare a pasta e os módulos de configuração" },
+  { id: "valide-as-entradas-do-processo", title: "8. Valide as entradas do processo" },
+  { id: "reuna-a-configuracao-da-aplicacao", title: "9. Reúna a configuração da aplicação" },
+  { id: "teste-a-conversao-da-configuracao", title: "10. Teste a conversão da configuração" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "11. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "12. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "13. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -77,20 +78,17 @@ uuid = { version = "1.29.2", features = ["v4"] }
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p .
-mkdir -p src/config/tests
-mkdir -p src/infra/http/cors
+            <p>Comece pela infraestrutura que vai tratar erros HTTP, hosts e origens. Crie as pastas abaixo na raiz do projeto.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/cors
 mkdir -p src/infra/http/error
 mkdir -p src/infra/http/hosts
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
           <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <p>Declare a infraestrutura no ponto de entrada e depois registre seus módulos de HTTP.</p>
             <Subchapter title={<code>src/main.rs</code>}>
-              <Code language="rust" path="src/main.rs" checkpoint>{`mod config;
-mod features;
+              <Code language="rust" path="src/main.rs">{`mod features;
 mod infra;
 mod shared;
 
@@ -98,7 +96,7 @@ fn main() {
     println!("Hello, world!");
 }
 `}</Code>
-              <p>A declaração na raiz faz o compilador procurar os módulos novos. O programa ainda imprime a mensagem inicial enquanto montamos as camadas. É esperado que o compilador avise sobre código sem chamadores enquanto o router estiver incompleto.</p>
+              <p>Mantenha <code>features</code> e <code>shared</code> e acrescente <code>infra</code>.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/mod.rs</code>}>
               <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod http;
@@ -113,67 +111,33 @@ pub mod hosts;
               <p>Esta declaração faz o Rust carregar <code>cors</code>, <code>error</code>, <code>hosts</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/cors/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/cors/mod.rs" checkpoint>{`mod config;
+              <Code language="rust" path="src/infra/http/cors/mod.rs">{`mod config;
 
 pub use crate::infra::http::cors::config::{CorsConfig, CorsConfigError};
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>config</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare os arquivos que compõem <code>cors</code> nesta etapa.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/error/mod.rs" checkpoint>{`mod api_error;
+              <Code language="rust" path="src/infra/http/error/mod.rs">{`mod api_error;
 mod rejections;
 mod response;
 
 pub use crate::infra::http::error::api_error::ApiError;
 pub use crate::infra::http::error::response::ErrorResponse;
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>api_error</code>, <code>rejections</code>, <code>response</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare os arquivos que compõem <code>error</code> nesta etapa.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/http/hosts/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/hosts/mod.rs" checkpoint>{`mod authority;
+              <Code language="rust" path="src/infra/http/hosts/mod.rs">{`mod authority;
 mod config;
 mod validation;
 
 pub use crate::infra::http::hosts::config::{HostsConfig, HostsConfigError};
 pub use crate::infra::http::hosts::validation::validate;
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>authority</code>, <code>config</code>, <code>validation</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare os arquivos que compõem <code>hosts</code> nesta etapa.</p>
             </Subchapter>
-            <Subchapter title={<code>src/config/mod.rs</code>}>
-              <Code language="rust" path="src/config/mod.rs" checkpoint>{`//! Ponto de entrada da configuração, carregada antes do runtime.
-mod app_config;
-mod environment;
-mod error;
-
-pub mod database;
-pub mod dotenv;
-pub mod http;
-pub mod logging;
-pub mod server;
-
-pub use crate::config::app_config::AppConfig;
-pub use crate::config::error::ConfigError;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>app_config</code>, <code>environment</code>, <code>error</code>, <code>database</code>, <code>dotenv</code>, <code>http</code>, <code>logging</code>, <code>server</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/config/tests/mod.rs</code>}>
-              <Code language="rust" path="src/config/tests/mod.rs" checkpoint>{`mod values;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>values</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Comece pelo código global que define como o cliente recebe um erro. O restante do HTTP vai reutilizar o mesmo status e o envelope JSON.</p>
@@ -646,6 +610,42 @@ fn parse_origin(value: &str) -> Result<HeaderValue, CorsConfigError> {
           </Chapter>
           <Chapter {...chapters[5]}>
             <p>Antes de usar as políticas na configuração, verifique quais entradas elas aceitam e o que uma resposta de erro revela ao cliente.</p>
+            <Subchapter title={<code>src/infra/http/error/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/error/mod.rs" checkpoint>{`mod api_error;
+mod rejections;
+mod response;
+
+pub use crate::infra::http::error::api_error::ApiError;
+pub use crate::infra::http::error::response::ErrorResponse;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão existente de <code>error/mod.rs</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/hosts/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/hosts/mod.rs" checkpoint>{`mod authority;
+mod config;
+mod validation;
+
+pub use crate::infra::http::hosts::config::{HostsConfig, HostsConfigError};
+pub use crate::infra::http::hosts::validation::validate;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão existente de <code>hosts/mod.rs</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/cors/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/cors/mod.rs" checkpoint>{`mod config;
+
+pub use crate::infra::http::cors::config::{CorsConfig, CorsConfigError};
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Acrescente o módulo de testes à versão existente de <code>cors/mod.rs</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/error/tests.rs</code>}>
               <Code language="rust" path="src/infra/http/error/tests.rs" checkpoint>{`use crate::infra::http::error::*;
 use axum::{body::to_bytes, http::StatusCode, response::IntoResponse};
@@ -797,7 +797,45 @@ fn normalizes_origins_to_browser_representation() {
             <Glossary terms={["tests", "http_tests", "cors"]} />
           </Chapter>
           <Chapter {...chapters[6]}>
-            <p>Com os tipos de infraestrutura prontos, separe a leitura do ambiente da conversão em tipos. Assim os testes podem fornecer valores diretamente.</p>
+            <p>Com a infraestrutura HTTP pronta, passe para a leitura das variáveis do processo.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/config
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/config</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/main.rs</code>}>
+              <Code language="rust" path="src/main.rs" checkpoint>{`mod config;
+mod features;
+mod infra;
+mod shared;
+
+fn main() {
+    println!("Hello, world!");
+}
+`}</Code>
+              <p>Substitua <code>main.rs</code> pela versão cumulativa para registrar <code>config</code>. O binário ainda usa a mensagem inicial.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/config/mod.rs</code>}>
+              <Code language="rust" path="src/config/mod.rs">{`//! Ponto de entrada da configuração, carregada antes do runtime.
+mod app_config;
+mod environment;
+mod error;
+
+pub mod database;
+pub mod dotenv;
+pub mod http;
+pub mod logging;
+pub mod server;
+
+pub use crate::config::app_config::AppConfig;
+pub use crate::config::error::ConfigError;
+`}</Code>
+              <p>Declare os tipos de configuração antes de preencher os arquivos.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
+            <p>As políticas HTTP já têm seus tipos e testes. Agora leia e valide as entradas do processo antes de entregar essas configurações à aplicação.</p>
             <Subchapter title={<code>src/config/error.rs</code>}>
               <Code language="rust" path="src/config/error.rs" checkpoint>{`use crate::infra::http::{cors::CorsConfigError, hosts::HostsConfigError};
 use std::net::AddrParseError;
@@ -977,7 +1015,7 @@ impl LoggingConfig {
             </Subchapter>
             <Glossary terms={["environment_variables", "thiserror", "error_source", "result"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Com as políticas de host e CORS prontas, monte o valor que chegará ao router. Valide o formato do segredo e oculte seu conteúdo em Debug.</p>
             <Subchapter title={<code>src/config/http.rs</code>}>
               <Code language="rust" path="src/config/http.rs" checkpoint>{`use std::time::Duration;
@@ -1124,8 +1162,38 @@ RUST_LOG=info
             </Subchapter>
             <Glossary terms={["environment_variables", "debug", "jwt"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Compare os valores padrão com configurações válidas e inválidas. Na aula do servidor você também vai testar se os valores ficam visíveis no comportamento do router.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/config/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/config/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/config/mod.rs</code>}>
+              <Code language="rust" path="src/config/mod.rs" checkpoint>{`//! Ponto de entrada da configuração, carregada antes do runtime.
+mod app_config;
+mod environment;
+mod error;
+
+pub mod database;
+pub mod dotenv;
+pub mod http;
+pub mod logging;
+pub mod server;
+
+pub use crate::config::app_config::AppConfig;
+pub use crate::config::error::ConfigError;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua <code>config/mod.rs</code> pela versão que registra <code>tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/config/tests/mod.rs</code>}>
+              <Code language="rust" path="src/config/tests/mod.rs" checkpoint>{`mod values;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>values</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/config/tests/values.rs</code>}>
               <Code language="rust" path="src/config/tests/values.rs" checkpoint>{`use crate::config::{AppConfig, ConfigError, environment::Environment, http::TEST_JWT_SECRET};
 use std::net::SocketAddr;
@@ -1227,14 +1295,14 @@ fn rejects_missing_or_malformed_jwt_secret() {
             </Subchapter>
             <Glossary terms={["tests", "result", "environment_variables"]} />
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 88 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 89 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[11]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 ├── .env.example
@@ -1277,7 +1345,7 @@ src/infra/http/hosts/
 └── validation.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[11]}>
+          <Chapter {...chapters[12]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

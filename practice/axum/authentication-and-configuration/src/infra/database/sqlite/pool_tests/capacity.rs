@@ -6,7 +6,7 @@ use crate::infra::database::sqlite::{connection::open_pool, pool_tests::support:
 async fn clones_share_limit_and_waiting_has_a_deadline() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("todo.db");
-    let wait = Duration::from_millis(50);
+    let wait = Duration::from_secs(1);
     let pool = open_pool(path.to_str().unwrap(), 5, wait).await.unwrap();
     let second_pool = pool.clone();
     let mut loans = Vec::new();

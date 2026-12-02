@@ -14,14 +14,15 @@ const objectives = [
 ]
 
 const chapters = [
-  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie os caminhos desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie a pasta do repositório" },
   { id: "declare-os-modulos", title: "2. Declare os módulos" },
   { id: "prepare-o-mapeamento-e-os-erros", title: "3. Prepare o mapeamento e os erros" },
   { id: "implemente-as-operacoes-do-contrato", title: "4. Implemente as operações do contrato" },
-  { id: "teste-o-comportamento-no-banco-real", title: "5. Teste o comportamento no banco real" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "6. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "7. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "8. Confira sua compreensão" },
+  { id: "prepare-os-modulos-de-teste", title: "5. Prepare a pasta e os módulos de teste" },
+  { id: "teste-o-comportamento-no-banco-real", title: "6. Teste o comportamento no banco real" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -36,8 +37,8 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>O caso de uso já sabe o que pedir ao repositório. Agora vamos gravar e consultar as contas no SQLite com e-mail único e senha representada pelo hash.</p>
           <Chapter {...chapters[0]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/features/user/infra/repositories/sqlite/tests
+            <p>Na raiz do projeto, crie a pasta que vai receber o adaptador SQLite da feature.</p>
+            <Code language="bash">{`mkdir -p src/features/user/infra/repositories/sqlite
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
@@ -55,26 +56,16 @@ pub mod repositories;
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/repositories/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/repositories/sqlite/mod.rs" checkpoint>{`mod error;
+              <Code language="rust" path="src/features/user/infra/repositories/sqlite/mod.rs">{`mod error;
 mod find_user_by_email;
 mod save_user;
 mod user_row;
 
 pub mod sqlite_user_repository;
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>error</code>, <code>find_user_by_email</code>, <code>save_user</code>, <code>user_row</code>, <code>sqlite_user_repository</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare os módulos do adaptador. Comece a implementação pelos erros e pela conversão das linhas.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/user/infra/repositories/sqlite/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod queries;
-mod saves;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>queries</code>, <code>saves</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Comece pela tradução de erros e pelos tipos de linha. Cada consulta vai usar ? depois de await. Para isso, o compilador já precisa saber como converter um sqlx::Error em UserRepositoryError.</p>
@@ -237,6 +228,35 @@ impl UserRepository for SqliteUserRepository {
             <Glossary terms={["sql_parameters", "trait", "result", "option"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
+            <p>Com as consultas e o adaptador prontos, prepare os arquivos usados para testar o banco real.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/user/infra/repositories/sqlite/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/user/infra/repositories/sqlite/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/infra/repositories/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/repositories/sqlite/mod.rs" checkpoint>{`mod error;
+mod find_user_by_email;
+mod save_user;
+mod user_row;
+
+pub mod sqlite_user_repository;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa com <code>#[cfg(test)]</code> e o módulo <code>tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod queries;
+mod saves;
+mod support;
+`}</Code>
+              <p>Declare os cenários e o módulo de apoio. O próximo capítulo começa pela preparação da base de dados usada pelos testes.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
             <p>Use uma base em memória para conferir gravação, unicidade e reconstrução da entidade. O teste pode verificar o hash sem precisar registrar a senha em texto.</p>
             <Subchapter title={<code>src/features/user/infra/repositories/sqlite/tests/support.rs</code>}>
               <Code language="rust" path="src/features/user/infra/repositories/sqlite/tests/support.rs" checkpoint>{`use sqlx::SqlitePool;
@@ -525,14 +545,14 @@ async fn save_failure_preserves_original_cause() {
             </Subchapter>
             <Glossary terms={["memory_db", "tests", "option"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[6]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 110 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 111 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/user/infra/
 └── mod.rs
@@ -552,7 +572,7 @@ src/features/user/infra/repositories/sqlite/tests/
 └── support.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

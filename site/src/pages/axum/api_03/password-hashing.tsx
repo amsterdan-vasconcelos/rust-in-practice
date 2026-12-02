@@ -75,14 +75,11 @@ pub mod infra;
               <p>Esta declaração faz o Rust carregar <code>argon2_password_hasher</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/argon2_password_hasher/mod.rs" checkpoint>{`pub mod hasher;
-
-#[cfg(test)]
-mod tests;
+              <Code language="rust" path="src/features/user/infra/argon2_password_hasher/mod.rs">{`pub mod hasher;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>hasher</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare <code>hasher</code> para começar o adaptador Argon2id.</p>
             </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>O cadastro e o login continuam usando a mesma trait. Vamos preencher o adaptador com Argon2id e deslocar o cálculo pesado para fora da tarefa assíncrona.</p>
@@ -165,12 +162,49 @@ impl PasswordHasher for Argon2PasswordHasher {
     }
 }
 `}</Code>
-              <p>Os 16 bytes aleatórios viram o salt. Argon2::default calcula o hash Argon2id, cujo texto PHC inclui parâmetros e salt. O trabalho fica em spawn_blocking e o await aguarda o resultado. No caminho de verificação, senha incorreta vira DoesNotMatch. Um PHC inválido gera erro técnico.</p>
             </Subchapter>
-            <Glossary terms={["argon2id", "async", "tokio", "result", "arc"]} />
+            <Subchapter title="Separe o contrato da biblioteca">
+              <p>Siga a senha de uma conta em dois momentos. No cadastro, <code>hash</code> recebe a senha digitada e devolve o valor que vamos guardar no banco. No login, <code>verify</code> recebe a senha da tentativa e o valor guardado. A nossa trait <code>PasswordHasher</code> define essas duas operações. O <code>Argon2PasswordHasher</code> é um tipo sem campos que implementa o contrato usando a biblioteca Argon2.</p>
+              <p>Nos imports, a biblioteca também tem uma trait chamada <code>PasswordHasher</code>. O <code>as _</code> traz os métodos dessa trait para o escopo e deixa o nome <code>PasswordHasher</code> disponível para o contrato da aplicação. Por isso <code>impl PasswordHasher for Argon2PasswordHasher</code> implementa a nossa trait, enquanto <code>.hash_password()</code> chama um método da biblioteca. <code>PasswordVerifier as _</code> faz o mesmo para <code>.verify_password()</code>.</p>
+            </Subchapter>
+            <Subchapter title="Entregue o cálculo ao Tokio">
+              <p>Imagine duas pessoas usando a API ao mesmo tempo. Se o cálculo rodasse diretamente na thread que executa as tarefas assíncronas, ele poderia ocupar essa thread até terminar e atrasar outras requisições. O Argon2id faz trabalho de CPU e usa memória durante o cálculo. <code>spawn_blocking</code> entrega esse trabalho ao pool de threads do Tokio reservado para operações bloqueantes. Enquanto o resultado estiver pendente, <code>.await</code> permite que o runtime continue executando outras tarefas.</p>
+              <p>O método recebe <code>&amp;UserPassword</code>, um empréstimo. A closure passada ao Tokio precisa poder continuar por conta própria. <code>let password = password.clone()</code> cria uma cópia com posse própria, e <code>move ||</code> transfere essa cópia para dentro da closure. Na verificação, fazemos o mesmo com <code>stored_hash</code>. O cálculo recebe os bytes do texto com <code>as_str().as_bytes()</code>, preservando os espaços e os caracteres Unicode da senha digitada.</p>
+            </Subchapter>
+            <Subchapter title="Gere o salt e monte o texto PHC">
+              <p>Imagine que duas pessoas escolham a mesma senha. Se a única entrada do cálculo fosse a senha, o resultado seria igual para as duas. O <strong>salt</strong> é um valor aleatório que entra no cálculo junto da senha. O código reserva 16 bytes com <code>[0_u8; 16]</code> e pede a <code>OsRng</code> que os preencha com aleatoriedade do sistema operacional. <code>SaltString::encode_b64</code> codifica os bytes em Base64 para que eles possam fazer parte do texto armazenado. O salt fica guardado junto do resultado para ser reutilizado na verificação.</p>
+              <p><code>Argon2::default().hash_password(...)</code> produz um <code>PasswordHash</code>. Ao chamar <code>to_string()</code>, obtemos o texto no formato <strong>PHC</strong>. Pense nele como os dados que permitem repetir o cálculo com outra senha digitada. Veja como o texto é organizado.</p>
+              <Code language="text">{`$argon2id$v=19$m=19456,t=2,p=1$<salt em Base64>$<resultado em Base64>
+`}</Code>
+              <p>Os campos separados por <code>$</code> registram o algoritmo, sua versão, os parâmetros, o salt e o resultado. Nesta versão da biblioteca, <code>m=19456</code> indica 19 MiB de memória, <code>t=2</code> indica duas passagens e <code>p=1</code> é o grau de paralelismo do cálculo. O adaptador envolve o texto em <code>UserPasswordHash</code> e devolve esse valor ao cadastro.</p>
+            </Subchapter>
+            <Subchapter title="Verifique a senha com os dados gravados">
+              <p>No login, <code>PasswordHash::new</code> interpreta o texto PHC recuperado do banco. O adaptador exige que o valor tenha salt e resultado. Ao chamar <code>verify_password</code>, a biblioteca recalcula com os bytes da tentativa e os dados lidos do PHC, incluindo os parâmetros gravados. Ela compara esse cálculo com o resultado armazenado. <a href="https://docs.rs/argon2/0.5.3/argon2/#password-hashing">Documentação do Argon2 sobre verificação de senhas</a>.</p>
+              <ul>
+                <li><code>Ok(())</code> indica que a senha conferiu. O adaptador devolve <code>Ok(PasswordVerification::Matches)</code>.</li>
+                <li><code>PhcError::Password</code> indica que os resultados diferem. Uma senha errada é um resultado esperado do login, então o adaptador devolve <code>Ok(PasswordVerification::DoesNotMatch)</code>.</li>
+                <li>Um texto PHC ilegível, um campo essencial ausente ou uma falha do algoritmo produz <code>Err(PasswordHasherError::Verify(...))</code>. O caso de uso recebe a falha técnica com a causa preservada.</li>
+              </ul>
+            </Subchapter>
+            <Subchapter title="Acompanhe os dois níveis de erro">
+              <p>Há dois resultados para observar. Dentro da closure, cada operação pode falhar. <code>map_err</code> transforma o erro no tipo do nosso contrato e <code>Box::new(error)</code> preserva a causa original. O <code>?</code> encerra a closure caso aquela etapa falhe. O resultado interno é o hash, a classificação da senha ou um erro do adaptador.</p>
+              <p>Fora da closure, o <code>.await</code> do Tokio devolve outro <code>Result</code>. Ele informa se a tarefa terminou ou falhou, por exemplo, por um panic. O último <code>map_err(...)?</code> converte esse erro da tarefa e retira a camada externa de <code>Result</code> quando ela termina. O método devolve o <code>Result</code> que veio da closure.</p>
+            </Subchapter>
+            <Subchapter title="Relembre o hash fictício usado no login">
+              <p><code>fallback_hash()</code> devolve um texto PHC já calculado para uma senha fictícia com os mesmos parâmetros usados no cadastro. Quando o e-mail estiver ausente, o login usa esse valor para fazer um trabalho de verificação parecido com o de uma conta real. Isso reduz a diferença de tempo entre e-mail inexistente e senha errada. A autenticação ainda exige que o repositório encontre uma conta. <a href={getLessonPage("user-application").lesson.href + "#implemente-cadastro-e-login"}>Veja a escolha com map_or no caso de uso de login</a>.</p>
+            </Subchapter>
+            <Glossary terms={["argon2id", "trait", "async", "spawn_blocking", "clone", "closures", "ownership", "map_err", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
             <p>A parte mais importante é acompanhar o ciclo completo. Gere um hash, verifique a senha original e confira como o adaptador reage quando o valor persistido está inválido.</p>
+            <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/argon2_password_hasher/mod.rs" checkpoint>{`pub mod hasher;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo pela versão que inclui <code>tests</code> quando você executa <code>cargo test</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/user/infra/argon2_password_hasher/tests.rs</code>}>
               <Code language="rust" path="src/features/user/infra/argon2_password_hasher/tests.rs" checkpoint>{`use argon2::password_hash::{Error as PhcError, PasswordHash};
 

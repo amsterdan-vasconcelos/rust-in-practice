@@ -47,8 +47,8 @@ Todos os comandos abaixo partem de `authentication-and-configuration/`, onde est
 | `cargo build --release --locked` | Compila o binário otimizado. |
 | `cargo run --release --locked` | Compila se necessário e inicia a API em release. |
 
-A suíte atual tem **273 testes aprovados** em Unix.
-São 257 testes do binário e 16 testes de integração que executam o processo.
+A suíte atual tem **275 testes aprovados** em Unix.
+São 259 testes do binário e 16 testes de integração que executam o processo.
 Veja a [organização e o inventário](docs/testing.md).
 
 ## Autenticação

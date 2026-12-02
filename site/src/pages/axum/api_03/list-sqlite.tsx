@@ -14,15 +14,16 @@ const objectives = [
 ]
 
 const chapters = [
-  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie os caminhos desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie a pasta do repositório" },
   { id: "declare-os-modulos", title: "2. Declare os módulos" },
   { id: "defina-erros-e-linhas-validas", title: "3. Defina erros e linhas válidas" },
   { id: "insira-e-busque-listas-da-conta", title: "4. Insira e busque listas da conta" },
   { id: "filtre-a-escrita-e-monte-o-adaptador", title: "5. Filtre a escrita e monte o adaptador" },
-  { id: "confira-as-operacoes-e-os-indices", title: "6. Confira as operações e os índices" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
+  { id: "prepare-os-modulos-de-teste", title: "6. Prepare a pasta e os módulos de teste" },
+  { id: "confira-as-operacoes-e-os-indices", title: "7. Confira as operações e os índices" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -37,8 +38,8 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>No SQLite, um UUID identifica a lista. Agora vamos conferir o dono na mesma consulta que lê, altera ou exclui o registro.</p>
           <Chapter {...chapters[0]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/features/list/infra/repositories/sqlite/tests
+            <p>Na raiz do projeto, crie a pasta que vai receber o adaptador SQLite da feature.</p>
+            <Code language="bash">{`mkdir -p src/features/list/infra/repositories/sqlite
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
@@ -62,7 +63,7 @@ pub mod infra;
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_list;
+              <Code language="rust" path="src/features/list/infra/repositories/sqlite/mod.rs">{`mod delete_list;
 mod error;
 mod find_list;
 mod find_lists;
@@ -71,23 +72,10 @@ mod save_list;
 mod update_list;
 
 pub mod sqlite_list_repository;
-
-#[cfg(test)]
-mod tests;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>delete_list</code>, <code>error</code>, <code>find_list</code>, <code>find_lists</code>, <code>list_row</code>, <code>save_list</code>, <code>update_list</code>, <code>sqlite_list_repository</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare os módulos do adaptador. Comece a implementação pelos erros e pela conversão das linhas.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod deletes;
-mod queries;
-mod query_plans;
-mod saves;
-mod support;
-mod updates;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>deletes</code>, <code>queries</code>, <code>query_plans</code>, <code>saves</code>, <code>support</code>, <code>updates</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>Prepare a conversão que as operações vão usar quando o banco falhar. Depois defina o modelo de persistência com o ID do proprietário.</p>
@@ -367,6 +355,41 @@ impl ListRepository for SqliteListRepository {
             <Glossary terms={["sql_returning", "foreign_key", "sql_parameters", "trait"]} />
           </Chapter>
           <Chapter {...chapters[5]}>
+            <p>Com as consultas e o adaptador prontos, prepare os arquivos usados para testar o banco real.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/list/infra/repositories/sqlite/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/list/infra/repositories/sqlite/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/infra/repositories/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/repositories/sqlite/mod.rs" checkpoint>{`mod delete_list;
+mod error;
+mod find_list;
+mod find_lists;
+mod list_row;
+mod save_list;
+mod update_list;
+
+pub mod sqlite_list_repository;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa com <code>#[cfg(test)]</code> e o módulo <code>tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod deletes;
+mod queries;
+mod query_plans;
+mod saves;
+mod support;
+mod updates;
+`}</Code>
+              <p>Declare os cenários e o módulo de apoio. O próximo capítulo começa pela preparação da base de dados usada pelos testes.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
             <p>Com o repositório montado, teste o retorno de cada operação. Os planos verificam se o banco consegue percorrer os índices que acompanham o filtro e a ordem.</p>
             <Subchapter title={<code>src/features/list/infra/repositories/sqlite/tests/support.rs</code>}>
               <Code language="rust" path="src/features/list/infra/repositories/sqlite/tests/support.rs" checkpoint>{`pub use crate::infra::database::sqlite::test_support::owned_test_database as test_database;
@@ -718,14 +741,14 @@ async fn listing_uses_its_composite_index() {
             </Subchapter>
             <Glossary terms={["memory_db", "sql_index", "foreign_key", "tests"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 122 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 123 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/list/
 └── mod.rs
@@ -753,7 +776,7 @@ src/features/list/infra/repositories/sqlite/tests/
 └── updates.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

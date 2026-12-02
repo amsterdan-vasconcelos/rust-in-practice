@@ -179,7 +179,13 @@ export const reviews = {
       prompt: "Que campo uma atualização de tarefa mantém?",
       options: ["O ListId original", "O texto de descrição anterior mesmo após enviar null", "A posição na página"],
       correct: 0,
-      explanation: "A atualização troca nome e descrição, preservando o vínculo.",
+      explanation: "A atualização muda o nome e pode alterar a descrição. O vínculo com a lista é preservado.",
+    },
+    {
+      prompt: "Qual variante troca o nome e conserva a descrição atual?",
+      options: ["DescriptionChange::Clear", "DescriptionChange::Keep", "DescriptionChange::Set"],
+      correct: 1,
+      explanation: "Keep preserva a descrição mesmo quando o nome da tarefa muda.",
     },
   ],
   "configuration": [
@@ -393,13 +399,19 @@ export const reviews = {
       prompt: "O que uma requisição PUT faz com list_id?",
       options: ["Mantém a lista original da tarefa", "Move a tarefa para o usuário do JWT", "Apaga a lista atual"],
       correct: 0,
-      explanation: "Por contrato, a atualização troca nome e descrição.",
+      explanation: "O caso de uso atualiza o nome e aplica a instrução de descrição mantendo a lista original.",
     },
     {
       prompt: "Quais dados atuam na autorização de uma tarefa?",
       options: ["O nome da tarefa e o limite da página", "A identidade da conta e o dono da lista da tarefa", "A versão do Cargo e o CORS"],
       correct: 1,
       explanation: "O handler leva o usuário autenticado até o repositório, que verifica a lista.",
+    },
+    {
+      prompt: "O que acontece ao omitir description em PUT /tasks/{id}?",
+      options: ["O campo é apagado", "A API responde 422", "A descrição existente é preservada"],
+      correct: 2,
+      explanation: "A chave ausente vira Keep. Para apagar a descrição, envie a chave com null.",
     },
   ],
   "auth-tests": [

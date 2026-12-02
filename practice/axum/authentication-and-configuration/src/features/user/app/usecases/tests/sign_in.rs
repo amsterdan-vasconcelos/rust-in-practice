@@ -1,16 +1,17 @@
 use std::sync::{Arc, Mutex};
 
-use crate::features::user::app::usecases::tests::support::{
-    FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source,
-};
-
 use crate::features::user::{
     app::{
         interfaces::{
             password_hasher::{PasswordHasher, PasswordHasherError, PasswordVerification},
             user_repository::{SaveUserOutcome, UserRepository, UserRepositoryError},
         },
-        usecases::sign_in::{SignIn, SignInCommand, SignInError},
+        usecases::{
+            sign_in::{SignIn, SignInCommand, SignInError},
+            tests::support::{
+                FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source,
+            },
+        },
     },
     domain::{
         user::User, user_email::UserEmail, user_id::UserId, user_name::UserName,

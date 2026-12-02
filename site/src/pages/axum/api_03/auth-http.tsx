@@ -15,19 +15,20 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
-  { id: "monte-o-estado-e-os-dtos", title: "4. Monte o estado e os DTOs" },
-  { id: "cadastre-e-autentique-contas-pelo-http", title: "5. Cadastre e autentique contas pelo HTTP" },
-  { id: "renove-a-sessao-e-encerre-o-acesso", title: "6. Renove a sessão e encerre o acesso" },
-  { id: "monte-o-router-e-o-contrato-openapi", title: "7. Monte o router e o contrato OpenAPI" },
+  { id: "declare-os-modulos", title: "2. Declare os módulos HTTP da conta" },
+  { id: "monte-o-estado-e-os-dtos", title: "3. Monte o estado e os DTOs" },
+  { id: "cadastre-e-autentique-contas-pelo-http", title: "4. Cadastre e autentique contas pelo HTTP" },
+  { id: "renove-a-sessao-e-encerre-o-acesso", title: "5. Renove a sessão e encerre o acesso" },
+  { id: "monte-o-router-e-o-contrato-openapi", title: "6. Monte o router e o contrato OpenAPI" },
+  { id: "crie-os-caminhos-desta-etapa", title: "7. Crie a pasta de inicialização" },
   { id: "ligue-a-inicializacao-ao-binario", title: "8. Ligue a inicialização ao binário" },
   { id: "comprove-que-a-configuracao-chega-ao-router", title: "9. Comprove que a configuração chega ao router" },
-  { id: "teste-cadastro-e-login-pelo-router", title: "10. Teste cadastro e login pelo router" },
-  { id: "cadastre-uma-conta-no-servidor-local", title: "11. Cadastre uma conta no servidor local" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "12. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "13. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "14. Confira sua compreensão" },
+  { id: "prepare-os-testes-do-router", title: "10. Prepare a pasta e os módulos de teste do router" },
+  { id: "teste-cadastro-e-login-pelo-router", title: "11. Teste cadastro e login pelo router" },
+  { id: "cadastre-uma-conta-no-servidor-local", title: "12. Cadastre uma conta no servidor local" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "13. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "14. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "15. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -80,46 +81,9 @@ tokio = { version = "1.54.1", features = ["test-util"] }
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/app/tests
-mkdir -p src/startup
-`}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/app/mod.rs</code>}>
-              <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>router</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/startup/mod.rs</code>}>
-              <Code language="rust" path="src/startup/mod.rs" checkpoint>{`mod error;
-mod run;
-
-pub use crate::startup::error::StartupError;
-pub use crate::startup::run::run;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>error</code>, <code>run</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
-              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod signin;
-mod signup;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>signin</code>, <code>signup</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/config/tests/mod.rs</code>}>
-              <Code language="rust" path="src/config/tests/mod.rs" checkpoint>{`mod inputs;
-mod values;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>inputs</code>, <code>values</code>.</p>
-            </Subchapter>
+            <p>A feature de usuários já converte os erros de sessão. Declare os arquivos dos DTOs e dos handlers que vamos implementar.</p>
             <Subchapter title={<code>src/features/user/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/http/mod.rs" checkpoint>{`mod error;
+              <Code language="rust" path="src/features/user/infra/http/mod.rs">{`mod error;
 mod refresh;
 mod signin;
 mod signout;
@@ -127,13 +91,12 @@ mod signup;
 mod token_response;
 mod user_response;
 
-pub mod routes;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>error</code>, <code>refresh</code>, <code>signin</code>, <code>signout</code>, <code>signup</code>, <code>token_response</code>, <code>user_response</code>, <code>routes</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Declare os arquivos que recebem as entradas e montam as respostas da feature. O módulo <code>routes</code> entra depois dos handlers.</p>
             </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
-          <Chapter {...chapters[3]}>
+          <Chapter {...chapters[2]}>
             <p>Os serviços já existem. Coloque-os no estado compartilhado, junto com as sessões. Prepare os tipos de resposta e os erros da feature para que os handlers usem formas consistentes de devolver dados.</p>
             <Subchapter title={<code>src/app_state.rs</code>}>
               <Code language="rust" path="src/app_state.rs" checkpoint>{`use sqlx::SqlitePool;
@@ -227,7 +190,7 @@ impl TokenResponse {
             </Subchapter>
             <Glossary terms={["state", "arc", "dto", "into_response", "openapi"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
+          <Chapter {...chapters[3]}>
             <p>O DTO recebe texto do cliente. Converta para tipos validados antes de pedir o cadastro ou a verificação da senha. Uma vez reconhecida a conta, o login abre a sessão.</p>
             <Subchapter title={<code>src/features/user/infra/http/signup.rs</code>}>
               <Code language="rust" path="src/features/user/infra/http/signup.rs" checkpoint>{`use axum::{Json, extract::State, http::StatusCode};
@@ -370,7 +333,7 @@ pub async fn signin(
             </Subchapter>
             <Glossary terms={["dto", "extractors", "jwt", "argon2id"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[4]}>
             <p>Use o refresh token recebido no corpo para renovar. No logout, use a sessão que o middleware verificou. Monte então os grupos de rotas da feature.</p>
             <Subchapter title={<code>src/features/user/infra/http/refresh.rs</code>}>
               <Code language="rust" path="src/features/user/infra/http/refresh.rs" checkpoint>{`use axum::{extract::State, response::IntoResponse};
@@ -466,6 +429,19 @@ pub async fn signout(
 `}</Code>
               <p>O token verificado chega como extensão. O handler usa o ID da sessão para encerrá-la e devolve 204, sem corpo.</p>
             </Subchapter>
+            <Subchapter title={<code>src/features/user/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/http/mod.rs" checkpoint>{`mod error;
+mod refresh;
+mod signin;
+mod signout;
+mod signup;
+mod token_response;
+mod user_response;
+
+pub mod routes;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa com <code>routes</code>, mantendo as declarações dos handlers.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/user/infra/http/routes.rs</code>}>
               <Code language="rust" path="src/features/user/infra/http/routes.rs" checkpoint>{`use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -489,8 +465,13 @@ pub fn protected_router() -> OpenApiRouter<AppState> {
             </Subchapter>
             <Glossary terms={["dto", "extractors", "refresh_token", "router"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[5]}>
             <p>As rotas da conta estão prontas. Separe cadastro, login e renovação do logout protegido. Monte as camadas de HTTP e exporte o contrato a partir do mesmo router.</p>
+            <Subchapter title={<code>src/app/mod.rs</code>}>
+              <Code language="rust" path="src/app/mod.rs">{`pub mod router;
+`}</Code>
+              <p>Declare o router da aplicação. Os testes entram depois da montagem.</p>
+            </Subchapter>
             <Subchapter title={<code>src/app/router.rs</code>}>
               <Code language="rust" path="src/app/router.rs" checkpoint>{`use sqlx::SqlitePool;
 
@@ -660,8 +641,23 @@ fn export(path: &Path) -> Result<(), ExportError> {
             </Subchapter>
             <Glossary terms={["middleware", "router", "state", "openapi"]} />
           </Chapter>
+          <Chapter {...chapters[6]}>
+            <p>O router está pronto. Na raiz do projeto, crie a pasta que vai receber o código que abre o banco e inicia o servidor.</p>
+            <Code language="bash">{`mkdir -p src/startup
+`}</Code>
+            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
+          </Chapter>
           <Chapter {...chapters[7]}>
             <p>Agora que o router existe, monte a sequência de inicialização. Prepare primeiro os erros e a função que abre o banco e a porta. Depois, atualize a função main para chamar o código pronto.</p>
+            <Subchapter title={<code>src/startup/mod.rs</code>}>
+              <Code language="rust" path="src/startup/mod.rs" checkpoint>{`mod error;
+mod run;
+
+pub use crate::startup::error::StartupError;
+pub use crate::startup::run::run;
+`}</Code>
+              <p>Declare os módulos de inicialização na pasta recém-criada. A função <code>run</code> usará o router que já está pronto.</p>
+            </Subchapter>
             <Subchapter title={<code>src/startup/error.rs</code>}>
               <Code language="rust" path="src/startup/error.rs" checkpoint>{`use std::{error::Error as StdError, io, net::SocketAddr};
 
@@ -832,6 +828,12 @@ fn main() -> ExitCode {
           </Chapter>
           <Chapter {...chapters[8]}>
             <p>A conversão das variáveis já foi testada. Agora faça o router receber essa configuração e observe se a política de host e a origem permitida aparecem na resposta.</p>
+            <Subchapter title={<code>src/config/tests/mod.rs</code>}>
+              <Code language="rust" path="src/config/tests/mod.rs" checkpoint>{`mod inputs;
+mod values;
+`}</Code>
+              <p>Atualize o arquivo para acrescentar <code>inputs</code> aos testes de configuração.</p>
+            </Subchapter>
             <Subchapter title={<code>src/config/tests/inputs.rs</code>}>
               <Code language="rust" path="src/config/tests/inputs.rs" checkpoint>{`use crate::{
     app::router::build_app,
@@ -905,6 +907,30 @@ fn missing_or_empty_log_filter_keeps_info_default() {
             <Glossary terms={["http_tests", "cors", "environment_variables"]} />
           </Chapter>
           <Chapter {...chapters[9]}>
+            <p>Com a aplicação montada, prepare os módulos que vão exercitar cadastro e login.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/app/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/app/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/mod.rs</code>}>
+              <Code language="rust" path="src/app/mod.rs" checkpoint>{`pub mod router;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo para incluir <code>tests</code> depois de <code>router</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/app/tests/mod.rs</code>}>
+              <Code language="rust" path="src/app/tests/mod.rs" checkpoint>{`mod signin;
+mod signup;
+mod support;
+`}</Code>
+              <p>Declare os cenários de cadastro e login e o módulo com as funções de apoio.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[10]}>
             <p>Os testes chamam o router diretamente e verificam status e JSON. A estrutura também deixa funções de apoio para as próximas rotas de lista e tarefa. Vamos usá-las quando essas rotas estiverem disponíveis.</p>
             <Subchapter title={<code>src/app/tests/support.rs</code>}>
               <Code language="rust" path="src/app/tests/support.rs" checkpoint>{`use std::time::{SystemTime, UNIX_EPOCH};
@@ -1348,7 +1374,7 @@ async fn openapi_documents_signin() {
             </Subchapter>
             <Glossary terms={["http_tests", "json", "argon2id", "jwt"]} />
           </Chapter>
-          <Chapter {...chapters[10]}>
+          <Chapter {...chapters[11]}>
             <p>Preencha o segredo no arquivo .env e use um banco de estudo vazio. Abra o servidor em um terminal e deixe-o rodando enquanto envia cadastro e login por outro.</p>
             <Subchapter title="Bash no Linux ou WSL">
             <Code language="bash">{`cp .env.example .env
@@ -1379,14 +1405,14 @@ $rng.GetBytes($bytes)
             <p>Espere 200 com access_token e refresh_token. Nas próximas aulas, faça login de novo para copiar tokens válidos. Pare o processo com Ctrl+C antes de modificar o código.</p>
             <Glossary terms={["environment_variables", "xh", "jwt", "refresh_token"]} />
           </Chapter>
-          <Chapter {...chapters[11]}>
+          <Chapter {...chapters[12]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 161 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 163 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[12]}>
+          <Chapter {...chapters[13]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 └── Cargo.toml
@@ -1420,7 +1446,7 @@ src/startup/
 └── run.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[13]}>
+          <Chapter {...chapters[14]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

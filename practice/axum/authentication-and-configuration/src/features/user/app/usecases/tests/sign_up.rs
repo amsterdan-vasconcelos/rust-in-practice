@@ -1,8 +1,9 @@
-use crate::features::user::app::usecases::tests::support::{
-    FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source, command,
+use crate::features::user::app::usecases::{
+    sign_up::{SignUp, SignUpError},
+    tests::support::{
+        FakePasswordHasher, InMemoryUserRepository, TEST_HASH, assert_original_source, command,
+    },
 };
-
-use crate::features::user::app::usecases::sign_up::{SignUp, SignUpError};
 
 #[tokio::test]
 async fn creates_user_saving_hash_and_preserving_password_spaces() {

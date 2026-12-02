@@ -950,7 +950,7 @@ fn sigterm_waits_for_in_flight_request_to_finish() {
             <p>Confere a formatação. Se o comando apontar diferenças de espaçamento, rode cargo fmt e depois repita a checagem.</p>
             <Code language="bash">{`cargo test --all-targets
 `}</Code>
-            <p>Roda o binário e os testes de integração. Ao terminar, espere 273 testes em Linux. No Windows, 264 testes são executados porque a suíte inclui cenários exclusivos de Unix.</p>
+            <p>Roda o binário e os testes de integração. Ao terminar, espere 275 testes em Linux. No Windows, 266 testes são executados porque a suíte inclui cenários exclusivos de Unix.</p>
             <Code language="bash">{`cargo clippy --all-targets -- -D warnings
 `}</Code>
             <p>Analisa todos os alvos e trata avisos como erros. O separador -- encaminha -D warnings, que faz o comando falhar se houver avisos ativos.</p>

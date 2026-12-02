@@ -3,7 +3,7 @@ use crate::{
         list::domain::list_id::ListId,
         task::{
             app::{
-                interfaces::task_repository::TaskRepository,
+                interfaces::task_repository::{DescriptionChange, TaskRepository},
                 usecases::{
                     tests::support::{InMemoryTaskRepository, assert_persistence_source, task},
                     update_task::{UpdateTask, UpdateTaskCommand},
@@ -29,7 +29,9 @@ async fn updates_only_requested_task_and_preserves_identity() {
             original.id,
             UpdateTaskCommand {
                 name: TaskName::try_from("Revisar".to_string()).unwrap(),
-                description: Some(TaskDescription::try_from("Nova descrição".to_string()).unwrap()),
+                description: DescriptionChange::Set(
+                    TaskDescription::try_from("Nova descrição".to_string()).unwrap(),
+                ),
             },
         )
         .await
@@ -51,8 +53,7 @@ async fn updates_only_requested_task_and_preserves_identity() {
     assert_eq!(stored[1].description, other.description);
 }
 
-#[tokio::test]
-async fn removes_previous_description() {
+async fn check_description_change(change: DescriptionChange, expected: Option<&str>) {
     let list_id = ListId::new();
     let repository = InMemoryTaskRepository::new(list_id);
     let original = task(list_id, "Estudar");
@@ -62,15 +63,32 @@ async fn removes_previous_description() {
             test_user_id(),
             original.id,
             UpdateTaskCommand {
-                name: original.name.clone(),
-                description: None,
+                name: TaskName::try_from("Revisar".to_string()).unwrap(),
+                description: change,
             },
         )
         .await
         .unwrap()
         .unwrap();
-    assert!(updated.description.is_none());
-    assert!(repository.tasks.lock().unwrap()[0].description.is_none());
+    assert_eq!(updated.name.as_str(), "Revisar");
+    assert_eq!(
+        updated.description.as_ref().map(TaskDescription::as_str),
+        expected
+    );
+    assert_eq!(
+        repository.tasks.lock().unwrap()[0].description,
+        updated.description
+    );
+}
+
+#[tokio::test]
+async fn removes_previous_description() {
+    check_description_change(DescriptionChange::Clear, None).await;
+}
+
+#[tokio::test]
+async fn keeps_previous_description_when_requested() {
+    check_description_change(DescriptionChange::Keep, Some("Descrição")).await;
 }
 
 #[tokio::test]
@@ -82,7 +100,7 @@ async fn missing_task_returns_none_without_inserting() {
             TaskId::new(),
             UpdateTaskCommand {
                 name: TaskName::try_from("Nome".to_string()).unwrap(),
-                description: None,
+                description: DescriptionChange::Clear,
             },
         )
         .await
@@ -104,7 +122,7 @@ async fn propagates_repository_failure_without_changing_task() {
             original.id,
             UpdateTaskCommand {
                 name: TaskName::try_from("Novo".to_string()).unwrap(),
-                description: None,
+                description: DescriptionChange::Clear,
             },
         )
         .await;

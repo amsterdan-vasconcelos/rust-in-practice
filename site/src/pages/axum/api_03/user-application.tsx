@@ -15,14 +15,16 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie a pasta das interfaces" },
+  { id: "declare-os-modulos", title: "3. Declare os módulos do contrato" },
   { id: "separe-os-contratos-da-aplicacao", title: "4. Separe os contratos da aplicação" },
-  { id: "implemente-cadastro-e-login", title: "5. Implemente cadastro e login" },
-  { id: "teste-as-decisoes-sem-sqlite", title: "6. Teste as decisões sem SQLite" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
+  { id: "prepare-os-modulos-dos-casos-de-uso", title: "5. Prepare a pasta e os módulos dos casos de uso" },
+  { id: "implemente-cadastro-e-login", title: "6. Implemente cadastro e login" },
+  { id: "declare-os-modulos-de-teste", title: "7. Prepare a pasta e os módulos de teste" },
+  { id: "teste-as-decisoes-sem-sqlite", title: "8. Teste as decisões sem SQLite" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -55,14 +57,13 @@ uuid = { version = "1.29.2", features = ["v4"] }
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
+            <p>Na raiz do projeto, prepare a pasta do contrato. As operações da aplicação vão depender das traits que você escrever aqui.</p>
             <Code language="bash">{`mkdir -p src/features/user/app/interfaces
-mkdir -p src/features/user/app/usecases/tests
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
           <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <p>A pasta das interfaces está pronta. Declare os módulos da feature até o arquivo do contrato.</p>
             <Subchapter title={<code>src/features/user/mod.rs</code>}>
               <Code language="rust" path="src/features/user/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
@@ -70,10 +71,9 @@ pub mod domain;
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/app/mod.rs" checkpoint>{`pub mod interfaces;
-pub mod usecases;
+              <Code language="rust" path="src/features/user/app/mod.rs">{`pub mod interfaces;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>interfaces</code>, <code>usecases</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Por enquanto, declare somente <code>interfaces</code>. O próximo capítulo preenche o contrato.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/user/app/interfaces/mod.rs</code>}>
               <Code language="rust" path="src/features/user/app/interfaces/mod.rs" checkpoint>{`pub mod password_hasher;
@@ -81,23 +81,7 @@ pub mod user_repository;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>password_hasher</code>, <code>user_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/app/usecases/mod.rs" checkpoint>{`pub mod sign_in;
-pub mod sign_up;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>sign_in</code>, <code>sign_up</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/user/app/usecases/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/app/usecases/tests/mod.rs" checkpoint>{`mod sign_in;
-mod sign_up;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>sign_in</code>, <code>sign_up</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Cadastro e login precisam consultar contas e trabalhar com senhas. Declare primeiro as operações que esses serviços precisam para que os casos de uso possam depender das traits.</p>
@@ -167,7 +151,28 @@ pub trait UserRepository {
             <Glossary terms={["trait", "async", "result"]} />
           </Chapter>
           <Chapter {...chapters[4]}>
-            <p>Agora temos nomes para as operações externas. Use-os para escrever as duas decisões. O cadastro trata o conflito de e-mail, e o login usa uma resposta de credenciais inválidas para conta ausente ou senha incorreta.</p>
+            <p>O contrato da aplicação já está definido. Agora crie a pasta dos casos de uso e ligue os módulos ao restante da feature.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/user/app/usecases
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/user/app/usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+              <p>Substitua <code>app/mod.rs</code> pela versão cumulativa, que mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/mod.rs">{`pub mod sign_in;
+pub mod sign_up;
+`}</Code>
+              <p>Declare as operações que você vai implementar no próximo capítulo.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters[5]}>
+            <p>Com o contrato pronto, implemente as operações. Cada caso de uso recebe as dependências pelas traits que você acabou de declarar.</p>
             <Subchapter title={<code>src/features/user/app/usecases/sign_up.rs</code>}>
               <Code language="rust" path="src/features/user/app/usecases/sign_up.rs" checkpoint>{`use thiserror::Error;
 
@@ -309,7 +314,32 @@ assert_eq!(None::<&str>.map_or(0, str::len), 0);
             </Subchapter>
             <Glossary terms={["generics", "enum_match", "question_mark", "option", "as_ref", "closures", "map_or", "argon2id"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[6]}>
+            <p>Os casos de uso já estão implementados. Ligue agora o módulo de testes e seus arquivos de apoio.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/user/app/usecases/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/user/app/usecases/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/mod.rs" checkpoint>{`pub mod sign_in;
+pub mod sign_up;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa. <code>#[cfg(test)]</code> inclui o módulo <code>tests</code> quando você executa <code>cargo test</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/app/usecases/tests/mod.rs" checkpoint>{`mod sign_in;
+mod sign_up;
+mod support;
+`}</Code>
+              <p>Declare os testes por operação e o módulo <code>support</code>, que fornece os dados e dublês usados pelos testes.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[7]}>
             <p>Prepare primeiro o repositório e o verificador em memória. Assim o teste pode provocar uma duplicata ou uma senha incorreta e observar a resposta do caso de uso.</p>
             <Subchapter title={<code>src/features/user/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/user/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
@@ -704,14 +734,14 @@ async fn repository_failure_is_not_reported_as_duplicate_email() {
             </Subchapter>
             <Glossary terms={["test_double", "cfg_test", "tests", "mutex"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
             <p>Ao terminar esta aula, o total esperado é de 24 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 └── Cargo.toml
@@ -734,7 +764,7 @@ src/features/user/app/usecases/tests/
 └── support.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

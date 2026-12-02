@@ -1,8 +1,9 @@
-use crate::app::tests::hosts::support::{assert_rejected, host_request, send};
+use crate::app::tests::{
+    hosts::support::{assert_rejected, host_request, send},
+    support::{create_list_id, json_body, request, test_app},
+};
 use axum::http::StatusCode;
 use serde_json::json;
-
-use crate::app::tests::support::{create_list_id, json_body, request, test_app};
 
 #[tokio::test]
 async fn rejected_hosts_cannot_read_or_modify_lists_and_tasks() {

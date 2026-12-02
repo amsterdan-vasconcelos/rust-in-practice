@@ -1,7 +1,9 @@
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use crate::app_state::AppState;
-use crate::features::user::infra::http::{refresh, signin, signout, signup};
+use crate::{
+    app_state::AppState,
+    features::user::infra::http::{refresh, signin, signout, signup},
+};
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()

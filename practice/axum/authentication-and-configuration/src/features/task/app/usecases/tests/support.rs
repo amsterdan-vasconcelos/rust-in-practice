@@ -1,14 +1,16 @@
 use std::sync::{Arc, Mutex};
 
-use crate::features::task::app::usecases::create_task::CreateTaskCommand;
-
 use crate::{
     features::user::domain::user_id::UserId,
     features::{
         list::domain::list_id::ListId,
         task::{
-            app::interfaces::task_repository::{
-                DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+            app::{
+                interfaces::task_repository::{
+                    DeleteTaskOutcome, DescriptionChange, SaveTaskOutcome, TaskRepository,
+                    TaskRepositoryError,
+                },
+                usecases::create_task::CreateTaskCommand,
             },
             domain::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
@@ -75,7 +77,7 @@ impl TaskRepository for InMemoryTaskRepository {
         _: UserId,
         id: TaskId,
         name: &TaskName,
-        description: Option<&TaskDescription>,
+        description: &DescriptionChange,
     ) -> Result<Option<Task>, TaskRepositoryError> {
         if self.unavailable {
             return Err(persistence_error());
@@ -85,7 +87,11 @@ impl TaskRepository for InMemoryTaskRepository {
             return Ok(None);
         };
         task.name = name.clone();
-        task.description = description.cloned();
+        match description {
+            DescriptionChange::Keep => {}
+            DescriptionChange::Clear => task.description = None,
+            DescriptionChange::Set(value) => task.description = Some(value.clone()),
+        }
         Ok(Some(task.clone()))
     }
 

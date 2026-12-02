@@ -178,9 +178,10 @@ compilação de testes; testes locais ficam no final do arquivo ou em submódulo
 
 Os módulos de testes com subarquivos usam mod.rs: app/tests/, seus assuntos
 maiores, config/tests/, tests de migrations/pool e os adaptadores de cada
-feature. Os casos de uso de task têm tests/mod.rs, um arquivo por operação e
-support.rs com o repositório em memória. Blocos pequenos de domínio e aplicação
-de list continuam inline. Arquivos folha de testes não exigem uma pasta vazia.
+feature. Os testes dos casos de uso de listas e tarefas têm tests/mod.rs,
+um arquivo por operação e support.rs com o repositório em memória. A feature
+de listas também usa failing_repository.rs para simular falhas. Testes
+pequenos de domínio ficam junto aos tipos que exercitam.
 
 Os [testes e seu inventário](testing.md) distinguem unidade, SQL real, router,
 servidor TCP e processo.

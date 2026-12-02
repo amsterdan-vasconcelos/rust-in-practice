@@ -1,16 +1,16 @@
 use crate::{
     features::task::{
-        app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
-        domain::{
-            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        app::interfaces::task_repository::{
+            DescriptionChange, TaskRepository, TaskRepositoryError,
         },
+        domain::{task::Task, task_id::TaskId, task_name::TaskName},
     },
     features::user::domain::user_id::UserId,
 };
 
 pub struct UpdateTaskCommand {
     pub name: TaskName,
-    pub description: Option<TaskDescription>,
+    pub description: DescriptionChange,
 }
 
 pub struct UpdateTask<R> {
@@ -29,7 +29,7 @@ impl<R: TaskRepository> UpdateTask<R> {
         command: UpdateTaskCommand,
     ) -> Result<Option<Task>, TaskRepositoryError> {
         self.repository
-            .update(owner_id, id, &command.name, command.description.as_ref())
+            .update(owner_id, id, &command.name, &command.description)
             .await
     }
 }

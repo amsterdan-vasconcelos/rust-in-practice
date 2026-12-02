@@ -1,6 +1,7 @@
+mod error;
+
 pub mod create_task;
 pub mod delete_task;
-mod error;
 pub mod list_tasks;
 pub mod routes;
 pub mod task_response;

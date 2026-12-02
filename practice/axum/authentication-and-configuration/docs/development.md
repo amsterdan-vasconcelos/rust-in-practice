@@ -56,7 +56,7 @@ cargo test --all-targets
 cargo clippy --all-targets -- -D warnings
 ```
 
-O [inventário dos testes](testing.md) registra 273 testes. Os comandos abaixo
+O [inventário dos testes](testing.md) registra 275 testes. Os comandos abaixo
 listam a suíte e mostram como filtrar os testes por módulo ou arquivo.
 
 ```sh
@@ -110,7 +110,7 @@ os testes e os textos OpenAPI que descrevem os valores.
 | Local, a partir de `authentication-and-configuration` | O que verifica |
 | --- | --- |
 | `src/features/*/domain/*.rs`, módulos `tests` | Newtypes, limites e normalização. |
-| `src/features/list/app/usecases/*.rs`, módulos `tests` | Casos de uso de lista com repositório em memória e propagação de causas. |
+| `src/features/list/app/usecases/tests/` | Casos de uso de lista com repositório em memória e propagação de causas. |
 | `src/features/task/app/usecases/tests/` | Casos de uso de tarefas isolados, com fake, ausência, paginação e falhas. |
 | `src/features/*/infra/services.rs`, módulos `tests` | Montagem dos serviços e compartilhamento da base. |
 | `src/features/*/infra/repositories/sqlite/tests/` | SQL real, reconstrução, exclusões, atualizações e planos de consulta. |
@@ -130,11 +130,12 @@ O módulo `src/shared/test_support.rs` guarda o ID compartilhado pelos testes
 de aplicação, persistência e HTTP. A fixture grava esse ID no SQLite, e os
 testes de autenticação usam o mesmo valor no token da conta de teste.
 
-Os helpers ficam em `support.rs` ou `support/`. O fake de listas está em
-`app/usecases/test_repository.rs`, habilitado somente em testes, e usa
-`Mutex<Vec<List>>`. O banco de produção não usa esse fake. As tarefas têm também testes próprios de aplicação, sem banco, em
-app/usecases/tests/. Os cenários SQL usam o adaptador diretamente, e as
-verificações de colunas ficam nos testes da operação, não escondidas nas fixtures.
+As features de listas e tarefas organizam os testes de aplicação em
+`app/usecases/tests/`, com um arquivo por operação e um repositório em memória
+em `support.rs`. No fake de listas, `Arc<Mutex<Vec<List>>>` permite que os
+testes e os casos de uso compartilhem os dados. `failing_repository.rs`
+simula falhas e confere a causa devolvida. Os cenários SQL exercitam o
+adaptador diretamente e verificam as colunas nos testes das operações.
 
 Os testes de processo usam `tempfile::TempDir` e bancos isolados. Nos testes
 Unix, `nix` envia sinais tipados ao processo filho. Mantenha o diretório vivo

@@ -11,10 +11,11 @@ mod http;
 #[path = "support/server.rs"]
 mod server;
 mod support;
-use crate::http::{HttpResponse, read_response};
-
-use crate::bearer::test_bearer;
-use crate::server::TestServer;
+use crate::{
+    bearer::test_bearer,
+    http::{HttpResponse, read_response},
+    server::TestServer,
+};
 
 fn request(server: &TestServer, request: &str) -> HttpResponse {
     let mut stream = server.connect();

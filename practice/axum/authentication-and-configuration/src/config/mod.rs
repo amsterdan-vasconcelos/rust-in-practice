@@ -1,9 +1,10 @@
 //! Ponto de entrada da configuração, carregada antes do runtime.
 mod app_config;
-pub mod database;
-pub mod dotenv;
 mod environment;
 mod error;
+
+pub mod database;
+pub mod dotenv;
 pub mod http;
 pub mod logging;
 pub mod server;

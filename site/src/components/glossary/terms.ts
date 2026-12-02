@@ -59,6 +59,7 @@ import term_serde from "./terms/serde"
 import term_shadowing from "./terms/shadowing"
 import term_shell_path from "./terms/shell_path"
 import term_sort_keys from "./terms/sort_keys"
+import term_spawn_blocking from "./terms/spawn_blocking"
 import term_sql_index from "./terms/sql_index"
 import term_sql_order from "./terms/sql_order"
 import term_sql_parameters from "./terms/sql_parameters"
@@ -146,6 +147,7 @@ export const terms = {
   shadowing: term_shadowing,
   shell_path: term_shell_path,
   sort_keys: term_sort_keys,
+  spawn_blocking: term_spawn_blocking,
   sql_index: term_sql_index,
   sql_order: term_sql_order,
   sql_parameters: term_sql_parameters,

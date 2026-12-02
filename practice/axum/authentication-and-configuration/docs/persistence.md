@@ -126,8 +126,11 @@ Assim, o handler consegue distinguir `404` de `200` com página vazia.
 ### Atualizar e excluir
 
 `update_task.rs` usa transação e `UPDATE ... RETURNING` para devolver a tarefa
-atualizada. A atualização filtra pelo dono da lista. Consome o resultado e valida a entidade antes do commit; uma falha
-nessa reconstrução não deve confirmar uma alteração parcialmente aceita.
+atualizada. A condição `EXISTS` filtra pelo dono da lista. No mesmo
+`UPDATE`, `CASE` mantém a coluna quando a instrução é `Keep`. Para `Clear`
+usa `NULL`, e para `Set` usa o texto. A mesma transação valida a tarefa
+devolvida antes do commit. Se a reconstrução falhar, o rollback preserva
+o nome e a descrição anteriores.
 
 Na atualização de lista, o número de linhas alteradas indica se a lista foi encontrada para aquele dono.
 O caso de uso monta a lista com o ID e o nome validados que enviou ao adaptador.

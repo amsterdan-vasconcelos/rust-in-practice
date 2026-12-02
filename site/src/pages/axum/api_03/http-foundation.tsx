@@ -15,15 +15,16 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
-  { id: "adapte-os-dados-da-requisicao", title: "4. Adapte os dados da requisição" },
-  { id: "controle-trabalho-e-acompanhe-requisicoes", title: "5. Controle trabalho e acompanhe requisições" },
-  { id: "controle-as-conexoes-do-servidor", title: "6. Controle as conexões do servidor" },
-  { id: "teste-limites-e-encerramento", title: "7. Teste limites e encerramento" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "9. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "10. Confira sua compreensão" },
+  { id: "declare-os-modulos", title: "2. Declare os módulos dos extratores" },
+  { id: "adapte-os-dados-da-requisicao", title: "3. Adapte os dados da requisição" },
+  { id: "controle-trabalho-e-acompanhe-requisicoes", title: "4. Controle trabalho e acompanhe requisições" },
+  { id: "crie-os-caminhos-desta-etapa", title: "5. Crie a pasta do servidor HTTP" },
+  { id: "declare-os-modulos-do-servidor", title: "6. Declare os módulos do servidor" },
+  { id: "controle-as-conexoes-do-servidor", title: "7. Controle as conexões do servidor" },
+  { id: "teste-limites-e-encerramento", title: "8. Teste limites e encerramento" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -79,24 +80,9 @@ tokio = { version = "1.54.1", features = ["test-util"] }
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/infra/http/server/connections
-`}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/infra/mod.rs</code>}>
-              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
-pub mod http;
-pub mod shutdown;
-pub mod telemetry;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>database</code>, <code>http</code>, <code>shutdown</code>, <code>telemetry</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
+            <p>Prepare os módulos HTTP que vão adaptar as entradas das próximas rotas.</p>
             <Subchapter title={<code>src/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
-pub mod concurrency;
+              <Code language="rust" path="src/infra/http/mod.rs">{`pub mod authentication;
 pub mod cors;
 pub mod error;
 pub mod fallback;
@@ -104,37 +90,12 @@ pub mod hosts;
 pub mod json;
 pub mod pagination;
 pub mod path;
-pub mod server;
-pub mod trace;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>authentication</code>, <code>concurrency</code>, <code>cors</code>, <code>error</code>, <code>fallback</code>, <code>hosts</code>, <code>json</code>, <code>pagination</code>, <code>path</code>, <code>server</code>, <code>trace</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Acrescente <code>fallback</code>, <code>json</code>, <code>pagination</code> e <code>path</code>. Eles ficam disponíveis para os handlers.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
-mod error;
-mod serve;
-
-pub use crate::infra::http::server::error::ServerError;
-pub use crate::infra::http::server::serve::serve;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>connections</code>, <code>error</code>, <code>serve</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/server/connections/mod.rs" checkpoint>{`mod limiter;
-
-pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>limiter</code>, <code>tests</code>. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
-          <Chapter {...chapters[3]}>
+          <Chapter {...chapters[2]}>
             <p>Os handlers vão compartilhar paginação, validação da entrada e erros de rota. Prepare as conversões antes de montar os handlers, assim cada feature só precisa declarar as próprias regras.</p>
             <Subchapter title={<code>src/infra/http/json.rs</code>}>
               <Code language="rust" path="src/infra/http/json.rs" checkpoint>{`use axum::{
@@ -288,8 +249,30 @@ pub async fn method_not_allowed() -> ApiError {
             </Subchapter>
             <Glossary terms={["extractors", "serde", "pagination", "into_response"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
+          <Chapter {...chapters[3]}>
             <p>Um pedido lento deve ocupar recursos por um tempo limitado. Defina o limite de requisições ativas e o trace que registra rota, status e duração sem incluir credenciais. Prepare também a assinatura dos logs e o sinal que encerra o servidor.</p>
+            <Subchapter title={<code>src/infra/mod.rs</code>}>
+              <Code language="rust" path="src/infra/mod.rs" checkpoint>{`pub mod database;
+pub mod http;
+pub mod shutdown;
+pub mod telemetry;
+`}</Code>
+              <p>Acrescente <code>shutdown</code> e <code>telemetry</code> à infraestrutura global.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs">{`pub mod authentication;
+pub mod concurrency;
+pub mod cors;
+pub mod error;
+pub mod fallback;
+pub mod hosts;
+pub mod json;
+pub mod pagination;
+pub mod path;
+pub mod trace;
+`}</Code>
+              <p>Registre os módulos de concorrência e rastreamento junto dos extratores.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/concurrency.rs</code>}>
               <Code language="rust" path="src/infra/http/concurrency.rs" checkpoint>{`use std::sync::Arc;
 
@@ -423,7 +406,49 @@ pub fn signal() -> io::Result<impl Future<Output = ()>> {
             </Subchapter>
             <Glossary terms={["middleware", "tokio", "async"]} />
           </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>Os extratores e as camadas de requisição estão prontos. Prepare a pasta que vai receber o controle das conexões.</p>
+            <Code language="bash">{`mkdir -p src/infra/http/server/connections
+`}</Code>
+            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
+          </Chapter>
           <Chapter {...chapters[5]}>
+            <p>A pasta do servidor está pronta. Registre a camada que aceita as conexões antes de preencher suas funções.</p>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
+pub mod concurrency;
+pub mod cors;
+pub mod error;
+pub mod fallback;
+pub mod hosts;
+pub mod json;
+pub mod pagination;
+pub mod path;
+pub mod server;
+pub mod trace;
+`}</Code>
+              <p>Acrescente <code>server</code> aos módulos HTTP.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs">{`mod connections;
+mod error;
+mod serve;
+
+pub use crate::infra::http::server::error::ServerError;
+pub use crate::infra::http::server::serve::serve;
+`}</Code>
+              <p>Declare o serviço, o controle das conexões e os erros do servidor.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/mod.rs">{`mod limiter;
+
+pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
+`}</Code>
+              <p>Declare o limitador e disponibilize o tipo para o módulo do servidor.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
             <p>O limite de requisições atua no router. Agora cuide da outra fronteira, o conjunto de conexões que o processo aceita. Monte o servidor depois que estiverem definidos os erros e o controle de vagas.</p>
             <Subchapter title={<code>src/infra/http/server/error.rs</code>}>
               <Code language="rust" path="src/infra/http/server/error.rs" checkpoint>{`use crate::config::server::SHUTDOWN_TIMEOUT;
@@ -600,8 +625,31 @@ fn build_server(listener: TcpListener) -> Server<SocketAddr, ConnectionLimit> {
             </Subchapter>
             <Glossary terms={["tcp_listener", "async", "tokio", "error_source"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[7]}>
             <p>Use conexões locais e um relógio de teste para conferir vagas e prazos. Assim dá para acionar o encerramento sem esperar o tempo inteiro em cada execução.</p>
+            <Subchapter title={<code>src/infra/http/server/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/mod.rs" checkpoint>{`mod connections;
+mod error;
+mod serve;
+
+pub use crate::infra::http::server::error::ServerError;
+pub use crate::infra::http::server::serve::serve;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo para incluir os testes do servidor.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/http/server/connections/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/server/connections/mod.rs" checkpoint>{`mod limiter;
+
+pub(super) use crate::infra::http::server::connections::limiter::ConnectionLimit;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo para incluir os testes do limite de conexões.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/server/connections/tests.rs</code>}>
               <Code language="rust" path="src/infra/http/server/connections/tests.rs" checkpoint>{`use std::io::IoSlice;
 
@@ -762,14 +810,14 @@ async fn shutdown_deadline_starts_at_signal_and_expires_after_15_seconds() {
             </Subchapter>
             <Glossary terms={["tests", "tokio", "tcp_listener"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 151 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 153 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`authentication-and-configuration/
 └── Cargo.toml
@@ -796,7 +844,7 @@ src/infra/http/server/connections/
 └── tests.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[9]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

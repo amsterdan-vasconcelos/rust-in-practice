@@ -1,6 +1,8 @@
 use crate::{
     features::task::{
-        app::interfaces::task_repository::{SaveTaskOutcome, TaskRepository, TaskRepositoryError},
+        app::interfaces::task_repository::{
+            DescriptionChange, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+        },
         domain::{
             task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
         },
@@ -12,7 +14,7 @@ use crate::{
     shared::test_support::test_user_id,
 };
 
-async fn check_update(description: Option<&str>) {
+async fn check_update(change: DescriptionChange, expected_description: Option<&str>) {
     let (database, original) = saved_task(Some("Descrição anterior")).await;
     let repository = SqliteTaskRepository::new(database.clone());
     let other = Task {
@@ -26,10 +28,8 @@ async fn check_update(description: Option<&str>) {
         SaveTaskOutcome::Created
     );
     let name = TaskName::try_from("Revisar Rust".to_string()).unwrap();
-    let new_description =
-        description.map(|text| TaskDescription::try_from(text.to_string()).unwrap());
     let updated = repository
-        .update(test_user_id(), original.id, &name, new_description.as_ref())
+        .update(test_user_id(), original.id, &name, &change)
         .await
         .expect("a atualização deveria funcionar")
         .expect("a tarefa deveria existir");
@@ -39,7 +39,7 @@ async fn check_update(description: Option<&str>) {
     assert_eq!(updated.name.as_str(), "Revisar Rust");
     assert_eq!(
         updated.description.as_ref().map(|value| value.as_str()),
-        description
+        expected_description
     );
 
     let repository = SqliteTaskRepository::new(database);
@@ -66,12 +66,18 @@ async fn check_update(description: Option<&str>) {
 
 #[tokio::test]
 async fn updates_name_and_description() {
-    check_update(Some("Nova descrição")).await;
+    let description = TaskDescription::try_from("Nova descrição".to_owned()).unwrap();
+    check_update(DescriptionChange::Set(description), Some("Nova descrição")).await;
 }
 
 #[tokio::test]
 async fn removes_description() {
-    check_update(None).await;
+    check_update(DescriptionChange::Clear, None).await;
+}
+
+#[tokio::test]
+async fn keeps_previous_description_when_requested() {
+    check_update(DescriptionChange::Keep, Some("Descrição anterior")).await;
 }
 
 #[tokio::test]
@@ -80,7 +86,12 @@ async fn missing_task_returns_none() {
     let repository = SqliteTaskRepository::new(database);
     let name = TaskName::try_from("Nome".to_string()).unwrap();
     let updated = repository
-        .update(test_user_id(), TaskId::new(), &name, None)
+        .update(
+            test_user_id(),
+            TaskId::new(),
+            &name,
+            &DescriptionChange::Keep,
+        )
         .await
         .expect("a atualização de ID inexistente deveria retornar sem erro");
     assert!(updated.is_none());
@@ -97,7 +108,8 @@ async fn rolls_back_update_when_the_task_cannot_be_reconstructed() {
         .await
         .unwrap();
     sqlx::query(
-        "INSERT INTO tasks (id, list_id, name) VALUES (?1, 'id-invalido', 'Nome original')",
+        "INSERT INTO tasks (id, list_id, name, description)
+         VALUES (?1, 'id-invalido', 'Nome original', 'Descrição anterior')",
     )
     .bind(id.to_string())
     .execute(&database)
@@ -106,13 +118,17 @@ async fn rolls_back_update_when_the_task_cannot_be_reconstructed() {
 
     let repository = SqliteTaskRepository::new(database.clone());
     let name = TaskName::try_from("Novo nome".to_owned()).unwrap();
-    let result = repository.update(owner, id, &name, None).await;
+    let result = repository
+        .update(owner, id, &name, &DescriptionChange::Clear)
+        .await;
     assert!(matches!(result, Err(TaskRepositoryError::Persistence(_))));
 
-    let saved_name: String = sqlx::query_scalar("SELECT name FROM tasks WHERE id = ?1")
-        .bind(id.to_string())
-        .fetch_one(&database)
-        .await
-        .unwrap();
-    assert_eq!(saved_name, "Nome original");
+    let stored: (String, String) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id.to_string())
+            .fetch_one(&database)
+            .await
+            .unwrap();
+    assert_eq!(stored.0, "Nome original");
+    assert_eq!(stored.1, "Descrição anterior");
 }

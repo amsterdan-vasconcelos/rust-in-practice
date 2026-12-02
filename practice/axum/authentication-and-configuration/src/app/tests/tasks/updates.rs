@@ -31,11 +31,13 @@ async fn check_update(body: Value, expected_description: Value) {
 
 #[tokio::test]
 async fn updates_name_and_description() {
-    check_update(
-        json!({"name":" Revisar Rust ", "description":"Texto novo"}),
-        json!("Texto novo"),
-    )
-    .await;
+    for text in ["Texto novo", ""] {
+        check_update(
+            json!({"name":" Revisar Rust ", "description":text}),
+            json!(text),
+        )
+        .await;
+    }
 }
 
 #[tokio::test]
@@ -48,8 +50,8 @@ async fn null_removes_description() {
 }
 
 #[tokio::test]
-async fn omitted_description_removes_previous_value() {
-    check_update(json!({"name":"Revisar Rust"}), Value::Null).await;
+async fn omitted_description_keeps_previous_value() {
+    check_update(json!({"name":"Revisar Rust"}), json!("Descrição anterior")).await;
 }
 
 #[tokio::test]
@@ -85,20 +87,18 @@ async fn rejects_empty_name_without_changing_task() {
 }
 
 #[tokio::test]
-async fn rejects_misspelled_description_without_changing_task() {
+async fn rejects_invalid_description_fields_without_changing_task() {
     let app = test_app().await;
     let original = original_task(&app).await;
     let id = original["id"].as_str().expect("a tarefa deveria ter um ID");
-    let response = request(
-        &app,
-        "PUT",
-        &format!("/tasks/{id}"),
+    for body in [
         r#"{"name":"Revisar","descripton":"Novo texto"}"#,
-    )
-    .await;
-
-    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(json_body(response).await["code"], "invalid_json");
+        r#"{"name":"Revisar","description":123}"#,
+    ] {
+        let response = request(&app, "PUT", &format!("/tasks/{id}"), body).await;
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(json_body(response).await["code"], "invalid_json");
+    }
 
     let list_id = original["list_id"]
         .as_str()

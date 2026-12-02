@@ -1,9 +1,9 @@
 use argon2::password_hash::{Error as PhcError, PasswordHash};
 
-use crate::features::user::infra::argon2_password_hasher::hasher::Argon2PasswordHasher;
 use crate::features::user::{
     app::interfaces::password_hasher::{PasswordHasher, PasswordHasherError, PasswordVerification},
     domain::{user_password::UserPassword, user_password_hash::UserPasswordHash},
+    infra::argon2_password_hasher::hasher::Argon2PasswordHasher,
 };
 
 #[tokio::test]

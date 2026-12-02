@@ -5,4 +5,4 @@ pub mod list_lists;
 pub mod update_list;
 
 #[cfg(test)]
-mod test_repository;
+mod tests;

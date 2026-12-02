@@ -148,7 +148,7 @@ Os campos usam `snake_case`: o campo é `list_id`, não `listId`. `name` é
 obrigatório, passa por trim e aceita até 200 caracteres. `description` aceita
 até 5.000 caracteres, preserva espaços e pode estar ausente, ser `null` ou ser
 uma string vazia. Ausente e `null` significam ausência de descrição; `""` é uma
-descrição presente e vazia. A resposta sempre contém a chave `description`.
+descrição presente e vazia na criação. A resposta sempre contém a chave `description`.
 
 Atualizar uma tarefa:
 
@@ -161,9 +161,15 @@ curl -i -X PUT "http://127.0.0.1:8000/tasks/$TASK_ID" \
   -d '{"name":"Comprar pão integral","description":null}'
 ```
 
-`PUT` exige `name`. Omitir `description` também remove a descrição anterior,
-assim como enviar `null`; não é uma atualização parcial que preserva campos
-omitidos. Não há campo para transferir a tarefa para outra lista.
+`PUT /tasks/{id}` exige `name`. O campo `description` controla a alteração da descrição.
+
+| Exemplo de corpo | Efeito |
+| --- | --- |
+| `{"name":"Comprar pão integral"}` | Mantém a descrição atual. |
+| `{"name":"Comprar pão integral","description":null}` | Apaga a descrição. |
+| `{"name":"Comprar pão integral","description":"Na padaria"}` | Substitui a descrição pelo texto. |
+
+Uma string vazia é armazenada como texto vazio. A tarefa continua na lista original.
 
 Nos corpos de criação e atualização, campos desconhecidos são rejeitados.
 Por exemplo, não envie `id` ao criar nem `list_id` ao atualizar uma tarefa.

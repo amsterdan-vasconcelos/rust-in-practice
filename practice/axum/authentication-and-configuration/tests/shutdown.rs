@@ -11,10 +11,7 @@ mod http;
 #[path = "support/server.rs"]
 mod server;
 mod support;
-use crate::http::read_response;
-
-use crate::bearer::test_bearer;
-use crate::server::TestServer;
+use crate::{bearer::test_bearer, http::read_response, server::TestServer};
 
 #[test]
 fn sigint_shuts_down_idle_server_successfully() {

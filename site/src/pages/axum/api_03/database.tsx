@@ -15,7 +15,7 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
+  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie as pastas do SQLite e das migrações" },
   { id: "declare-os-modulos", title: "3. Declare os módulos" },
   { id: "defina-o-esquema-e-incorpore-a-migracao", title: "4. Defina o esquema e incorpore a migração" },
   { id: "classifique-as-falhas-do-sqlite", title: "5. Classifique as falhas do SQLite" },
@@ -73,9 +73,9 @@ tempfile = "3.27.0"
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
+            <p>Prepare na raiz do projeto as pastas para o código de conexão e o SQL das migrações.</p>
             <Code language="bash">{`mkdir -p migrations
-mkdir -p src/infra/database/sqlite/pool_tests
+mkdir -p src/infra/database/sqlite
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
@@ -93,33 +93,16 @@ pub mod http;
               <p>Esta declaração faz o Rust carregar <code>sqlite</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/mod.rs" checkpoint>{`mod connection;
+              <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
 mod legacy_schema;
 
 pub mod sql;
 
 pub use crate::infra::database::sqlite::connection::{DatabaseError, open_database};
-
-#[cfg(test)]
-mod pool_tests;
-
-#[cfg(test)]
-mod tests;
-
-#[cfg(test)]
-pub mod test_support;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>connection</code>, <code>legacy_schema</code>, <code>sql</code>, <code>pool_tests</code>, <code>tests</code>, <code>test_support</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
+              <p>Declare a conexão, a verificação de esquema e a classificação de erros SQL.</p>
             </Subchapter>
-            <Subchapter title={<code>src/infra/database/sqlite/pool_tests/mod.rs</code>}>
-              <Code language="rust" path="src/infra/database/sqlite/pool_tests/mod.rs" checkpoint>{`mod capacity;
-mod recovery;
-mod reuse;
-mod support;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>capacity</code>, <code>recovery</code>, <code>reuse</code>, <code>support</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
             <p>Comece por um banco vazio, próprio deste projeto. A migração representa os vínculos antes de escrevermos qualquer query. O script de build avisa o Cargo quando é preciso incorporar um SQL atualizado.</p>
@@ -391,6 +374,22 @@ pub async fn open_pool(path: &str, size: u32, wait: Duration) -> sqlx::Result<Sq
           </Chapter>
           <Chapter {...chapters[6]}>
             <p>Antes de montar os repositórios, confira se um banco novo nasce com os vínculos corretos e se reabrir um arquivo preserva seu conteúdo. Depois prepare uma base em memória com uma conta e uma sessão válidas para os próximos testes.</p>
+            <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/sqlite/mod.rs">{`mod connection;
+mod legacy_schema;
+
+pub mod sql;
+
+pub use crate::infra::database::sqlite::connection::{DatabaseError, open_database};
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+pub mod test_support;
+`}</Code>
+              <p>Substitua o arquivo para incluir os testes de migração e as fixtures compartilhadas.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/tests.rs</code>}>
               <Code language="rust" path="src/infra/database/sqlite/tests.rs" checkpoint>{`use std::time::Instant;
 
@@ -669,6 +668,38 @@ pub async fn owned_test_database_at(path: &str) -> SqlitePool {
           </Chapter>
           <Chapter {...chapters[7]}>
             <p>Agora que a migração funciona, ocupe todas as conexões e observe o que acontece com o próximo pedido. Confira também se abandonar uma transação devolve a vaga e libera o bloqueio de escrita.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/infra/database/sqlite/pool_tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/infra/database/sqlite/pool_tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/database/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/sqlite/mod.rs" checkpoint>{`mod connection;
+mod legacy_schema;
+
+pub mod sql;
+
+pub use crate::infra::database::sqlite::connection::{DatabaseError, open_database};
+
+#[cfg(test)]
+mod pool_tests;
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+pub mod test_support;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa que acrescenta <code>pool_tests</code> aos módulos de teste.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/infra/database/sqlite/pool_tests/mod.rs</code>}>
+              <Code language="rust" path="src/infra/database/sqlite/pool_tests/mod.rs" checkpoint>{`mod capacity;
+mod recovery;
+mod reuse;
+mod support;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>capacity</code>, <code>recovery</code>, <code>reuse</code>, <code>support</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/database/sqlite/pool_tests/support.rs</code>}>
               <Code language="rust" path="src/infra/database/sqlite/pool_tests/support.rs" checkpoint>{`use std::time::Duration;
 
@@ -700,7 +731,7 @@ use crate::infra::database::sqlite::{connection::open_pool, pool_tests::support:
 async fn clones_share_limit_and_waiting_has_a_deadline() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("todo.db");
-    let wait = Duration::from_millis(50);
+    let wait = Duration::from_secs(1);
     let pool = open_pool(path.to_str().unwrap(), 5, wait).await.unwrap();
     let second_pool = pool.clone();
     let mut loans = Vec::new();
@@ -887,7 +918,7 @@ async fn keeps_foreign_keys_enabled_when_reusing_a_connection() {
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 102 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 103 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
           <Chapter {...chapters[9]}>

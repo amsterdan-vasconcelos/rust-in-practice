@@ -1,10 +1,13 @@
 use axum::{Extension, Json, extract::State};
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use crate::{
     app_state::AppState,
     features::task::{
-        app::usecases::update_task::UpdateTaskCommand,
+        app::{
+            interfaces::task_repository::DescriptionChange,
+            usecases::update_task::UpdateTaskCommand,
+        },
         domain::{task_description::TaskDescription, task_id::TaskId, task_name::TaskName},
         infra::http::task_response::TaskResponse,
     },
@@ -21,9 +24,17 @@ use crate::{
 pub struct UpdateTaskRequest {
     #[schema(max_length = 200)]
     name: String,
-    /// Ausente ou null remove a descrição existente.
-    #[schema(max_length = 5000)]
-    description: Option<String>,
+    /// Ausente mantém a descrição atual, null remove e texto substitui.
+    #[serde(default, deserialize_with = "deserialize_description")]
+    #[schema(value_type = Option<String>, max_length = 5000)]
+    description: Option<Option<String>>,
+}
+
+fn deserialize_description<'de, D>(deserializer: D) -> Result<Option<Option<String>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<String>::deserialize(deserializer).map(Some)
 }
 
 impl IntoCommand for UpdateTaskRequest {
@@ -32,10 +43,11 @@ impl IntoCommand for UpdateTaskRequest {
     fn into_command(self) -> Result<Self::Command, ApiError> {
         Ok(UpdateTaskCommand {
             name: TaskName::try_from(self.name)?,
-            description: self
-                .description
-                .map(TaskDescription::try_from)
-                .transpose()?,
+            description: match self.description {
+                None => DescriptionChange::Keep,
+                Some(None) => DescriptionChange::Clear,
+                Some(Some(value)) => DescriptionChange::Set(TaskDescription::try_from(value)?),
+            },
         })
     }
 }

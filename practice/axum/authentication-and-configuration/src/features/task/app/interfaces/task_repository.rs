@@ -34,6 +34,12 @@ pub enum DeleteTaskOutcome {
     NotFound,
 }
 
+pub enum DescriptionChange {
+    Keep,
+    Clear,
+    Set(TaskDescription),
+}
+
 pub trait TaskRepository {
     /// Salva a tarefa somente se a lista pertencer ao usuário no momento da gravação.
     async fn save(
@@ -56,7 +62,7 @@ pub trait TaskRepository {
         owner_id: UserId,
         id: TaskId,
         name: &TaskName,
-        description: Option<&TaskDescription>,
+        description: &DescriptionChange,
     ) -> Result<Option<Task>, TaskRepositoryError>;
 
     async fn delete(

@@ -6,8 +6,7 @@ use tokio::{
     net::{TcpListener, TcpStream},
 };
 
-use crate::config::server::MAX_CONNECTIONS;
-use crate::infra::http::server::connections::ConnectionLimit;
+use crate::{config::server::MAX_CONNECTIONS, infra::http::server::connections::ConnectionLimit};
 
 #[tokio::test]
 async fn preserves_vectored_writes_and_sends_buffers_in_order() {

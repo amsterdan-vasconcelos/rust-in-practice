@@ -102,6 +102,12 @@ Quando essa extração falha, o corpo do handler não é executado. O erro já p
 uma conversão para resposta HTTP. Isso mantém validação antes do handler sem
 transferir as regras do domínio para uma biblioteca de transporte.
 
+Em `PUT /tasks/{id}`, `UpdateTaskRequest` usa `Option<Option<String>>` para a
+descrição. `#[serde(default)]` deixa o valor externo como `None` quando a
+chave está ausente. Quando a chave aparece, `deserialize_description` coloca
+`null` em `Some(None)` e texto em `Some(Some(texto))`. A conversão para
+`UpdateTaskCommand` produz `DescriptionChange::Keep`, `Clear` ou `Set`.
+
 `CreateTask::execute` recebe valores tipados, gera o ID e constrói a entidade.
 A gravação decide atomicamente se a lista pertence ao usuário autenticado.
 

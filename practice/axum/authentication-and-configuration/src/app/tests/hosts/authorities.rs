@@ -1,7 +1,9 @@
-use crate::app::tests::hosts::support::{assert_rejected, host_request, send};
+use crate::app::tests::{
+    hosts::support::{assert_rejected, host_request, send},
+    support::test_app,
+};
 use axum::http::StatusCode;
 
-use crate::app::tests::support::test_app;
 use axum::http::Version;
 
 #[tokio::test]

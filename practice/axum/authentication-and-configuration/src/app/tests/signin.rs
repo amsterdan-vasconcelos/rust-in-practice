@@ -7,8 +7,10 @@ use axum::{
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
 use serde_json::{Value, json};
 
-use crate::app::tests::support::{json_body, request, test_app};
-use crate::config::http::TEST_JWT_SECRET;
+use crate::{
+    app::tests::support::{json_body, request, test_app},
+    config::http::TEST_JWT_SECRET,
+};
 
 async fn register(app: &Router) -> Value {
     let response = request(

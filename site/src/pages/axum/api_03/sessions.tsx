@@ -16,10 +16,10 @@ const objectives = [
 
 const chapters = [
   { id: "declare-as-dependencias-desta-etapa", title: "1. Declare as dependências desta etapa" },
-  { id: "crie-os-caminhos-desta-etapa", title: "2. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "3. Declare os módulos" },
-  { id: "assine-e-verifique-o-jwt", title: "4. Assine e verifique o JWT" },
-  { id: "guarde-a-sessao-e-rotacione-o-token", title: "5. Guarde a sessão e rotacione o token" },
+  { id: "declare-os-modulos", title: "2. Declare o módulo de JWT" },
+  { id: "assine-e-verifique-o-jwt", title: "3. Assine e verifique o JWT" },
+  { id: "guarde-a-sessao-e-rotacione-o-token", title: "4. Guarde a sessão e rotacione o token" },
+  { id: "crie-os-caminhos-desta-etapa", title: "5. Crie a pasta da integração HTTP" },
   { id: "traduza-falhas-de-conta-e-sessao", title: "6. Traduza falhas de conta e sessão" },
   { id: "leve-a-identidade-ate-os-handlers", title: "7. Leve a identidade até os handlers" },
   { id: "confira-a-etapa-antes-de-continuar", title: "8. Confira a etapa antes de continuar" },
@@ -74,39 +74,18 @@ tempfile = "3.27.0"
             <Glossary terms={["cargo", "cargo_features"]} />
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
-            <Code language="bash">{`mkdir -p src/features/user/infra/http
-`}</Code>
-            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
-          </Chapter>
-          <Chapter {...chapters[2]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
-            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
-pub mod cors;
-pub mod error;
-pub mod hosts;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>authentication</code>, <code>cors</code>, <code>error</code>, <code>hosts</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
-            </Subchapter>
+            <p>Antes de escrever a assinatura do token, registre o emissor na feature de usuários.</p>
             <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
-pub mod http;
+              <Code language="rust" path="src/features/user/infra/mod.rs">{`pub mod argon2_password_hasher;
 pub mod jwt;
 pub mod repositories;
 pub mod services;
-pub mod sessions;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>argon2_password_hasher</code>, <code>http</code>, <code>jwt</code>, <code>repositories</code>, <code>services</code>, <code>sessions</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Acrescente <code>jwt</code> à infraestrutura de usuários. O próximo capítulo implementa o emissor.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/user/infra/http/mod.rs</code>}>
-              <Code language="rust" path="src/features/user/infra/http/mod.rs" checkpoint>{`mod error;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>error</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
-          <Chapter {...chapters[3]}>
+          <Chapter {...chapters[2]}>
             <p>O access token dura até 15 minutos. A assinatura protege o conteúdo contra alterações. Vamos emitir o identificador da conta, o prazo e o ID da sessão, e só aceitar os dados depois de validar a assinatura e as claims.</p>
             <Subchapter title={<code>src/features/user/infra/jwt.rs</code>}>
               <Code language="rust" path="src/features/user/infra/jwt.rs" checkpoint>{`use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
@@ -204,8 +183,17 @@ impl JwtIssuer {
             </Subchapter>
             <Glossary terms={["jwt", "uuid", "serde", "result"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
+          <Chapter {...chapters[3]}>
             <p>O refresh token é uma credencial opaca. Guarde só seu hash e troque-o numa transação quando chegar uma renovação. Cada sessão dura no máximo sete dias desde a criação, mesmo que seja renovada várias vezes.</p>
+            <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/mod.rs">{`pub mod argon2_password_hasher;
+pub mod jwt;
+pub mod repositories;
+pub mod services;
+pub mod sessions;
+`}</Code>
+              <p>Substitua o arquivo para manter <code>jwt</code> e acrescentar o módulo <code>sessions</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/user/infra/sessions.rs</code>}>
               <Code language="rust" path="src/features/user/infra/sessions.rs" checkpoint>{`use std::{
     num::TryFromIntError,
@@ -392,8 +380,29 @@ fn hash(token: &str) -> String {
             </Subchapter>
             <Glossary terms={["refresh_token", "jwt", "sql_transaction", "sql_returning", "sql_parameters"]} />
           </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>Com o JWT e as sessões prontos, crie a pasta que vai adaptar seus erros à camada HTTP.</p>
+            <Code language="bash">{`mkdir -p src/features/user/infra/http
+`}</Code>
+            <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
+          </Chapter>
           <Chapter {...chapters[5]}>
             <p>O middleware vai lidar com falhas do repositório antes de chegar aos handlers. Prepare a conversão da feature de usuário para o envelope HTTP compartilhado.</p>
+            <Subchapter title={<code>src/features/user/infra/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/mod.rs" checkpoint>{`pub mod argon2_password_hasher;
+pub mod http;
+pub mod jwt;
+pub mod repositories;
+pub mod services;
+pub mod sessions;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa com o módulo <code>http</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/user/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/features/user/infra/http/mod.rs" checkpoint>{`mod error;
+`}</Code>
+              <p>Esta declaração faz o Rust carregar <code>error</code>.</p>
+            </Subchapter>
             <Subchapter title={<code>src/features/user/infra/http/error.rs</code>}>
               <Code language="rust" path="src/features/user/infra/http/error.rs" checkpoint>{`use crate::{
     features::user::{
@@ -475,6 +484,14 @@ impl From<SignInError> for ApiError {
           </Chapter>
           <Chapter {...chapters[6]}>
             <p>Antes de encaminhar uma rota protegida, extraia Authorization, valide a sessão e coloque a identidade verificada nas extensões da requisição. Os handlers das próximas aulas vão receber esse valor para consultar o banco.</p>
+            <Subchapter title={<code>src/infra/http/mod.rs</code>}>
+              <Code language="rust" path="src/infra/http/mod.rs" checkpoint>{`pub mod authentication;
+pub mod cors;
+pub mod error;
+pub mod hosts;
+`}</Code>
+              <p>Acrescente <code>authentication</code> ao módulo global de HTTP. O middleware vai usar os serviços e a conversão de erros já prontos.</p>
+            </Subchapter>
             <Subchapter title={<code>src/infra/http/authentication.rs</code>}>
               <Code language="rust" path="src/infra/http/authentication.rs" checkpoint>{`use std::sync::Arc;
 
@@ -546,7 +563,7 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 148 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 150 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
           <Chapter {...chapters[8]}>

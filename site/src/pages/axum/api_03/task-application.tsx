@@ -14,15 +14,17 @@ const objectives = [
 ]
 
 const chapters = [
-  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie os caminhos desta etapa" },
-  { id: "declare-os-modulos", title: "2. Declare os módulos" },
+  { id: "crie-os-caminhos-desta-etapa", title: "1. Crie a pasta das interfaces" },
+  { id: "declare-os-modulos", title: "2. Declare os módulos do contrato" },
   { id: "feche-o-contrato-de-tarefas", title: "3. Feche o contrato de tarefas" },
-  { id: "escreva-os-quatro-casos-de-uso", title: "4. Escreva os quatro casos de uso" },
-  { id: "prepare-o-repositorio-em-memoria", title: "5. Prepare o repositório em memória" },
-  { id: "cubra-os-resultados-dos-casos-de-uso", title: "6. Cubra os resultados dos casos de uso" },
-  { id: "confira-a-etapa-antes-de-continuar", title: "7. Confira a etapa antes de continuar" },
-  { id: "confira-os-arquivos-desta-aula", title: "8. Confira os arquivos desta aula" },
-  { id: "confira-sua-compreensao", title: "9. Confira sua compreensão" },
+  { id: "prepare-os-modulos-dos-casos-de-uso", title: "4. Prepare a pasta e os módulos dos casos de uso" },
+  { id: "escreva-os-quatro-casos-de-uso", title: "5. Escreva os quatro casos de uso" },
+  { id: "declare-os-modulos-de-teste", title: "6. Prepare a pasta e os módulos de teste" },
+  { id: "prepare-o-repositorio-em-memoria", title: "7. Prepare o repositório em memória" },
+  { id: "cubra-os-resultados-dos-casos-de-uso", title: "8. Cubra os resultados dos casos de uso" },
+  { id: "confira-a-etapa-antes-de-continuar", title: "9. Confira a etapa antes de continuar" },
+  { id: "confira-os-arquivos-desta-aula", title: "10. Confira os arquivos desta aula" },
+  { id: "confira-sua-compreensao", title: "11. Confira sua compreensão" },
 ] as const
 
 export default function Api03Lesson() {
@@ -37,14 +39,13 @@ export default function Api03Lesson() {
         <LessonBody>
           <p>A conta de Rui consegue enviar um UUID de uma lista de Lia. O caso de uso precisa encaminhar a identidade de Rui para o repositório decidir se aquela lista está acessível.</p>
           <Chapter {...chapters[0]}>
-            <p>Na pasta do projeto, prepare só os diretórios dos arquivos desta aula.</p>
+            <p>Na raiz do projeto, prepare a pasta do contrato. As operações da aplicação vão depender das traits que você escrever aqui.</p>
             <Code language="bash">{`mkdir -p src/features/task/app/interfaces
-mkdir -p src/features/task/app/usecases/tests
 `}</Code>
             <p>No Bash, <code>-p</code> cria também as pastas intermediárias. No PowerShell, crie os mesmos caminhos no editor ou use <code>New-Item -ItemType Directory -Force</code> para cada caminho.</p>
           </Chapter>
           <Chapter {...chapters[1]}>
-            <p>Antes de preencher os arquivos, crie ou substitua integralmente as declarações na ordem abaixo. O compilador encontra os arquivos quando a etapa estiver completa.</p>
+            <p>A pasta das interfaces está pronta. Declare os módulos da feature até o arquivo do contrato.</p>
             <Subchapter title={<code>src/features/task/mod.rs</code>}>
               <Code language="rust" path="src/features/task/mod.rs" checkpoint>{`pub mod app;
 pub mod domain;
@@ -52,37 +53,16 @@ pub mod domain;
               <p>Esta declaração faz o Rust carregar <code>app</code>, <code>domain</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
-pub mod usecases;
+              <Code language="rust" path="src/features/task/app/mod.rs">{`pub mod interfaces;
 `}</Code>
-              <p>Esta declaração faz o Rust carregar <code>interfaces</code>, <code>usecases</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
+              <p>Por enquanto, declare somente <code>interfaces</code>. O próximo capítulo preenche o contrato.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/interfaces/mod.rs</code>}>
               <Code language="rust" path="src/features/task/app/interfaces/mod.rs" checkpoint>{`pub mod task_repository;
 `}</Code>
               <p>Esta declaração faz o Rust carregar <code>task_repository</code>. Os módulos públicos ficam acessíveis pelo módulo pai.</p>
             </Subchapter>
-            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
-pub mod delete_task;
-pub mod list_tasks;
-pub mod update_task;
-
-#[cfg(test)]
-mod tests;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>update_task</code>, <code>tests</code>. Os módulos públicos ficam acessíveis pelo módulo pai. Compile os módulos marcados com #[cfg(test)] com cargo test.</p>
-            </Subchapter>
-            <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
-mod delete_task;
-mod list_tasks;
-mod support;
-mod update_task;
-`}</Code>
-              <p>Esta declaração faz o Rust carregar <code>create_task</code>, <code>delete_task</code>, <code>list_tasks</code>, <code>support</code>, <code>update_task</code>.</p>
-            </Subchapter>
-            <Glossary terms={["modules", "cfg_test"]} />
+            <Glossary terms={["modules"]} />
           </Chapter>
           <Chapter {...chapters[2]}>
             <p>A assinatura separa quem pede a operação da tarefa ou lista que ela afeta. Os resultados representam situações como lista inacessível e tarefa inexistente.</p>
@@ -123,6 +103,12 @@ pub enum DeleteTaskOutcome {
     NotFound,
 }
 
+pub enum DescriptionChange {
+    Keep,
+    Clear,
+    Set(TaskDescription),
+}
+
 pub trait TaskRepository {
     /// Salva a tarefa somente se a lista pertencer ao usuário no momento da gravação.
     async fn save(
@@ -145,7 +131,7 @@ pub trait TaskRepository {
         owner_id: UserId,
         id: TaskId,
         name: &TaskName,
-        description: Option<&TaskDescription>,
+        description: &DescriptionChange,
     ) -> Result<Option<Task>, TaskRepositoryError>;
 
     async fn delete(
@@ -155,12 +141,35 @@ pub trait TaskRepository {
     ) -> Result<DeleteTaskOutcome, TaskRepositoryError>;
 }
 `}</Code>
-              <p>Este arquivo reúne os tipos e a lógica usados pelos próximos blocos do capítulo. Observe os dados que entram e o resultado que os módulos ao redor podem usar.</p>
+              <p>Ao atualizar uma tarefa, o repositório precisa saber o que fazer com a descrição. <code>DescriptionChange::Keep</code> mantém o valor existente. <code>Clear</code> apaga a descrição. <code>Set(TaskDescription)</code> carrega o texto já validado que vai substituí-la. O contrato recebe essa instrução junto do nome e dos IDs.</p>
             </Subchapter>
-            <Glossary terms={["trait", "option", "result", "user_authorization"]} />
+            <Glossary terms={["trait", "option", "result", "user_authorization", "enum_match"]} />
           </Chapter>
           <Chapter {...chapters[3]}>
-            <p>A criação combina a lista e os dados validados. A listagem converte os itens na página. Atualização e exclusão encaminham o ID e a identidade do usuário.</p>
+            <p>O contrato da aplicação já está definido. Agora crie a pasta dos casos de uso e ligue os módulos ao restante da feature.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/task/app/usecases
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/task/app/usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/mod.rs" checkpoint>{`pub mod interfaces;
+pub mod usecases;
+`}</Code>
+              <p>Substitua <code>app/mod.rs</code> pela versão cumulativa, que mantém <code>interfaces</code> e inclui <code>usecases</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs">{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+`}</Code>
+              <p>Declare as operações que você vai implementar no próximo capítulo.</p>
+            </Subchapter>
+            <Glossary terms={["modules"]} />
+          </Chapter>
+          <Chapter {...chapters[4]}>
+            <p>Com o contrato pronto, implemente as operações. Cada caso de uso recebe as dependências pelas traits que você acabou de declarar.</p>
             <Subchapter title={<code>src/features/task/app/usecases/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/create_task.rs" checkpoint>{`use thiserror::Error;
 
@@ -276,17 +285,17 @@ impl<R: TaskRepository> ListTasks<R> {
             <Subchapter title={<code>src/features/task/app/usecases/update_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/update_task.rs" checkpoint>{`use crate::{
     features::task::{
-        app::interfaces::task_repository::{TaskRepository, TaskRepositoryError},
-        domain::{
-            task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
+        app::interfaces::task_repository::{
+            DescriptionChange, TaskRepository, TaskRepositoryError,
         },
+        domain::{task::Task, task_id::TaskId, task_name::TaskName},
     },
     features::user::domain::user_id::UserId,
 };
 
 pub struct UpdateTaskCommand {
     pub name: TaskName,
-    pub description: Option<TaskDescription>,
+    pub description: DescriptionChange,
 }
 
 pub struct UpdateTask<R> {
@@ -305,12 +314,12 @@ impl<R: TaskRepository> UpdateTask<R> {
         command: UpdateTaskCommand,
     ) -> Result<Option<Task>, TaskRepositoryError> {
         self.repository
-            .update(owner_id, id, &command.name, command.description.as_ref())
+            .update(owner_id, id, &command.name, &command.description)
             .await
     }
 }
 `}</Code>
-              <p>O caso de uso recebe valores do domínio e delega a operação ao repositório com a identidade do usuário. Observe como o resultado do contrato determina o retorno.</p>
+              <p><code>UpdateTaskCommand</code> carrega o nome validado e um <code>DescriptionChange</code>. <code>execute</code> empresta a instrução ao repositório com <code>&amp;command.description</code>, junto do nome e do ID da conta. O contrato devolve a tarefa atualizada, <code>None</code> quando ela está inacessível ou um erro de persistência.</p>
             </Subchapter>
             <Subchapter title={<code>src/features/task/app/usecases/delete_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/delete_task.rs" checkpoint>{`use crate::{
@@ -345,18 +354,49 @@ impl<R: TaskRepository> DeleteTask<R> {
             </Subchapter>
             <Glossary terms={["generics", "pagination", "question_mark"]} />
           </Chapter>
-          <Chapter {...chapters[4]}>
+          <Chapter {...chapters[5]}>
+            <p>Os casos de uso já estão implementados. Ligue agora o módulo de testes e seus arquivos de apoio.</p>
+            <Subchapter title="Crie a pasta desta etapa">
+              <Code language="bash">{`mkdir -p src/features/task/app/usecases/tests
+`}</Code>
+              <p>Execute na raiz do projeto. No PowerShell, crie a pasta pelo editor ou use <code>New-Item -ItemType Directory -Force src/features/task/app/usecases/tests</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/mod.rs" checkpoint>{`pub mod create_task;
+pub mod delete_task;
+pub mod list_tasks;
+pub mod update_task;
+
+#[cfg(test)]
+mod tests;
+`}</Code>
+              <p>Substitua o arquivo pela versão cumulativa. <code>#[cfg(test)]</code> inclui o módulo <code>tests</code> quando você executa <code>cargo test</code>.</p>
+            </Subchapter>
+            <Subchapter title={<code>src/features/task/app/usecases/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/app/usecases/tests/mod.rs" checkpoint>{`mod create_task;
+mod delete_task;
+mod list_tasks;
+mod support;
+mod update_task;
+`}</Code>
+              <p>Declare os testes por operação e o módulo <code>support</code>, que fornece os dados e dublês usados pelos testes.</p>
+            </Subchapter>
+            <Glossary terms={["modules", "cfg_test"]} />
+          </Chapter>
+          <Chapter {...chapters[6]}>
             <p>Use o mesmo contrato que chegará ao SQLite. O dublê dá uma forma de causar falhas, simular ausência e testar as operações sem abrir o banco.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/support.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/support.rs" checkpoint>{`use std::sync::{Arc, Mutex};
 
 use crate::{
+    features::user::domain::user_id::UserId,
     features::{
         list::domain::list_id::ListId,
         task::{
             app::{
                 interfaces::task_repository::{
-                    DeleteTaskOutcome, SaveTaskOutcome, TaskRepository, TaskRepositoryError,
+                    DeleteTaskOutcome, DescriptionChange, SaveTaskOutcome, TaskRepository,
+                    TaskRepositoryError,
                 },
                 usecases::create_task::CreateTaskCommand,
             },
@@ -364,7 +404,6 @@ use crate::{
                 task::Task, task_description::TaskDescription, task_id::TaskId, task_name::TaskName,
             },
         },
-        user::domain::user_id::UserId,
     },
     shared::pagination::Pagination,
 };
@@ -426,7 +465,7 @@ impl TaskRepository for InMemoryTaskRepository {
         _: UserId,
         id: TaskId,
         name: &TaskName,
-        description: Option<&TaskDescription>,
+        description: &DescriptionChange,
     ) -> Result<Option<Task>, TaskRepositoryError> {
         if self.unavailable {
             return Err(persistence_error());
@@ -436,7 +475,11 @@ impl TaskRepository for InMemoryTaskRepository {
             return Ok(None);
         };
         task.name = name.clone();
-        task.description = description.cloned();
+        match description {
+            DescriptionChange::Keep => {}
+            DescriptionChange::Clear => task.description = None,
+            DescriptionChange::Set(value) => task.description = Some(value.clone()),
+        }
         Ok(Some(task.clone()))
     }
 
@@ -490,11 +533,11 @@ pub fn assert_persistence_source(error: &TaskRepositoryError) {
     assert_eq!(source.to_string(), "falha simulada");
 }
 `}</Code>
-              <p>O fake guarda as tarefas e uma lista conhecida. Ele pode devolver ausência ou falha técnica sob controle do teste. Clone duplica o handle Arc, então o caso de uso e o teste enxergam o mesmo conteúdo protegido pelo Mutex.</p>
+              <p>O repositório em memória imita o contrato. No <code>match</code> da atualização, <code>Keep</code> deixa a descrição na tarefa, <code>Clear</code> grava <code>None</code> e <code>Set</code> clona o novo texto para armazená-lo em <code>Some</code>. Os clones de <code>Arc</code> dão ao teste e ao caso de uso acesso ao mesmo vetor protegido por <code>Mutex</code>.</p>
             </Subchapter>
             <Glossary terms={["test_double", "arc", "mutex"]} />
           </Chapter>
-          <Chapter {...chapters[5]}>
+          <Chapter {...chapters[7]}>
             <p>Com o apoio pronto, confira criação, listagem, atualização e exclusão. Esses testes verificam a camada de aplicação antes de acrescentar consultas reais.</p>
             <Subchapter title={<code>src/features/task/app/usecases/tests/create_task.rs</code>}>
               <Code language="rust" path="src/features/task/app/usecases/tests/create_task.rs" checkpoint>{`use crate::{
@@ -724,7 +767,7 @@ async fn persistence_failure_is_not_reported_as_missing_list() {
         list::domain::list_id::ListId,
         task::{
             app::{
-                interfaces::task_repository::TaskRepository,
+                interfaces::task_repository::{DescriptionChange, TaskRepository},
                 usecases::{
                     tests::support::{InMemoryTaskRepository, assert_persistence_source, task},
                     update_task::{UpdateTask, UpdateTaskCommand},
@@ -750,7 +793,9 @@ async fn updates_only_requested_task_and_preserves_identity() {
             original.id,
             UpdateTaskCommand {
                 name: TaskName::try_from("Revisar".to_string()).unwrap(),
-                description: Some(TaskDescription::try_from("Nova descrição".to_string()).unwrap()),
+                description: DescriptionChange::Set(
+                    TaskDescription::try_from("Nova descrição".to_string()).unwrap(),
+                ),
             },
         )
         .await
@@ -772,8 +817,7 @@ async fn updates_only_requested_task_and_preserves_identity() {
     assert_eq!(stored[1].description, other.description);
 }
 
-#[tokio::test]
-async fn removes_previous_description() {
+async fn check_description_change(change: DescriptionChange, expected: Option<&str>) {
     let list_id = ListId::new();
     let repository = InMemoryTaskRepository::new(list_id);
     let original = task(list_id, "Estudar");
@@ -783,15 +827,32 @@ async fn removes_previous_description() {
             test_user_id(),
             original.id,
             UpdateTaskCommand {
-                name: original.name.clone(),
-                description: None,
+                name: TaskName::try_from("Revisar".to_string()).unwrap(),
+                description: change,
             },
         )
         .await
         .unwrap()
         .unwrap();
-    assert!(updated.description.is_none());
-    assert!(repository.tasks.lock().unwrap()[0].description.is_none());
+    assert_eq!(updated.name.as_str(), "Revisar");
+    assert_eq!(
+        updated.description.as_ref().map(TaskDescription::as_str),
+        expected
+    );
+    assert_eq!(
+        repository.tasks.lock().unwrap()[0].description,
+        updated.description
+    );
+}
+
+#[tokio::test]
+async fn removes_previous_description() {
+    check_description_change(DescriptionChange::Clear, None).await;
+}
+
+#[tokio::test]
+async fn keeps_previous_description_when_requested() {
+    check_description_change(DescriptionChange::Keep, Some("Descrição")).await;
 }
 
 #[tokio::test]
@@ -803,7 +864,7 @@ async fn missing_task_returns_none_without_inserting() {
             TaskId::new(),
             UpdateTaskCommand {
                 name: TaskName::try_from("Nome".to_string()).unwrap(),
-                description: None,
+                description: DescriptionChange::Clear,
             },
         )
         .await
@@ -825,7 +886,7 @@ async fn propagates_repository_failure_without_changing_task() {
             original.id,
             UpdateTaskCommand {
                 name: TaskName::try_from("Novo".to_string()).unwrap(),
-                description: None,
+                description: DescriptionChange::Clear,
             },
         )
         .await;
@@ -836,18 +897,18 @@ async fn propagates_repository_failure_without_changing_task() {
     assert_eq!(stored[0].description, original.description);
 }
 `}</Code>
-              <p>Este arquivo verifica 4 cenários, entre eles <code>updates_only_requested_task_and_preserves_identity</code>, <code>removes_previous_description</code>, <code>missing_task_returns_none_without_inserting</code>. Leia os valores preparados no início de cada teste e compare com as condições exigidas pelos asserts.</p>
+              <p>Os testes começam com uma descrição existente. Verificam se o comando consegue substituí-la, apagá-la ou preservá-la enquanto troca o nome. Também conferem o ID ausente e a falha do repositório.</p>
             </Subchapter>
             <Glossary terms={["tests", "cfg_test", "option", "pagination"]} />
           </Chapter>
-          <Chapter {...chapters[6]}>
+          <Chapter {...chapters[8]}>
             <p>Na pasta que contém Cargo.toml, rode a suíte cumulativa. Os casos já escritos continuam valendo enquanto novas camadas são ligadas.</p>
             <Code language="bash">{`cargo test
 `}</Code>
-            <p>Ao terminar esta aula, o total esperado é de 74 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
+            <p>Ao terminar esta aula, o total esperado é de 75 testes aprovados. Use as mensagens do compilador para conferir o caminho e a declaração de qualquer módulo faltante.</p>
             <Glossary terms={["tests", "cargo_commands"]} />
           </Chapter>
-          <Chapter {...chapters[7]}>
+          <Chapter {...chapters[9]}>
             <p>Use esta árvore para conferir o nome e a localização dos arquivos que você editou nesta etapa.</p>
             <Code language="text">{`src/features/task/
 └── mod.rs
@@ -871,7 +932,7 @@ src/features/task/app/usecases/tests/
 └── update_task.rs
 `}</Code>
           </Chapter>
-          <Chapter {...chapters[8]}>
+          <Chapter {...chapters[10]}>
             <p>Relembre por que o código desta etapa foi organizado assim. Escolha uma opção e confirme para ver a explicação.</p>
             <LessonReview questions={reviews[lesson.id]} />
           </Chapter>

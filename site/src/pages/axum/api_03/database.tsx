@@ -708,7 +708,7 @@ use sqlx::SqlitePool;
 use crate::infra::database::sqlite::connection::open_pool;
 
 pub async fn memory_pool() -> SqlitePool {
-    open_pool(":memory:", 1, Duration::from_millis(50))
+    open_pool(":memory:", 1, Duration::from_secs(1))
         .await
         .expect("o pool deveria abrir")
 }

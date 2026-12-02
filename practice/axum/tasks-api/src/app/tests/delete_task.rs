@@ -31,12 +31,10 @@ async fn deletes_only_requested_task_and_returns_empty_body() {
 
     assert_eq!(task_count(&database).await, 1);
 
-    let rows = toasty::sql::query("SELECT id FROM tasks")
-        .exec(&mut database.clone())
+    let remaining_id: String = sqlx::query_scalar("SELECT id FROM tasks")
+        .fetch_one(&database)
         .await
         .unwrap();
-
-    let remaining_id = rows[0].as_record_unwrap()[0].as_str().unwrap();
 
     assert_eq!(remaining_id, ids[1]);
 
@@ -62,8 +60,8 @@ async fn missing_task_returns_not_found() {
 async fn persistence_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 

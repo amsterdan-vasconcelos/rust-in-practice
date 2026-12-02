@@ -6,7 +6,7 @@ Esta documentação reúne os guias de arquitetura, HTTP, persistência e testes
 
 ## Escopo desta versão
 
-Uma feature `task`, CRUD com quatro rotas, campos primitivos, Toasty com Turso local, Axum nativo e 57 testes. O código é organizado em `domain`, `app` e `infra`. UUID gera o identificador, mas o campo continua `String`. Não há listas, newtypes, ApiJson, erro HTTP centralizado, Box de causas, configuração própria de pool, paginação, OpenAPI ou configuração por ambiente.
+Uma feature `task`, CRUD com quatro rotas, campos primitivos, SQLx com SQLite local, Axum nativo e 57 testes. O código é organizado em `domain`, `app` e `infra`. UUID gera o identificador, mas o campo continua `String`. Não há listas, newtypes, ApiJson, erro HTTP centralizado, Box de causas, ajustes de pool por ambiente, paginação, OpenAPI ou configuração por ambiente.
 
 ## Caminho de aula
 
@@ -21,7 +21,7 @@ Leia em ordem. Cada capítulo informa objetivo, pré-requisito, instalação nec
 | 03 | [Entidade Task, strings e validações](../../../../site/src/pages/axum/api_01/domain.tsx) | 9 | nenhuma |
 | 04 | [O contrato de persistência](../../../../site/src/pages/axum/api_01/repository-contract.tsx) | 9 | nenhuma |
 | 05 | [Criar tarefas antes de escolher o banco](../../../../site/src/pages/axum/api_01/create-usecase.tsx) | 13 | uuid, tokio (dev) |
-| 06 | [Persistir tarefas com Turso local](../../../../site/src/pages/axum/api_01/turso.tsx) | 17 | toasty (driver turso) |
+| 06 | [Persistir tarefas com SQLite e SQLx](../../../../site/src/pages/axum/api_01/sqlite.tsx) | 17 | sqlx (driver SQLite) |
 | 07 | [Montar os serviços da feature](../../../../site/src/pages/axum/api_01/services.tsx) | 18 | nenhuma |
 | 08 | [Expor POST /tasks com Axum puro](../../../../site/src/pages/axum/api_01/http-create.tsx) | 24 | axum, serde, tokio (produção), tower (dev), serde_json (dev) |
 | 09 | [Consultar tarefas com GET /tasks](../../../../site/src/pages/axum/api_01/list.tsx) | 34 | nenhuma |

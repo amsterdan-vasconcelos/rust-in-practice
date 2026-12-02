@@ -55,7 +55,7 @@ Aqui transformamos Err(String) em Err((StatusCode, String)) antes de usar ?. No 
 
 TaskRepository descreve operações. Implementar a trait significa fornecer esses métodos para um tipo. CreateTask<R> guarda um R e a restrição R: TaskRepository garante que podemos chamar save.
 
-O caso de uso não decide se R usa memória ou Turso. TaskServices preenche essa escolha com TursoTaskRepository. As funções async da trait usam suporte nativo de Rust, sem async-trait. O contrato atual não promete explicitamente que todo Future retornado será Send; o uso com o tipo concreto funciona nesta API. Expor a trait como biblioteca ou usá-la em abstrações de spawn pode exigir revisar essa garantia.
+O caso de uso não decide se R usa memória ou SQLite. TaskServices preenche essa escolha com SqliteTaskRepository. As funções async da trait usam suporte nativo de Rust, sem async-trait. O contrato atual não promete explicitamente que todo Future retornado será Send; o uso com o tipo concreto funciona nesta API. Expor a trait como biblioteca ou usá-la em abstrações de spawn pode exigir revisar essa garantia.
 
 ## Posse, empréstimos e Clone
 

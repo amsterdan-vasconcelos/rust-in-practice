@@ -6,8 +6,8 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

@@ -1,4 +1,4 @@
-# API 01 — Tarefas com Rust, Axum e Turso
+# API 01 — Tarefas com Rust, Axum e SQLite
 
 Projeto didático de uma API de tarefas. A aplicação possui uma única feature (`task`), organizada em domínio, aplicação e infraestrutura. Usa strings nos campos da entidade, erros como mensagens e extractors nativos do Axum (`Json`, `State` e `Path`).
 
@@ -13,12 +13,12 @@ O [site](../../../site/README.md) tem 12 aulas para construir a API do zero. A [
 
 ## Requisitos
 
-- Rust 1.95 ou superior, com Cargo.
+- Rust 1.94 ou superior, com Cargo.
 - `xh` para executar os exemplos de requisições.
 
 Veja [como instalar Rust e xh com mise no Linux e no Windows](docs/setup.md).
 
-O Turso roda localmente, dentro da aplicação. Não é necessário criar conta, configurar token ou instalar um servidor de banco separado.
+O SQLite roda localmente, dentro da aplicação. Usamos SQLx para executar as consultas. Não é necessário criar conta, configurar token ou instalar um servidor de banco separado.
 
 ## Executar
 
@@ -37,7 +37,7 @@ http://127.0.0.1:3000
 
 Mantenha esse terminal aberto e use outro para enviar as requisições. Para encerrar o servidor, pressione **Ctrl+C**.
 
-O banco `tasks.db` é criado no diretório em que o programa é executado. Ao executar os comandos acima, ele fica dentro de `tasks-api/`. Os dados permanecem após reiniciar o servidor. O Turso também pode criar arquivos auxiliares, como `tasks.db-wal`.
+O banco `tasks.db` é criado no diretório em que o programa é executado. Ao executar os comandos acima, ele fica dentro de `tasks-api/`. Os dados permanecem após reiniciar o servidor.
 
 ## Formatar e testar
 
@@ -55,14 +55,14 @@ Para apenas conferir a formatação:
 cargo fmt --check
 ```
 
-A suíte desta etapa contém **57 testes**, cobrindo domínio, casos de uso com repositório em memória, persistência real com Turso e rotas HTTP. Os testes do banco usam bancos em memória e não alteram o arquivo `tasks.db` da aplicação.
+A suíte desta etapa contém **57 testes**, cobrindo domínio, casos de uso com repositório em memória, persistência real com SQLite e rotas HTTP. Os testes do banco usam bancos em memória e não alteram o arquivo `tasks.db` da aplicação.
 
 É possível filtrar os testes pelo caminho ou nome:
 
 ```bash
 cargo test features::task::domain
 cargo test features::task::app::usecases
-cargo test features::task::infra::repositories::turso
+cargo test features::task::infra::repositories::sqlite
 cargo test app::tests
 cargo test app::tests::delete_task
 ```
@@ -191,9 +191,9 @@ o nome da tarefa não pode ser vazio
 | `src/features/task/domain/` | Entidade Task e funções de validação |
 | `src/features/task/app/interfaces/` | Contrato TaskRepository |
 | `src/features/task/app/usecases/` | Casos de uso e testes com repositório em memória |
-| `src/features/task/infra/services.rs` | Conecta casos de uso ao repositório Turso |
+| `src/features/task/infra/services.rs` | Conecta casos de uso ao repositório SQLite |
 | `src/features/task/infra/http/axum/` | Requests, respostas, handlers e rotas da feature com Axum |
-| `src/features/task/infra/repositories/turso/` | Implementação de TaskRepository com Turso e operações SQL |
-| `src/infra/database/turso/` | Abertura do banco e criação inicial da tabela |
+| `src/features/task/infra/repositories/sqlite/` | Implementação de TaskRepository com SQLx e consultas parametrizadas |
+| `src/infra/database/sqlite/` | Abertura do banco e criação inicial da tabela |
 
-O domínio e a aplicação permanecem independentes de Axum, Toasty e Turso. Newtypes, paginação, extractors customizados, erros HTTP padronizados e OpenAPI estão fora do escopo desta versão.
+O domínio e a aplicação permanecem independentes de Axum, SQLx e SQLite. Newtypes, paginação, extractors customizados, erros HTTP padronizados e OpenAPI estão fora do escopo desta versão.

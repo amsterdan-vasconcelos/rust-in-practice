@@ -1,14 +1,14 @@
 use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::{
+        sqlite_task_repository::SqliteTaskRepository, tests::support::test_database,
+    },
 };
-
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 async fn check_update(description: Option<String>) {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     for id in ["1", "2"] {
         let task = Task::new(
@@ -60,7 +60,7 @@ async fn removes_previous_description() {
 #[tokio::test]
 async fn missing_task_returns_not_found_without_inserting() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     let task = Task::new("missing".to_string(), "Nome".to_string(), None).unwrap();
 
@@ -73,14 +73,14 @@ async fn missing_task_returns_not_found_without_inserting() {
 
 #[tokio::test]
 async fn returns_update_failure() {
-    let mut database = test_database().await;
+    let database = test_database().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database)
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     let task = Task::new("1".to_string(), "Nome".to_string(), None).unwrap();
 

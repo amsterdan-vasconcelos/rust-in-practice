@@ -18,7 +18,7 @@ Instale as dependências do site com `pnpm install` em `site/` para que o Node p
 python3 site/scripts/check-api-01-lessons.py
 ```
 
-A primeira execução pode resolver/baixar dependências e compilar Turso. Para trabalhar com dependências já disponíveis no cache:
+A primeira execução pode resolver/baixar dependências e compilar o SQLite. Para trabalhar com dependências já disponíveis no cache:
 
 ```bash
 python3 site/scripts/check-api-01-lessons.py --offline
@@ -40,7 +40,7 @@ Os comandos de instalação dentro do texto das aulas são instruções para o a
 
 ## Ambiente registrado
 
-Base documentada em 20/11/2026, com Rust 1.99.1, Cargo 1.99.1 e edition 2024. O lockfile do executável preserva suas versões resolvidas. Aulas intermediárias têm manifestos menores e podem resolver outras versões compatíveis disponíveis no ambiente; registre mudanças se a reprodução futura produzir diferença.
+Base documentada em 02/12/2026, com Rust 1.100.0, Cargo 1.100.0 e edition 2024. O lockfile do executável preserva suas versões resolvidas. Aulas intermediárias têm manifestos menores e podem resolver outras versões compatíveis disponíveis no ambiente; registre mudanças se a reprodução futura produzir diferença.
 
 O modo de avisos como erro da revisão usa CARGO_BUILD_WARNINGS=deny, disponível no Cargo usado nesta base. Se usar uma versão anterior de Cargo, adapte a checagem de qualidade conscientemente; isso não muda os comportamentos esperados das aulas.
 
@@ -72,6 +72,6 @@ Não publique um marcador de sucesso manualmente sem executar a checagem corresp
 
 ## Conferência editorial
 
-A revisão de 20/11/2026 conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A versão final tem 57 testes.
+A revisão da migração para SQLx conferiu nomes de testes, módulos, inventários, metadados, links e blocos de aula contra o código atual. A versão final tem 57 testes.
 
 Ao revisar a organização dos testes, confira os módulos por operação e os helpers de preparação.

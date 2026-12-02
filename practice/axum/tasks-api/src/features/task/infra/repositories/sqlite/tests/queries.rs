@@ -1,14 +1,15 @@
 use crate::features::task::{
-    app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    app::interfaces::task_repository::TaskRepository,
+    domain::task::Task,
+    infra::repositories::sqlite::{
+        sqlite_task_repository::SqliteTaskRepository, tests::support::test_database,
+    },
 };
-
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 #[tokio::test]
 async fn returns_empty_when_no_tasks_exist() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     assert!(repository.find_all().await.unwrap().is_empty());
 }
@@ -16,7 +17,7 @@ async fn returns_empty_when_no_tasks_exist() {
 #[tokio::test]
 async fn lists_tasks_in_name_and_id_order() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     for (id, name, description) in [
         ("3", "Revisar", None),
@@ -46,14 +47,14 @@ async fn lists_tasks_in_name_and_id_order() {
 
 #[tokio::test]
 async fn returns_query_failure() {
-    let mut database = test_database().await;
+    let database = test_database().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database)
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     assert_eq!(
         repository.find_all().await.unwrap_err(),
@@ -63,8 +64,8 @@ async fn returns_query_failure() {
 
 #[tokio::test]
 async fn rejects_invalid_fields_stored_in_database() {
-    let mut database = test_database().await;
-    let repository = TursoTaskRepository::new(database.clone());
+    let database = test_database().await;
+    let repository = SqliteTaskRepository::new(database.clone());
     let task = Task::new("1".to_string(), "Estudar".to_string(), None).unwrap();
     repository.save(&task).await.unwrap();
     for (name, description, expected_error) in [
@@ -75,11 +76,11 @@ async fn rejects_invalid_fields_stored_in_database() {
             "a descrição não pode exceder 5000 caracteres",
         ),
     ] {
-        toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
+        sqlx::query("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
             .bind(name)
-            .bind_typed(description, toasty::schema::db::Type::Text)
+            .bind(description)
             .bind(task.id.as_str())
-            .exec(&mut database)
+            .execute(&database)
             .await
             .unwrap();
         assert_eq!(repository.find_all().await.unwrap_err(), expected_error);

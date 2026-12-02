@@ -5,7 +5,7 @@ export const reviews = {
   "setup": [
     {
       prompt: "Quais ferramentas você instala com mise para acompanhar a API de tarefas?",
-      options: ["Rust e xh", "Rust e um servidor de banco separado", "Axum e Turso como ferramentas de terminal"],
+      options: ["Rust e xh", "Rust e um servidor de banco separado", "Axum e SQLite como ferramentas de terminal"],
       correct: 0,
       explanation: "O Cargo vem com Rust e prepara as bibliotecas do projeto. O xh envia as requisições HTTP dos exercícios.",
     },
@@ -102,7 +102,7 @@ export const reviews = {
       explanation: "O teste pode inspecionar os valores gravados e simular falhas usando a mesma trait que o repositório real vai implementar.",
     },
   ],
-  "04-turso": [
+  "04-sqlite": [
     {
       prompt: "O que include_str! faz com schema.sql?",
       options: ["Roda o SQL durante a compilação", "Incorpora o texto do arquivo no programa durante a compilação", "Baixa o esquema do banco durante a primeira gravação"],
@@ -111,29 +111,29 @@ export const reviews = {
     },
     {
       prompt: "Por que os testes de persistência usam :memory:?",
-      options: ["Para gravar no mesmo arquivo usado pelo servidor e depois restaurá-lo", "Para substituir o Turso por um vetor de tarefas", "Para usar Turso real em um banco isolado do arquivo da aplicação"],
+      options: ["Para gravar no mesmo arquivo usado pelo servidor e depois restaurá-lo", "Para usar um vetor de tarefas no lugar do banco", "Para usar SQLite real em um banco isolado do arquivo da aplicação"],
       correct: 2,
       explanation: "O banco em memória permite conferir as operações reais de persistência em cada teste.",
     },
     {
-      prompt: "Qual é a função de TursoTaskRepository nesta etapa?",
+      prompt: "Qual é a função de SqliteTaskRepository nesta etapa?",
       options: ["Implementar TaskRepository e encaminhar a gravação ao código que usa o banco", "Gerar um UUID e validar o nome antes do caso de uso", "Converter a entidade em uma resposta HTTP"],
       correct: 0,
-      explanation: "O adaptador conecta o contrato de persistência à implementação Turso. A validação e a geração do ID já acontecem antes de save.",
+      explanation: "O adaptador conecta o contrato de persistência à implementação SQLite. A validação e a geração do ID já acontecem antes de save.",
     },
   ],
   "05-services": [
     {
       prompt: "Por que TaskServices::new pode ser síncrono?",
-      options: ["Porque recebe um Db já aberto e só monta o repositório e o caso de uso", "Porque a gravação no Turso acontece sem operações assíncronas", "Porque a abertura do banco está escondida dentro de CreateTask::new"],
+      options: ["Porque recebe um SqlitePool já aberto e só monta o repositório e o caso de uso", "Porque a gravação no SQLite acontece sem operações assíncronas", "Porque a abertura do banco está escondida dentro de CreateTask::new"],
       correct: 0,
       explanation: "A conexão já foi aberta antes da chamada. Montar os objetos apenas reúne as dependências.",
     },
     {
       prompt: "Que dependência é entregue a CreateTask na montagem real?",
-      options: ["O handler que recebe o JSON", "TursoTaskRepository", "A função que cria a tabela"],
+      options: ["O handler que recebe o JSON", "SqliteTaskRepository", "A função que cria a tabela"],
       correct: 1,
-      explanation: "CreateTask recebe um tipo que implementa TaskRepository. Nesta montagem, o tipo concreto usa Turso.",
+      explanation: "CreateTask recebe um tipo que implementa TaskRepository. Nesta montagem, o tipo concreto usa SQLite.",
     },
     {
       prompt: "O que o teste dos serviços verifica após criar uma tarefa?",

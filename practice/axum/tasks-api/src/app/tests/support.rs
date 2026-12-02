@@ -7,14 +7,15 @@ use axum::{
     response::Response,
 };
 use serde_json::{Value, json};
+use sqlx::SqlitePool;
 use tower::ServiceExt;
 
 use crate::{
     features::task::infra::services::TaskServices,
-    infra::database::turso::connection::open_database,
+    infra::database::sqlite::connection::open_database,
 };
 
-pub async fn test_app() -> (Router, toasty::Db) {
+pub async fn test_app() -> (Router, SqlitePool) {
     let database = open_database(":memory:").await.unwrap();
     let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
 
@@ -47,17 +48,11 @@ pub async fn text_body(response: Response) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
-pub async fn task_count(database: &toasty::Db) -> i64 {
-    let mut database = database.clone();
-    let rows = toasty::sql::query("SELECT COUNT(*) FROM tasks")
-        .exec(&mut database)
+pub async fn task_count(database: &SqlitePool) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
+        .fetch_one(database)
         .await
-        .unwrap();
-
-    let toasty::stmt::Value::I64(count) = rows[0].as_record_unwrap()[0] else {
-        panic!("a contagem deveria ser um inteiro");
-    };
-    count
+        .unwrap()
 }
 
 pub async fn json_body(response: Response) -> Value {

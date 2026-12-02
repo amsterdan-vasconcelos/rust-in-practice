@@ -19,9 +19,9 @@ const chapters = {
   implementeOCasoDeUso: { id: "implemente-o-caso-de-uso", title: "2. Implemente o caso de uso de atualização" },
   prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "3. Prepare o repositório em memória" },
   testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "4. Teste o caso de uso de atualização" },
-  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "5. Escreva a atualização no Turso" },
+  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "5. Escreva a atualização no SQLite" },
   ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "6. Ligue a atualização ao repositório" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "7. Teste a atualização no Turso" },
+  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "7. Teste a atualização no SQLite" },
   prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a atualização aos serviços" },
   escrevaOHandler: { id: "escreva-o-handler-e-registre-a-rota", title: "9. Escreva o handler de atualização" },
   registreARota: { id: "registre-a-rota-de-atualizacao", title: "10. Registre a rota de atualização" },
@@ -336,27 +336,27 @@ mod tests {
               <p><strong>Aplicação · 5 testes novos.</strong> Os cenários conferem a atualização válida, a retirada da descrição, a ausência da tarefa, os dados inválidos e a falha do repositório.</p>
             </Subchapter>
             <Subchapter id="update-provisorio" title="Mantenha o adaptador compilável">
-              <p>O Cargo compila a crate inteira, mesmo quando filtramos os testes. Como o contrato passou a exigir <code>update</code>, use esta versão provisória do adaptador até implementar a operação no Turso. Os testes do caso de uso chamam o repositório em memória.</p>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs">{`use crate::features::task::{
+              <p>O Cargo compila a crate inteira, mesmo quando filtramos os testes. Como o contrato passou a exigir <code>update</code>, use esta versão provisória do adaptador até implementar a operação no SQLite. Os testes do caso de uso chamam o repositório em memória.</p>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs">{`use sqlx::SqlitePool;
+
+use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::repositories::turso::{find_tasks::find_tasks, save_task::save_task},
+    infra::repositories::sqlite::{find_tasks::find_tasks, save_task::save_task},
 };
 
-use toasty::Db;
-
 #[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
+pub struct SqliteTaskRepository {
+    database: SqlitePool,
 }
 
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
+impl SqliteTaskRepository {
+    pub fn new(database: SqlitePool) -> Self {
         Self { database }
     }
 }
 
-impl TaskRepository for TursoTaskRepository {
+impl TaskRepository for SqliteTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
     }
@@ -377,82 +377,75 @@ impl TaskRepository for TursoTaskRepository {
             <p>O resumo deve mostrar <strong>5 testes aprovados</strong>.</p>
             <Glossary terms={["test_double", "tokio", "tests", "unwrap", "enum_match", "result"]} />
           </Chapter>
-          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
-            <p>Com o caso de uso testado em memória, implemente a atualização no Turso e trate o caso em que nenhuma linha corresponde ao identificador.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
+          <Chapter {...chapters.escrevaAOperacaoNoSqlite}>
+            <p>Com o caso de uso testado em memória, implemente a atualização no SQLite e trate o caso em que nenhuma linha corresponde ao identificador.</p>
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
 mod task_row;
 mod update_task;
 
-pub mod turso_task_repository;
+pub mod sqlite_task_repository;
 
 #[cfg(test)]
 mod tests;
 `}</Code>
-              <p><code>mod update_task;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
+              <p><code>mod update_task;</code> declara o novo arquivo da operação. A declaração da suíte de persistência permanece no mesmo módulo.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-update-task-rs" title={<code>src/features/task/infra/repositories/turso/update_task.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/update_task.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-update-task-rs" title={<code>src/features/task/infra/repositories/sqlite/update_task.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/update_task.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::interfaces::task_repository::UpdateTaskOutcome, domain::task::Task,
 };
 
-pub async fn update_task(database: &Db, task: &Task) -> Result<UpdateTaskOutcome, String> {
-    let mut database = database.clone();
-    let affected =
-        toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
-            .bind(task.name.as_str())
-            .bind_typed(task.description.clone(), toasty::schema::db::Type::Text)
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .map_err(|_| "não foi possível atualizar a tarefa".to_string())?;
+pub async fn update_task(database: &SqlitePool, task: &Task) -> Result<UpdateTaskOutcome, String> {
+    let result = sqlx::query("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
+        .bind(task.name.as_str())
+        .bind(task.description.as_deref())
+        .bind(task.id.as_str())
+        .execute(database)
+        .await
+        .map_err(|_| "não foi possível atualizar a tarefa".to_string())?;
 
-    Ok(if affected > 0 {
+    Ok(if result.rows_affected() > 0 {
         UpdateTaskOutcome::Updated
     } else {
         UpdateTaskOutcome::NotFound
     })
 }
 `}</Code>
-              <p>O Toasty oferece três formas de escrever essa atualização. O que muda é o alvo que você passa e o resultado que recebe.</p>
-              <ul>
-                <li><code>row.update().name(...).exec(...)</code> parte de uma <code>TaskRow</code> mutável que você já tem em memória. O Toasty usa a chave primária da instância para atualizar o banco e recarrega os campos na própria instância.</li>
-                <li><code>toasty::update!(alvo &#123; ... &#125;).exec(...)</code> é uma sintaxe mais curta para o mesmo builder. O alvo pode ser uma instância ou uma consulta como <code>TaskRow::filter_by_id(...)</code>. Com o filtro por ID, você pode atualizar sem carregar uma instância primeiro. Na versão do Toasty usada na aula, <code>exec()</code> nesse builder retorna <code>Result&lt;()&gt;</code>. Um <code>Ok(())</code> na atualização por consulta não informa quantas linhas foram afetadas.</li>
-                <li><code>toasty::sql::statement("UPDATE ...")</code> executa o SQL que você escreve e retorna a quantidade de linhas afetadas. Aqui, essa contagem permite distinguir os dois resultados com um único <code>UPDATE</code>.</li>
-              </ul>
-              <p>O <code>WHERE id = ?3</code> limita a atualização a uma tarefa. Se uma linha for afetada, devolvemos <code>Updated</code>. Se nenhuma linha for afetada, devolvemos <code>NotFound</code>, que o handler transforma em <code>404 Not Found</code>. Uma falha na execução segue pelo <code>map_err</code> como erro do repositório.</p>
-              <p>As chamadas a <code>bind</code> e <code>bind_typed</code> passam o nome, a descrição e o ID na ordem de <code>?1</code>, <code>?2</code> e <code>?3</code>. <code>bind_typed</code> informa que a descrição é texto mesmo quando o valor enviado é <code>NULL</code>.</p>
+              <p>O <code>UPDATE</code> altera <code>name</code> e <code>description</code>. O <code>WHERE id = ?3</code> limita a alteração à tarefa daquele ID. As chamadas a <code>.bind()</code> fornecem nome, descrição e ID na ordem dos parâmetros. <code>description.as_deref()</code> empresta o texto quando ele existe e deixa <code>None</code> virar <code>NULL</code>.</p>
+              <p><code>execute(database)</code> devolve o resultado da instrução. <code>rows_affected()</code> informa quantas linhas o SQLite encontrou para atualizar. Uma linha produz <code>Updated</code>, inclusive ao repetir a atualização com os mesmos valores. Zero indica que o ID não foi encontrado e produz <code>NotFound</code>. Basta executar o <code>UPDATE</code> para distinguir os dois casos.</p>
+              <p>Se a instrução falhar, por exemplo porque a tabela está indisponível, <code>map_err</code> devolve um erro de persistência. O handler vai tratar essa falha separadamente do <code>404 Not Found</code>.</p>
             </Subchapter>
-            <Glossary terms={["toasty", "sql_parameters", "option", "enum_match", "clone", "map_err", "question_mark"]} />
+            <Glossary terms={["sqlx", "sql_parameters", "option", "ownership", "enum_match", "map_err", "question_mark", "result"]} />
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
             <p>Com a operação SQL pronta, implemente <code>update</code> no repositório para devolver à aplicação o resultado da atualização. Substitua a versão provisória do adaptador pelo arquivo completo abaixo.</p>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs" checkpoint>{`use sqlx::SqlitePool;
+
+use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::repositories::turso::{
+    infra::repositories::sqlite::{
         find_tasks::find_tasks, save_task::save_task, update_task::update_task,
     },
 };
 
-use toasty::Db;
-
 #[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
+pub struct SqliteTaskRepository {
+    database: SqlitePool,
 }
 
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
+impl SqliteTaskRepository {
+    pub fn new(database: SqlitePool) -> Self {
         Self { database }
     }
 }
 
-impl TaskRepository for TursoTaskRepository {
+impl TaskRepository for SqliteTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
     }
@@ -468,30 +461,30 @@ impl TaskRepository for TursoTaskRepository {
 `}</Code>
               <p>O adaptador implementa o novo método chamando <code>update_task</code>. Os métodos de criação e consulta continuam no mesmo repositório.</p>
             </Subchapter>
-            <Glossary terms={["trait", "enum_match", "toasty", "async", "result"]} />
+            <Glossary terms={["trait", "enum_match", "sqlx", "async", "result"]} />
           </Chapter>
-          <Chapter {...chapters.testeAOperacaoNoTurso}>
-            <p>Antes de expor a atualização por HTTP, teste a operação pelo próprio repositório. Os testes chamam <code>update()</code> com um banco Turso em memória.</p>
-            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
+          <Chapter {...chapters.testeAOperacaoNoSqlite}>
+            <p>Antes de expor a atualização por HTTP, teste a operação pelo próprio repositório. Os testes chamam <code>update()</code> com um banco SQLite em memória.</p>
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
 mod support;
 mod updates;
 `}</Code>
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-updates-rs" title={<code>src/features/task/infra/repositories/turso/tests/updates.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/updates.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-tests-updates-rs" title={<code>src/features/task/infra/repositories/sqlite/tests/updates.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/updates.rs" checkpoint>{`use crate::features::task::{
     app::interfaces::task_repository::{TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::{
+        sqlite_task_repository::SqliteTaskRepository, tests::support::test_database,
+    },
 };
-
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 async fn check_update(description: Option<String>) {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     for id in ["1", "2"] {
         let task = Task::new(
@@ -543,7 +536,7 @@ async fn removes_previous_description() {
 #[tokio::test]
 async fn missing_task_returns_not_found_without_inserting() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     let task = Task::new("missing".to_string(), "Nome".to_string(), None).unwrap();
 
@@ -556,14 +549,14 @@ async fn missing_task_returns_not_found_without_inserting() {
 
 #[tokio::test]
 async fn returns_update_failure() {
-    let mut database = test_database().await;
+    let database = test_database().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database)
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     let task = Task::new("1".to_string(), "Nome".to_string(), None).unwrap();
 
@@ -573,33 +566,33 @@ async fn returns_update_failure() {
     );
 }
 `}</Code>
-              <p><strong>Turso · 4 testes novos.</strong> As verificações conferem atualização seletiva, repetição da mesma atualização, remoção da descrição, ID ausente e falha técnica.</p>
+              <p><strong>SQLite · 4 testes novos.</strong> As verificações conferem atualização seletiva, repetição da mesma atualização, remoção da descrição, ID ausente e falha técnica.</p>
             </Subchapter>
             <p>Na raiz de <code>tasks-api</code>, execute os testes do repositório para a atualização.</p>
-            <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::updates
+            <Code language="bash">{`cargo test features::task::infra::repositories::sqlite::tests::updates
 `}</Code>
             <p>O resumo deve mostrar <strong>4 testes aprovados</strong>.</p>
             <Glossary terms={["memory_db", "sql_parameters", "tokio", "tests", "unwrap", "enum_match", "option"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
-            <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com a atualização verificada no Turso, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>UpdateTask</code> a <code>TaskServices</code> e preserva o teste da aula de criação.</p>
+            <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com a atualização verificada no SQLite, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>UpdateTask</code> a <code>TaskServices</code> e preserva o teste da aula de criação.</p>
             <Subchapter id="prepare-os-servicos" title={<code id="src-features-task-infra-services-rs" class="scroll-mt-4">src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{create_task::CreateTask, list_tasks::ListTasks, update_task::UpdateTask},
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
         Self {
             create: CreateTask::new(repository.clone()),
             list: ListTasks::new(repository.clone()),
@@ -610,7 +603,7 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::turso::connection::open_database;
+    use crate::infra::database::sqlite::connection::open_database;
 
     use crate::features::task::infra::services::*;
 
@@ -633,23 +626,21 @@ mod tests {
 
         assert_eq!(task.name, "Estudar Rust");
 
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
+        let (name, description): (String, Option<String>) =
+            sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+                .bind(task.id.as_str())
+                .fetch_one(&database)
+                .await
+                .expect("a consulta deveria funcionar");
 
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+        assert_eq!(name, task.name);
+        assert_eq!(description, task.description);
     }
 }
 `}</Code>
               <p>Acrescente <code>update</code> aos serviços. Ele recebe um repositório que acessa o mesmo banco usado pelas outras operações.</p>
             </Subchapter>
-            <Glossary terms={["generics", "clone", "ownership", "toasty"]} />
+            <Glossary terms={["generics", "clone", "ownership", "sqlx"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandler}>
             <p>Com o serviço disponível, passe para a camada HTTP. Declare o módulo e escreva o handler que lê o ID na URL, valida os novos dados e converte o resultado em resposta HTTP.</p>
@@ -797,27 +788,26 @@ async fn updates_task_and_preserves_id() {
         })
     );
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Revisar Rust");
-    assert_eq!(row[1].as_str().unwrap(), "Nova descrição");
+    assert_eq!(name, "Revisar Rust");
+    assert_eq!(description.as_deref(), Some("Nova descrição"));
 
     assert_eq!(task_count(&database).await, 2);
     let other_id = other["id"].as_str().unwrap();
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(other_id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
-    let row = rows[0].as_record_unwrap();
-    assert_eq!(row[0].as_str().unwrap(), "Outra");
-    assert_eq!(row[1].as_str().unwrap(), "Preservar");
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(other_id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
+    assert_eq!(name, "Outra");
+    assert_eq!(description.as_deref(), Some("Preservar"));
 }
 
 #[tokio::test]
@@ -839,13 +829,14 @@ async fn absent_or_null_description_removes_previous_value() {
 
         assert_eq!(updated["description"], Value::Null);
 
-        let rows = toasty::sql::query("SELECT description FROM tasks WHERE id = ?1")
-            .bind(id)
-            .exec(&mut database.clone())
-            .await
-            .unwrap();
+        let description: Option<String> =
+            sqlx::query_scalar("SELECT description FROM tasks WHERE id = ?1")
+                .bind(id)
+                .fetch_one(&database)
+                .await
+                .unwrap();
 
-        assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::Null);
+        assert_eq!(description, None);
     }
 }
 
@@ -895,24 +886,23 @@ async fn rejects_invalid_requests_without_changing_task() {
         assert_eq!(put_task(&app, id, &body).await.status(), expected);
     }
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Original");
-    assert_eq!(row[1].as_str().unwrap(), "Descrição anterior");
+    assert_eq!(name, "Original");
+    assert_eq!(description.as_deref(), Some("Descrição anterior"));
 }
 
 #[tokio::test]
 async fn persistence_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
@@ -983,7 +973,7 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │       │   ├── services.rs
 │   │       │   └── repositories/
 │   │       │       ├── mod.rs
-│   │       │       └── turso/
+│   │       │       └── sqlite/
 │   │       │           ├── find_tasks.rs
 │   │       │           ├── mod.rs
 │   │       │           ├── save_task.rs
@@ -994,14 +984,14 @@ async fn persistence_failure_returns_internal_server_error() {
 │   │       │           │   ├── saves.rs
 │   │       │           │   ├── support.rs
 │   │       │           │   └── updates.rs
-│   │       │           ├── turso_task_repository.rs
+│   │       │           ├── sqlite_task_repository.rs
 │   │       │           └── update_task.rs
 │   │       └── mod.rs
 │   ├── infra/
 │   │   ├── mod.rs
 │   │   └── database/
 │   │       ├── mod.rs
-│   │       └── turso/
+│   │       └── sqlite/
 │   │           ├── connection.rs
 │   │           ├── mod.rs
 │   │           └── schema.sql

@@ -10,7 +10,7 @@ const apis = [
   {
     label: "API 01",
     title: api01Title,
-    description: "Crie, liste, atualize e exclua tarefas com Axum e Turso local. Escreva os testes enquanto constrói cada camada.",
+    description: "Crie, liste, atualize e exclua tarefas com Axum, SQLx e SQLite local. Escreva os testes enquanto constrói cada camada.",
     link: { href: api01Lessons[0].href, action: "Começar a API 01" },
   },
   {

@@ -9,7 +9,7 @@ import { getLessonPage, lessonGroups } from "./course"
 import { reviews } from "./reviews"
 
 const objectives = [
-  "Montar o caso de uso com TursoTaskRepository",
+  "Montar o caso de uso com SqliteTaskRepository",
   "Entender por que a montagem pode ser síncrona",
   "Verificar que a tarefa criada pelo serviço chega ao banco",
 ]
@@ -38,54 +38,54 @@ export default function ServicesLesson() {
           <p>O caso de uso e o repositório já existem. Vamos juntar os dois em um serviço que a camada HTTP poderá receber na próxima aula.</p>
           <p>Todos os caminhos e comandos abaixo partem de <code>tasks-api</code>. Crie ou substitua o arquivo pelo bloco completo indicado. Alguns arquivos crescem em duas etapas. Quando eles reaparecerem na parte de testes, copie a versão completa.</p>
           <Chapter {...chapters.monteOServicoDeTarefas}>
-            <p>Vamos ligar o caso de uso ao repositório Turso em <code>TaskServices</code>, que recebe o banco já aberto.</p>
+            <p>Vamos ligar o caso de uso ao repositório SQLite em <code>TaskServices</code>, que recebe o banco já aberto.</p>
             <Subchapter id="src-features-task-infra-mod-rs" title={<code>src/features/task/infra/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/mod.rs" checkpoint>{`pub mod repositories;
 pub mod services;
 `}</Code>
               <p>O <code>pub mod services;</code> permite importar o grupo de serviços a partir de outra parte da API.</p>
-              <Code language="rust" path="src/features/task/infra/services.rs">{`use toasty::Db;
+              <Code language="rust" path="src/features/task/infra/services.rs">{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::create_task::CreateTask,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
         Self {
             create: CreateTask::new(repository),
         }
     }
 }
 `}</Code>
-              <p><code>TaskServices::new</code> recebe o banco aberto, cria o repositório do Turso e o entrega a <code>CreateTask::new</code>. Por isso o campo tem o tipo <code>CreateTask&lt;TursoTaskRepository&gt;</code>.</p>
+              <p><code>TaskServices::new</code> recebe o banco aberto, cria o repositório SQLite e o entrega a <code>CreateTask::new</code>. Por isso o campo tem o tipo <code>CreateTask&lt;SqliteTaskRepository&gt;</code>.</p>
               <p>O construtor monta valores. A gravação assíncrona continua em <code>execute</code>, quando chamarmos o caso de uso.</p>
             </Subchapter>
-            <Glossary terms={["generics", "async", "ownership", "toasty"]} />
+            <Glossary terms={["generics", "async", "ownership", "sqlx"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOTesteDoServico}>
             <p>Agora vamos conferir se o serviço montado consegue criar e salvar uma tarefa.</p>
             <Subchapter id="src-features-task-infra-services-rs" title={<code>src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::create_task::CreateTask,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
         Self {
             create: CreateTask::new(repository),
         }
@@ -94,7 +94,7 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::turso::connection::open_database;
+    use crate::infra::database::sqlite::connection::open_database;
 
     use crate::features::task::infra::services::*;
 
@@ -117,17 +117,15 @@ mod tests {
 
         assert_eq!(task.name, "Estudar Rust");
 
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
+        let (name, description): (String, Option<String>) =
+            sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+                .bind(task.id.as_str())
+                .fetch_one(&database)
+                .await
+                .expect("a consulta deveria funcionar");
 
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+        assert_eq!(name, task.name);
+        assert_eq!(description, task.description);
     }
 }
 `}</Code>
@@ -168,21 +166,20 @@ mod tests {
 │   │       │   ├── services.rs
 │   │       │   └── repositories/
 │   │       │       ├── mod.rs
-│   │       │       └── turso/
+│   │       │       └── sqlite/
 │   │       │           ├── mod.rs
 │   │       │           ├── save_task.rs
-│   │       │           ├── task_row.rs
 │   │       │           ├── tests/
 │   │       │           │   ├── mod.rs
 │   │       │           │   ├── saves.rs
 │   │       │           │   └── support.rs
-│   │       │           └── turso_task_repository.rs
+│   │       │           └── sqlite_task_repository.rs
 │   │       └── mod.rs
 │   ├── infra/
 │   │   ├── mod.rs
 │   │   └── database/
 │   │       ├── mod.rs
-│   │       └── turso/
+│   │       └── sqlite/
 │   │           ├── connection.rs
 │   │           ├── mod.rs
 │   │           └── schema.sql

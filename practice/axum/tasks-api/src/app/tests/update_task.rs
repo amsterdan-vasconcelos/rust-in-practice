@@ -43,27 +43,26 @@ async fn updates_task_and_preserves_id() {
         })
     );
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Revisar Rust");
-    assert_eq!(row[1].as_str().unwrap(), "Nova descrição");
+    assert_eq!(name, "Revisar Rust");
+    assert_eq!(description.as_deref(), Some("Nova descrição"));
 
     assert_eq!(task_count(&database).await, 2);
     let other_id = other["id"].as_str().unwrap();
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(other_id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
-    let row = rows[0].as_record_unwrap();
-    assert_eq!(row[0].as_str().unwrap(), "Outra");
-    assert_eq!(row[1].as_str().unwrap(), "Preservar");
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(other_id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
+    assert_eq!(name, "Outra");
+    assert_eq!(description.as_deref(), Some("Preservar"));
 }
 
 #[tokio::test]
@@ -85,13 +84,14 @@ async fn absent_or_null_description_removes_previous_value() {
 
         assert_eq!(updated["description"], Value::Null);
 
-        let rows = toasty::sql::query("SELECT description FROM tasks WHERE id = ?1")
-            .bind(id)
-            .exec(&mut database.clone())
-            .await
-            .unwrap();
+        let description: Option<String> =
+            sqlx::query_scalar("SELECT description FROM tasks WHERE id = ?1")
+                .bind(id)
+                .fetch_one(&database)
+                .await
+                .unwrap();
 
-        assert_eq!(rows[0].as_record_unwrap()[0], toasty::stmt::Value::Null);
+        assert_eq!(description, None);
     }
 }
 
@@ -141,24 +141,23 @@ async fn rejects_invalid_requests_without_changing_task() {
         assert_eq!(put_task(&app, id, &body).await.status(), expected);
     }
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Original");
-    assert_eq!(row[1].as_str().unwrap(), "Descrição anterior");
+    assert_eq!(name, "Original");
+    assert_eq!(description.as_deref(), Some("Descrição anterior"));
 }
 
 #[tokio::test]
 async fn persistence_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 

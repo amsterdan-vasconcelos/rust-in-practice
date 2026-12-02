@@ -1,23 +1,23 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{
         create_task::CreateTask, delete_task::DeleteTask, list_tasks::ListTasks,
         update_task::UpdateTask,
     },
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
-    pub update: UpdateTask<TursoTaskRepository>,
-    pub delete: DeleteTask<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
+    pub update: UpdateTask<SqliteTaskRepository>,
+    pub delete: DeleteTask<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
 
         Self {
             create: CreateTask::new(repository.clone()),
@@ -30,7 +30,7 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::turso::connection::open_database;
+    use crate::infra::database::sqlite::connection::open_database;
 
     use crate::features::task::infra::services::*;
 
@@ -53,16 +53,14 @@ mod tests {
 
         assert_eq!(task.name, "Estudar Rust");
 
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
+        let (name, description): (String, Option<String>) =
+            sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+                .bind(task.id.as_str())
+                .fetch_one(&database)
+                .await
+                .expect("a consulta deveria funcionar");
 
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+        assert_eq!(name, task.name);
+        assert_eq!(description, task.description);
     }
 }

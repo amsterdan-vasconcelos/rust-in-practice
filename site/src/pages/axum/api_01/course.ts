@@ -41,10 +41,10 @@ const groups = [
     title: "Banco e serviços",
     lessons: [
       {
-        id: "04-turso",
-        title: "Persistir tarefas com Turso local",
+        id: "04-sqlite",
+        title: "Persistir tarefas com SQLite e SQLx",
         expectedTests: 17,
-        load: () => import("./turso"),
+        load: () => import("./sqlite"),
       },
       {
         id: "05-services",

@@ -1,26 +1,26 @@
-use toasty::Db;
+use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::interfaces::task_repository::{DeleteTaskOutcome, TaskRepository, UpdateTaskOutcome},
     domain::task::Task,
-    infra::repositories::turso::{
+    infra::repositories::sqlite::{
         delete_task::delete_task, find_tasks::find_tasks, save_task::save_task,
         update_task::update_task,
     },
 };
 
 #[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
+pub struct SqliteTaskRepository {
+    database: SqlitePool,
 }
 
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
+impl SqliteTaskRepository {
+    pub fn new(database: SqlitePool) -> Self {
         Self { database }
     }
 }
 
-impl TaskRepository for TursoTaskRepository {
+impl TaskRepository for SqliteTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
     }

@@ -1,16 +1,24 @@
-import { useNavigate } from "@solidjs/router"
+import { useLocation, useNavigate } from "@solidjs/router"
 import { httpHeader, httpStatus } from "@solidjs/web"
 import { onSettled } from "solid-js"
-import { lessons } from "./course"
+import { getLessonPage, lessons } from "./course"
 
-const destination = lessons[0].href
-
-export default function Api01Index() {
+function CourseRedirect(props: { href: string }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const destination = props.href + location.search
 
   httpStatus(302)
   httpHeader("Location", destination)
-  onSettled(() => navigate(destination, { replace: true }))
+  onSettled(() => navigate(destination + location.hash, { replace: true }))
 
   return null
+}
+
+export default function Api01Index() {
+  return <CourseRedirect href={lessons[0].href} />
+}
+
+export function Api01DatabaseRedirect() {
+  return <CourseRedirect href={getLessonPage("04-sqlite").lesson.href} />
 }

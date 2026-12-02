@@ -53,14 +53,14 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
 uuid = { version = "1", features = ["v4"] }
 `}</Code>
               <ul>
                 <li>No Serde, <code>derive</code> habilita <code>#[derive(Serialize)]</code> e <code>#[derive(Deserialize)]</code> para os tipos que entram ou saem como JSON.</li>
                 <li>No Tokio, <code>macros</code> fornece <code>#[tokio::main]</code> para iniciar o runtime e <code>#[tokio::test]</code> para os testes. <code>rt-multi-thread</code> habilita o runtime com várias threads usado pelo servidor. <code>net</code> disponibiliza <code>TcpListener</code> para escutar conexões.</li>
-                <li>O Toasty continua com a feature <code>turso</code> para acessar o banco local, e <code>uuid</code> mantém <code>v4</code> para gerar IDs.</li>
+                <li>O SQLx mantém <code>runtime-tokio</code> para executar pelo Tokio, <code>sqlite</code> para acessar o banco e <code>derive</code> para mapear os resultados da listagem. <code>uuid</code> mantém <code>v4</code> para gerar IDs.</li>
               </ul>
               <p>Substitua o arquivo inteiro para mover o Tokio de <code>[dev-dependencies]</code> para <code>[dependencies]</code>. O Cargo baixa e compila as bibliotecas quando você rodar <code>cargo test</code> ou <code>cargo run</code>.</p>
             </Subchapter>
@@ -289,7 +289,7 @@ async fn main() -> Result<(), String> {
         return Err("argumentos extras não são aceitos. Execute com cargo run".to_string());
     }
 
-    let database = infra::database::turso::connection::open_database("tasks.db").await?;
+    let database = infra::database::sqlite::connection::open_database("tasks.db").await?;
 
     let services = Arc::new(TaskServices::new(database));
     let router = app::router::router(services);
@@ -326,8 +326,8 @@ edition = "2024"
 [dependencies]
 axum = "0.8.9"
 serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-toasty = { git = "https://github.com/tokio-rs/toasty.git", rev = "674e77a4547a353aee67f8635dd2f3f496d267c5", default-features = false, features = ["turso"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
@@ -363,14 +363,15 @@ use axum::{
     response::Response,
 };
 use serde_json::{Value, json};
+use sqlx::SqlitePool;
 use tower::ServiceExt;
 
 use crate::{
     features::task::infra::services::TaskServices,
-    infra::database::turso::connection::open_database,
+    infra::database::sqlite::connection::open_database,
 };
 
-pub async fn test_app() -> (Router, toasty::Db) {
+pub async fn test_app() -> (Router, SqlitePool) {
     let database = open_database(":memory:").await.unwrap();
     let app = crate::app::router::router(Arc::new(TaskServices::new(database.clone())));
 
@@ -403,17 +404,11 @@ pub async fn text_body(response: Response) -> String {
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
-pub async fn task_count(database: &toasty::Db) -> i64 {
-    let mut database = database.clone();
-    let rows = toasty::sql::query("SELECT COUNT(*) FROM tasks")
-        .exec(&mut database)
+pub async fn task_count(database: &SqlitePool) -> i64 {
+    sqlx::query_scalar("SELECT COUNT(*) FROM tasks")
+        .fetch_one(database)
         .await
-        .unwrap();
-
-    let toasty::stmt::Value::I64(count) = rows[0].as_record_unwrap()[0] else {
-        panic!("a contagem deveria ser um inteiro");
-    };
-    count
+        .unwrap()
 }
 
 pub async fn json_body(response: Response) -> Value {
@@ -461,16 +456,15 @@ async fn creates_and_persists_task() {
     assert_eq!(body["name"], "Estudar Rust");
     assert_eq!(body["description"], "  Ler sobre Rust  ");
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Estudar Rust");
-    assert_eq!(row[1].as_str().unwrap(), "  Ler sobre Rust  ");
+    assert_eq!(name, "Estudar Rust");
+    assert_eq!(description.as_deref(), Some("  Ler sobre Rust  "));
 }
 
 #[tokio::test]
@@ -562,8 +556,8 @@ async fn uses_native_json_rejections() {
 async fn persistence_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
@@ -647,21 +641,20 @@ async fn native_json_ignores_unknown_fields() {
 │   │       │   ├── services.rs
 │   │       │   └── repositories/
 │   │       │       ├── mod.rs
-│   │       │       └── turso/
+│   │       │       └── sqlite/
 │   │       │           ├── mod.rs
 │   │       │           ├── save_task.rs
-│   │       │           ├── task_row.rs
 │   │       │           ├── tests/
 │   │       │           │   ├── mod.rs
 │   │       │           │   ├── saves.rs
 │   │       │           │   └── support.rs
-│   │       │           └── turso_task_repository.rs
+│   │       │           └── sqlite_task_repository.rs
 │   │       └── mod.rs
 │   ├── infra/
 │   │   ├── mod.rs
 │   │   └── database/
 │   │       ├── mod.rs
-│   │       └── turso/
+│   │       └── sqlite/
 │   │           ├── connection.rs
 │   │           ├── mod.rs
 │   │           └── schema.sql

@@ -41,6 +41,10 @@ const Router = createRouter({
         { path: "/axum", component: lazy(() => import("./pages/axum/index")) },
         { path: traitsPath, component: TraitsCourse },
         ...traitLessons.map(({ href }) => ({ path: href, component: TraitsCourse })),
+        {
+            path: api01Path + "/turso",
+            component: lazy(() => import("./pages/axum/api_01/index").then((module) => ({ default: module.Api01DatabaseRedirect }))),
+        },
         ...axumCourses.flatMap(({ path, index, lessons }) => [
             { path, component: lazy(index) },
             ...lessons.map((lesson) => ({

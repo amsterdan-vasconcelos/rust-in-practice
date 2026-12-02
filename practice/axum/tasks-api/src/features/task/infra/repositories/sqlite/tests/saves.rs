@@ -1,13 +1,14 @@
 use crate::features::task::{
-    app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    app::interfaces::task_repository::TaskRepository,
+    domain::task::Task,
+    infra::repositories::sqlite::{
+        sqlite_task_repository::SqliteTaskRepository, tests::support::test_database,
+    },
 };
 
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
-
 async fn save_and_check(description: Option<String>) {
-    let mut database = test_database().await;
-    let repository = TursoTaskRepository::new(database.clone());
+    let database = test_database().await;
+    let repository = SqliteTaskRepository::new(database.clone());
 
     let task = Task::new(
         "task-1".to_string(),
@@ -21,16 +22,13 @@ async fn save_and_check(description: Option<String>) {
         .await
         .expect("a tarefa deveria ser salva");
 
-    let rows = toasty::sql::query("SELECT id, name, description FROM tasks")
-        .exec(&mut database)
-        .await
-        .expect("a consulta deveria funcionar");
+    let rows: Vec<(String, String, Option<String>)> =
+        sqlx::query_as("SELECT id, name, description FROM tasks")
+            .fetch_all(&database)
+            .await
+            .expect("a consulta deveria funcionar");
 
-    assert_eq!(rows.len(), 1);
-    let fields = rows[0].as_record_unwrap();
-    assert_eq!(fields[0], toasty::stmt::Value::from(task.id));
-    assert_eq!(fields[1], toasty::stmt::Value::from(task.name));
-    assert_eq!(fields[2], toasty::stmt::Value::from(task.description));
+    assert_eq!(rows, vec![(task.id, task.name, task.description)]);
 }
 
 #[tokio::test]
@@ -52,7 +50,7 @@ async fn saves_task_with_empty_description() {
 async fn rejects_duplicate_id() {
     let database = test_database().await;
 
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     let task = Task::new("task-1".to_string(), "Estudar Rust".to_string(), None)
         .expect("a tarefa deveria ser válida");

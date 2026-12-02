@@ -28,16 +28,15 @@ async fn creates_and_persists_task() {
     assert_eq!(body["name"], "Estudar Rust");
     assert_eq!(body["description"], "  Ler sobre Rust  ");
 
-    let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-        .bind(id)
-        .exec(&mut database.clone())
-        .await
-        .unwrap();
+    let (name, description): (String, Option<String>) =
+        sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+            .bind(id)
+            .fetch_one(&database)
+            .await
+            .unwrap();
 
-    let row = rows[0].as_record_unwrap();
-
-    assert_eq!(row[0].as_str().unwrap(), "Estudar Rust");
-    assert_eq!(row[1].as_str().unwrap(), "  Ler sobre Rust  ");
+    assert_eq!(name, "Estudar Rust");
+    assert_eq!(description.as_deref(), Some("  Ler sobre Rust  "));
 }
 
 #[tokio::test]
@@ -129,8 +128,8 @@ async fn uses_native_json_rejections() {
 async fn persistence_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 

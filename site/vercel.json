@@ -10,6 +10,11 @@
       "permanent": false
     },
     {
+      "source": "/api-de-tarefas/turso",
+      "destination": "/api-de-tarefas/sqlite",
+      "permanent": false
+    },
+    {
       "source": "/listas-e-tarefas",
       "destination": "/listas-e-tarefas/setup",
       "permanent": false

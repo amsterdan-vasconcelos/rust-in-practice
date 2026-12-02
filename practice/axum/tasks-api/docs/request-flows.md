@@ -23,7 +23,7 @@ Json<CreateTaskRequest>
   → UUID v4 convertido para String
   → Task::new aplica regras do domínio
   → TaskRepository::save(&task)
-  → TursoTaskRepository → save_task
+  → SqliteTaskRepository → save_task
   → nova conexão → INSERT parametrizado
   → entidade criada → TaskResponse::from(task)
   → 201 + Json<TaskResponse>
@@ -39,7 +39,7 @@ JSON inválido é rejeitado por Json antes de o handler executar. JSON compatív
 State<Arc<TaskServices>>
   → services.list.execute()
   → TaskRepository::find_all()
-  → TursoTaskRepository → find_tasks
+  → SqliteTaskRepository → find_tasks
   → SELECT id, name, description ORDER BY name, id
   → rows.next() até None
   → Task::new para cada linha

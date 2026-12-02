@@ -10,7 +10,7 @@ import { reviews } from "./reviews"
 
 const objectives = [
   "Pedir ao repositório a lista de tarefas",
-  "Ler os registros do Turso em ordem e reconstruir as tarefas",
+  "Ler os registros SQLite em ordem e reconstruir as tarefas",
   "Devolver uma lista JSON pela rota GET /tasks",
 ]
 
@@ -20,10 +20,10 @@ const chapters = {
   prepareORepositorioEmMemoria: { id: "4-acrescente-e-rode-os-testes", title: "3. Prepare o repositório em memória" },
   testeOCasoDeUso: { id: "teste-o-caso-de-uso", title: "4. Teste o caso de uso de listagem" },
   rodeOsTestesDaAplicacao: { id: "rode-os-testes-da-aplicacao", title: "5. Rode os testes da aplicação" },
-  escrevaAOperacaoNoTurso: { id: "2-implemente-a-operacao-no-banco", title: "6. Consulte as tarefas no Turso" },
+  escrevaAOperacaoNoSqlite: { id: "2-implemente-a-operacao-no-banco", title: "6. Consulte as tarefas no SQLite" },
   ligueAOperacaoAoRepositorio: { id: "ligue-a-operacao-ao-repositorio", title: "7. Ligue a consulta ao repositório" },
   prepareOsServicos: { id: "3-conecte-o-servico-e-exponha-a-rota", title: "8. Adicione a listagem aos serviços" },
-  testeAOperacaoNoTurso: { id: "teste-a-operacao-no-turso", title: "9. Teste a listagem no Turso" },
+  testeAOperacaoNoSqlite: { id: "teste-a-operacao-no-turso", title: "9. Teste a listagem no SQLite" },
   escrevaOHandlerERegistreARota: { id: "escreva-o-handler-e-registre-a-rota", title: "10. Escreva o handler de listagem e registre a rota" },
   testeARotaHttp: { id: "teste-a-rota-http", title: "11. Teste a rota de listagem" },
   rodeASuite: { id: "rode-a-suite-de-testes", title: "12. Rode a suíte de testes" },
@@ -214,27 +214,27 @@ mod tests {
             <Glossary terms={["test_double", "tokio", "tests", "unwrap", "vec", "result"]} />
           </Chapter>
           <Chapter {...chapters.rodeOsTestesDaAplicacao}>
-            <p>Agora vamos rodar os três testes de <code>ListTasks</code>. O filtro do Cargo escolhe quais testes executar depois da compilação. Como <code>TaskRepository</code> passou a exigir <code>find_all</code>, o adaptador Turso também precisa declarar o método para o projeto compilar.</p>
+            <p>Agora vamos rodar os três testes de <code>ListTasks</code>. O filtro do Cargo escolhe quais testes executar depois da compilação. Como <code>TaskRepository</code> passou a exigir <code>find_all</code>, o adaptador SQLite também precisa declarar o método para o projeto compilar.</p>
             <Subchapter id="find-all-provisorio" title="Mantenha o adaptador compilável">
               <p>Use esta versão provisória do adaptador. <code>find_all</code> devolve um erro até implementarmos a consulta. Os testes desta etapa usam o repositório em memória.</p>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs">{`use crate::features::task::{
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs">{`use sqlx::SqlitePool;
+
+use crate::features::task::{
     app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::repositories::turso::save_task::save_task,
+    infra::repositories::sqlite::save_task::save_task,
 };
 
-use toasty::Db;
-
-pub struct TursoTaskRepository {
-    database: Db,
+pub struct SqliteTaskRepository {
+    database: SqlitePool,
 }
 
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
+impl SqliteTaskRepository {
+    pub fn new(database: SqlitePool) -> Self {
         Self { database }
     }
 }
 
-impl TaskRepository for TursoTaskRepository {
+impl TaskRepository for SqliteTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
     }
@@ -248,30 +248,28 @@ impl TaskRepository for TursoTaskRepository {
             <p>Dentro de <code>tasks-api</code>, rode apenas os testes do caso de uso.</p>
             <Code language="bash">{`cargo test features::task::app::usecases::list_tasks::tests
 `}</Code>
-            <p>O resumo deve mostrar <strong>3 testes aprovados</strong>. Com o caso de uso verificado, siga para a consulta no Turso.</p>
+            <p>O resumo deve mostrar <strong>3 testes aprovados</strong>. Com o caso de uso verificado, siga para a consulta no SQLite.</p>
             <Glossary terms={["cargo_commands", "trait", "tests"]} />
           </Chapter>
-          <Chapter {...chapters.escrevaAOperacaoNoTurso}>
-            <p>Com o caso de uso testado em memória, escreva a consulta no Turso e converta as linhas em entidades do domínio.</p>
-            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/turso/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/mod.rs" checkpoint>{`mod find_tasks;
+          <Chapter {...chapters.escrevaAOperacaoNoSqlite}>
+            <p>Com o caso de uso testado em memória, escreva a consulta no SQLite e converta as linhas em entidades do domínio.</p>
+            <Subchapter id="src-features-task-infra-turso-mod-rs" title={<code>src/features/task/infra/repositories/sqlite/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/mod.rs" checkpoint>{`mod find_tasks;
 mod save_task;
 mod task_row;
 
-pub mod turso_task_repository;
+pub mod sqlite_task_repository;
 
 #[cfg(test)]
 mod tests;
 `}</Code>
-              <p><code>mod find_tasks;</code> declara o novo arquivo da operação. A declaração da suíte Turso permanece no mesmo módulo.</p>
+              <p><code>mod find_tasks;</code> declara a operação de leitura. <code>mod task_row;</code> declara a struct que recebe as colunas retornadas pela consulta. Os dois módulos ficam privados.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-task-row-rs" title={<code>src/features/task/infra/repositories/turso/task_row.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/task_row.rs" checkpoint>{`use crate::features::task::domain::task::Task;
+            <Subchapter id="src-features-task-infra-turso-task-row-rs" title={<code>src/features/task/infra/repositories/sqlite/task_row.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/task_row.rs" checkpoint>{`use crate::features::task::domain::task::Task;
 
-#[derive(Debug, toasty::Model)]
-#[table = "tasks"]
+#[derive(Debug, sqlx::FromRow)]
 pub struct TaskRow {
-    #[key]
     id: String,
     name: String,
     description: Option<String>,
@@ -283,27 +281,27 @@ impl TaskRow {
     }
 }
 `}</Code>
-              <p><code>into_task</code> lê os campos privados de <code>TaskRow</code> dentro do próprio módulo e reconstrói a entidade. Ele passa por <code>Task::new</code> para conferir as regras do domínio também na leitura.</p>
+              <p>Cada campo de <code>TaskRow</code> tem o nome de uma coluna selecionada. <code>#[derive(sqlx::FromRow)]</code> gera o mapeamento do SQLx para a struct. O ID e o nome são <code>String</code>. A descrição vira <code>None</code> quando o SQLite devolve <code>NULL</code>.</p>
+              <p>Quando a linha já está em Rust, <code>into_task</code> passa seus campos para <code>Task::new</code>. Assim, a mesma validação do domínio vale para dados lidos do banco.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-find-tasks-rs" title={<code>src/features/task/infra/repositories/turso/find_tasks.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/find_tasks.rs" checkpoint>{`use toasty::Db;
+            <Subchapter id="src-features-task-infra-turso-find-tasks-rs" title={<code>src/features/task/infra/repositories/sqlite/find_tasks.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/find_tasks.rs" checkpoint>{`use sqlx::SqlitePool;
 
-use crate::features::task::{domain::task::Task, infra::repositories::turso::task_row::TaskRow};
+use crate::features::task::{domain::task::Task, infra::repositories::sqlite::task_row::TaskRow};
 
-pub async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
-    let mut database = database.clone();
-    let fields = TaskRow::fields();
-    let rows = TaskRow::all()
-        .order_by((fields.name().asc(), fields.id().asc()))
-        .exec(&mut database)
-        .await
-        .map_err(|_| "não foi possível consultar as tarefas".to_string())?;
+pub async fn find_tasks(database: &SqlitePool) -> Result<Vec<Task>, String> {
+    let rows = sqlx::query_as::<_, TaskRow>(
+        "SELECT id, name, description FROM tasks ORDER BY name ASC, id ASC",
+    )
+    .fetch_all(database)
+    .await
+    .map_err(|_| "não foi possível consultar as tarefas".to_string())?;
 
     rows.into_iter().map(TaskRow::into_task).collect()
 }
 `}</Code>
-              <p><code>TaskRow::fields()</code> é gerado por <code>#[derive(toasty::Model)]</code>. Ele oferece métodos que representam os campos do modelo na consulta. <code>fields.name()</code> e <code>fields.id()</code> representam as colunas <code>name</code> e <code>id</code> da tabela. Os valores de cada tarefa só são lidos quando <code>exec(&amp;mut database).await</code> executa a consulta.</p>
-              <p><code>asc()</code> vem de <em>ascending</em> e pede ao banco uma ordenação crescente. <code>fields.name().asc()</code> coloca “Comprar leite” antes de “Estudar Rust”. Se duas tarefas têm o mesmo nome, <code>fields.id().asc()</code> desempata pelo ID, também em ordem crescente. Em SQL, isso corresponde a <code>ORDER BY name ASC, id ASC</code>.</p>
+              <p><code>SELECT id, name, description</code> escolhe as colunas que o SQLite deve devolver. Em <code>query_as::&lt;_, TaskRow&gt;</code>, o <code>_</code> deixa o Rust inferir o banco pelo pool, e <code>TaskRow</code> diz ao SQLx como montar cada linha. <code>fetch_all(database).await</code> executa a consulta e devolve um <code>Vec&lt;TaskRow&gt;</code>. Se a tabela estiver vazia, o vetor vem vazio.</p>
+              <p><code>ASC</code> vem de <em>ascending</em> e indica ordem crescente. Em <code>ORDER BY name ASC, id ASC</code>, o nome é o primeiro critério. “Comprar leite” vem antes de “Estudar Rust”. Se os nomes forem iguais, o ID desempata, também em ordem crescente.</p>
               <p>A última linha transforma as linhas do banco em tarefas do domínio em três etapas.</p>
               <ol>
                 <li><code>into_iter()</code> consome a coleção <code>rows</code> e entrega cada <code>TaskRow</code> por valor, seguindo a ordem da consulta.</li>
@@ -312,31 +310,31 @@ pub async fn find_tasks(database: &Db) -> Result<Vec<Task>, String> {
               </ol>
               <p>O import de <code>TaskRow</code> parte da raiz da crate. <code>find_tasks</code> usa <code>pub</code> para que o módulo do repositório possa chamar a função. O módulo continua privado na declaração <code>mod find_tasks;</code>.</p>
             </Subchapter>
-            <Glossary terms={["toasty", "sql_order", "iterators", "map", "map_err", "question_mark", "result", "clone"]} />
+            <Glossary terms={["sqlx", "sql_order", "generics", "iterators", "map", "map_err", "question_mark", "result", "option"]} />
           </Chapter>
           <Chapter {...chapters.ligueAOperacaoAoRepositorio}>
             <p>A consulta já ordena e reconstrói as tarefas. Substitua a versão provisória do repositório pelo arquivo completo abaixo para que <code>find_all</code> passe a chamar essa consulta.</p>
-            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/turso/turso_task_repository.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/turso_task_repository.rs" checkpoint>{`use crate::features::task::{
+            <Subchapter id="src-features-task-infra-turso-turso-task-repository-rs" title={<code>src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs" checkpoint>{`use sqlx::SqlitePool;
+
+use crate::features::task::{
     app::interfaces::task_repository::TaskRepository,
     domain::task::Task,
-    infra::repositories::turso::{find_tasks::find_tasks, save_task::save_task},
+    infra::repositories::sqlite::{find_tasks::find_tasks, save_task::save_task},
 };
 
-use toasty::Db;
-
 #[derive(Clone)]
-pub struct TursoTaskRepository {
-    database: Db,
+pub struct SqliteTaskRepository {
+    database: SqlitePool,
 }
 
-impl TursoTaskRepository {
-    pub fn new(database: Db) -> Self {
+impl SqliteTaskRepository {
+    pub fn new(database: SqlitePool) -> Self {
         Self { database }
     }
 }
 
-impl TaskRepository for TursoTaskRepository {
+impl TaskRepository for SqliteTaskRepository {
     async fn save(&self, task: &Task) -> Result<(), String> {
         save_task(&self.database, task).await
     }
@@ -346,28 +344,28 @@ impl TaskRepository for TursoTaskRepository {
     }
 }
 `}</Code>
-              <p><code>find_all</code> chama a função de consulta. O <code>derive(Clone)</code> permite copiar o repositório, pois seu único campo é um <code>Db</code> clonável. Os clones acessam o mesmo banco.</p>
+              <p><code>find_all</code> chama a função de consulta. O <code>derive(Clone)</code> permite clonar o repositório porque seu campo <code>SqlitePool</code> também implementa <code>Clone</code>. Cada clone tem seu próprio valor Rust, mas compartilha o mesmo pool de conexões.</p>
             </Subchapter>
-            <Glossary terms={["clone", "trait", "result", "toasty"]} />
+            <Glossary terms={["clone", "trait", "result", "sqlx"]} />
           </Chapter>
           <Chapter {...chapters.prepareOsServicos}>
             <p id="complete-a-montagem-dos-servicos" class="scroll-mt-4">Com o repositório pronto, substitua <code>services.rs</code> pelo arquivo completo abaixo. Ele adiciona <code>ListTasks</code> a <code>TaskServices</code> para disponibilizar a listagem ao handler e preserva o teste da aula de criação.</p>
             <Subchapter id="prepare-os-servicos" title={<code id="src-features-task-infra-services-rs" class="scroll-mt-4">src/features/task/infra/services.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use toasty::Db;
+              <Code language="rust" path="src/features/task/infra/services.rs" checkpoint>{`use sqlx::SqlitePool;
 
 use crate::features::task::{
     app::usecases::{create_task::CreateTask, list_tasks::ListTasks},
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+    infra::repositories::sqlite::sqlite_task_repository::SqliteTaskRepository,
 };
 
 pub struct TaskServices {
-    pub create: CreateTask<TursoTaskRepository>,
-    pub list: ListTasks<TursoTaskRepository>,
+    pub create: CreateTask<SqliteTaskRepository>,
+    pub list: ListTasks<SqliteTaskRepository>,
 }
 
 impl TaskServices {
-    pub fn new(database: Db) -> Self {
-        let repository = TursoTaskRepository::new(database);
+    pub fn new(database: SqlitePool) -> Self {
+        let repository = SqliteTaskRepository::new(database);
         Self {
             create: CreateTask::new(repository.clone()),
             list: ListTasks::new(repository),
@@ -377,7 +375,7 @@ impl TaskServices {
 
 #[cfg(test)]
 mod tests {
-    use crate::infra::database::turso::connection::open_database;
+    use crate::infra::database::sqlite::connection::open_database;
 
     use crate::features::task::infra::services::*;
 
@@ -400,17 +398,15 @@ mod tests {
 
         assert_eq!(task.name, "Estudar Rust");
 
-        let mut database = database;
-        let rows = toasty::sql::query("SELECT name, description FROM tasks WHERE id = ?1")
-            .bind(task.id.as_str())
-            .exec(&mut database)
-            .await
-            .expect("a consulta deveria funcionar");
+        let (name, description): (String, Option<String>) =
+            sqlx::query_as("SELECT name, description FROM tasks WHERE id = ?1")
+                .bind(task.id.as_str())
+                .fetch_one(&database)
+                .await
+                .expect("a consulta deveria funcionar");
 
-        assert_eq!(rows.len(), 1);
-        let fields = rows[0].as_record_unwrap();
-        assert_eq!(fields[0], toasty::stmt::Value::from(task.name));
-        assert_eq!(fields[1], toasty::stmt::Value::from(task.description));
+        assert_eq!(name, task.name);
+        assert_eq!(description, task.description);
     }
 }
 `}</Code>
@@ -418,27 +414,28 @@ mod tests {
             </Subchapter>
             <Glossary terms={["generics", "clone", "ownership", "memory_db", "tokio", "tests", "unwrap"]} />
           </Chapter>
-          <Chapter {...chapters.testeAOperacaoNoTurso}>
-            <p>Antes de expor a listagem por HTTP, teste a consulta pelo próprio repositório. Os testes chamam <code>find_all()</code> com um banco Turso em memória.</p>
-            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/turso/tests/mod.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/mod.rs" checkpoint>{`mod queries;
+          <Chapter {...chapters.testeAOperacaoNoSqlite}>
+            <p>Antes de expor a listagem por HTTP, teste a consulta pelo próprio repositório. Os testes chamam <code>find_all()</code> com um banco SQLite em memória.</p>
+            <Subchapter id="src-features-task-infra-turso-tests-mod-rs" title={<code>src/features/task/infra/repositories/sqlite/tests/mod.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/mod.rs" checkpoint>{`mod queries;
 mod saves;
 mod support;
 `}</Code>
               <p>Acrescente o arquivo da operação à suíte do adaptador.</p>
             </Subchapter>
-            <Subchapter id="src-features-task-infra-turso-tests-queries-rs" title={<code>src/features/task/infra/repositories/turso/tests/queries.rs</code>}>
-              <Code language="rust" path="src/features/task/infra/repositories/turso/tests/queries.rs" checkpoint>{`use crate::features::task::{
-    app::interfaces::task_repository::TaskRepository, domain::task::Task,
-    infra::repositories::turso::turso_task_repository::TursoTaskRepository,
+            <Subchapter id="src-features-task-infra-turso-tests-queries-rs" title={<code>src/features/task/infra/repositories/sqlite/tests/queries.rs</code>}>
+              <Code language="rust" path="src/features/task/infra/repositories/sqlite/tests/queries.rs" checkpoint>{`use crate::features::task::{
+    app::interfaces::task_repository::TaskRepository,
+    domain::task::Task,
+    infra::repositories::sqlite::{
+        sqlite_task_repository::SqliteTaskRepository, tests::support::test_database,
+    },
 };
-
-use crate::features::task::infra::repositories::turso::tests::support::test_database;
 
 #[tokio::test]
 async fn returns_empty_when_no_tasks_exist() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     assert!(repository.find_all().await.unwrap().is_empty());
 }
@@ -446,7 +443,7 @@ async fn returns_empty_when_no_tasks_exist() {
 #[tokio::test]
 async fn lists_tasks_in_name_and_id_order() {
     let database = test_database().await;
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     for (id, name, description) in [
         ("3", "Revisar", None),
@@ -476,14 +473,14 @@ async fn lists_tasks_in_name_and_id_order() {
 
 #[tokio::test]
 async fn returns_query_failure() {
-    let mut database = test_database().await;
+    let database = test_database().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database)
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
-    let repository = TursoTaskRepository::new(database);
+    let repository = SqliteTaskRepository::new(database);
 
     assert_eq!(
         repository.find_all().await.unwrap_err(),
@@ -493,8 +490,8 @@ async fn returns_query_failure() {
 
 #[tokio::test]
 async fn rejects_invalid_fields_stored_in_database() {
-    let mut database = test_database().await;
-    let repository = TursoTaskRepository::new(database.clone());
+    let database = test_database().await;
+    let repository = SqliteTaskRepository::new(database.clone());
     let task = Task::new("1".to_string(), "Estudar".to_string(), None).unwrap();
     repository.save(&task).await.unwrap();
     for (name, description, expected_error) in [
@@ -505,27 +502,27 @@ async fn rejects_invalid_fields_stored_in_database() {
             "a descrição não pode exceder 5000 caracteres",
         ),
     ] {
-        toasty::sql::statement("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
+        sqlx::query("UPDATE tasks SET name = ?1, description = ?2 WHERE id = ?3")
             .bind(name)
-            .bind_typed(description, toasty::schema::db::Type::Text)
+            .bind(description)
             .bind(task.id.as_str())
-            .exec(&mut database)
+            .execute(&database)
             .await
             .unwrap();
         assert_eq!(repository.find_all().await.unwrap_err(), expected_error);
     }
 }
 `}</Code>
-              <p><strong>Turso · 4 testes novos.</strong> A consulta é exercitada com banco vazio, registros fora de ordem, falha na leitura e dados armazenados que violam as regras do domínio.</p>
+              <p><strong>SQLite · 4 testes novos.</strong> A consulta é exercitada com banco vazio, registros fora de ordem, falha na leitura e dados armazenados que violam as regras do domínio.</p>
             </Subchapter>
             <p>Na raiz de <code>tasks-api</code>, rode os quatro testes de consulta do repositório.</p>
-            <Code language="bash">{`cargo test features::task::infra::repositories::turso::tests::queries
+            <Code language="bash">{`cargo test features::task::infra::repositories::sqlite::tests::queries
 `}</Code>
             <p>O Cargo ainda compila a crate inteira. O filtro executa só os testes da consulta, e a rota <code>GET /tasks</code> será implementada na próxima etapa.</p>
             <Glossary terms={["memory_db", "sql_order", "tokio", "tests", "unwrap", "vec"]} />
           </Chapter>
           <Chapter {...chapters.escrevaOHandlerERegistreARota}>
-            <p>Com a consulta testada no Turso e <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
+            <p>Com a consulta testada no SQLite e <code>services.list</code> disponível, passe para a camada HTTP. Declare o módulo de listagem, escreva o handler que devolve as tarefas em JSON e registre <code>GET /tasks</code>.</p>
             <Subchapter id="src-features-task-infra-http-mod-rs" title={<code>src/features/task/infra/http/axum/mod.rs</code>}>
               <Code language="rust" path="src/features/task/infra/http/axum/mod.rs" checkpoint>{`pub mod create_task;
 pub mod list_tasks;
@@ -637,8 +634,8 @@ async fn lists_created_tasks() {
 async fn listing_failure_returns_internal_server_error() {
     let (app, database) = test_app().await;
 
-    toasty::sql::statement("DROP TABLE tasks")
-        .exec(&mut database.clone())
+    sqlx::query("DROP TABLE tasks")
+        .execute(&database)
         .await
         .unwrap();
 
@@ -706,7 +703,7 @@ async fn listing_failure_returns_internal_server_error() {
 │   │       │   ├── services.rs
 │   │       │   └── repositories/
 │   │       │       ├── mod.rs
-│   │       │       └── turso/
+│   │       │       └── sqlite/
 │   │       │           ├── find_tasks.rs
 │   │       │           ├── mod.rs
 │   │       │           ├── save_task.rs
@@ -716,13 +713,13 @@ async fn listing_failure_returns_internal_server_error() {
 │   │       │           │   ├── queries.rs
 │   │       │           │   ├── saves.rs
 │   │       │           │   └── support.rs
-│   │       │           └── turso_task_repository.rs
+│   │       │           └── sqlite_task_repository.rs
 │   │       └── mod.rs
 │   ├── infra/
 │   │   ├── mod.rs
 │   │   └── database/
 │   │       ├── mod.rs
-│   │       └── turso/
+│   │       └── sqlite/
 │   │           ├── connection.rs
 │   │           ├── mod.rs
 │   │           └── schema.sql

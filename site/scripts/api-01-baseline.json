@@ -1,8 +1,8 @@
 {
   "api": "api_01",
-  "recorded_on": "2026-11-20",
-  "rustc": "1.99.1",
-  "cargo": "1.99.1",
+  "recorded_on": "2026-12-02",
+  "rustc": "1.100.0",
+  "cargo": "1.100.0",
   "edition": "2024",
   "expected_tests": 57,
   "checks": {
@@ -26,7 +26,7 @@
           "tests": 13
         },
         {
-          "id": "04-turso",
+          "id": "04-sqlite",
           "tests": 17
         },
         {
@@ -62,7 +62,7 @@
     },
     "local_links": {
       "status": "passed",
-      "checked": 105
+      "checked": 94
     },
     "source_identity": {
       "status": "passed",
@@ -72,11 +72,11 @@
   "files": [
     {
       "path": "Cargo.lock",
-      "sha256": "f0b943334d253eed23ef918e36f82141d4116755eab88acdbe784b0b3ccf0665"
+      "sha256": "79ef302cdd3339b631eef39bbc9eddd3ec41cd5fe40d0dc5b3547775ae52ee2f"
     },
     {
       "path": "Cargo.toml",
-      "sha256": "d41a57ab450f6507d56145e5c4f182aeec0f23a39e1f7a684f782794774e998b"
+      "sha256": "e36f3fc28a73231e3e64dfabf3755059937a0ba44800355d76af4307aaff2c34"
     },
     {
       "path": "src/app/mod.rs",
@@ -88,15 +88,15 @@
     },
     {
       "path": "src/app/tests/create_task.rs",
-      "sha256": "16305a26ebda99b99507d853b8c48529aa7cb6319bf45bb297dae7e27b76c4fa"
+      "sha256": "b94cd8429b2ac876ee4ac18ac08bce265573ba7f39d84c7680874ec469e80584"
     },
     {
       "path": "src/app/tests/delete_task.rs",
-      "sha256": "93c20b5e150977627d3a5d8f6355623cc10193ce122f6dbee445907c14e2a53c"
+      "sha256": "33a7d3a841b18fff0a6ad88cd39ea6ab26014161f795c3441aad807a89e803ef"
     },
     {
       "path": "src/app/tests/list_tasks.rs",
-      "sha256": "15c514de8a622174e83afd222fda618981e7d2302934cdc2d20c23403b816cf8"
+      "sha256": "f772ec8dfc265e3002a99029ad48a4c70d95f16021debbff6ae3dee0cd6caee2"
     },
     {
       "path": "src/app/tests/mod.rs",
@@ -104,11 +104,11 @@
     },
     {
       "path": "src/app/tests/support.rs",
-      "sha256": "baa790517eb623bab007dd1a673d57932d4848ed39b003a9619a7b5160535fc5"
+      "sha256": "8380c88c5d5226b6ba1dc2acdfe4f1b7756b8198b1d0e39d522452b749fa94ee"
     },
     {
       "path": "src/app/tests/update_task.rs",
-      "sha256": "dc6e01134a114e6671f40e5524d8f11a2c01f29de11485069f42d879a2ecd8bf"
+      "sha256": "821857d17af82f73185a081c4327e0c84e7ee9424a81789b9ff04200cdc2045e"
     },
     {
       "path": "src/features/mod.rs",
@@ -196,63 +196,63 @@
     },
     {
       "path": "src/features/task/infra/repositories/mod.rs",
-      "sha256": "6410e30e304d0880ba07a7c2fbd2e177b1dfceafc9842838bfd7f1166fcd94ef"
+      "sha256": "44417a5335861c96cfeb3f9c83f9f5bcea318a3886579d93ac4d93f22ed3418b"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/delete_task.rs",
-      "sha256": "ae646c07b591bc50298d04e7103525dd949bc6405ebfb5e94c1ec68170c17814"
+      "path": "src/features/task/infra/repositories/sqlite/delete_task.rs",
+      "sha256": "51f3524c64b6a76b5a28a1fe4ccf256d6ef85f2068485c9dcb90f63de3fde734"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/find_tasks.rs",
-      "sha256": "8ac3ec0169f7f9f9fdd24e13749087b7362c93d72899783bd8857531d386f62d"
+      "path": "src/features/task/infra/repositories/sqlite/find_tasks.rs",
+      "sha256": "ec5264b75e4586be32ef4e04b8ef1b7f40ac569b3dde798a4a8acacdd3834090"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/mod.rs",
-      "sha256": "5ec3c526843f10ef228c1fd30ac87c0a9a0c428c1a93d8f7ea0e97a18d9a152a"
+      "path": "src/features/task/infra/repositories/sqlite/mod.rs",
+      "sha256": "07289c9225b1305a2635a5e3485055e4639a808b9900b68e1636b46ed38ea9ea"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/save_task.rs",
-      "sha256": "80eb5dcfaea13d60021d369c84a0bdee32253d51a0679c9753fcb7370a423275"
+      "path": "src/features/task/infra/repositories/sqlite/save_task.rs",
+      "sha256": "904f18259b4018e7c337f06a6dfce789ab4fac530d275e82898593fb2073a126"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/task_row.rs",
-      "sha256": "05e4e299c1661b7feffdf2798b9632f5506708459ccf612cdd92ce57b7785362"
+      "path": "src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs",
+      "sha256": "5e5108eb887d58d589dd13c73237867d2617a2e7d4ebdd7577bbcac1b240447d"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/deletes.rs",
-      "sha256": "853f62475c37b58b2e61b7f3b171e318f65d9d0c0b0d6c990d51df1629b09de2"
+      "path": "src/features/task/infra/repositories/sqlite/task_row.rs",
+      "sha256": "9fcef74fc8879d31d17d85b834c0e3bff771a77c111ab2310f480f9fc343a6f1"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/mod.rs",
+      "path": "src/features/task/infra/repositories/sqlite/tests/deletes.rs",
+      "sha256": "8cf2f40b392e7a2c8c52fc44da8b8879508c483647e0b213cbabb81676b4931c"
+    },
+    {
+      "path": "src/features/task/infra/repositories/sqlite/tests/mod.rs",
       "sha256": "c1a80469e9c5761eb4d7bc168f65a6ba8e68bafd29a4127cf2ca537326d56756"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/queries.rs",
-      "sha256": "8869f2aaf898d01713897c9248cd2e9ff67ed7edce4813758e9500e62ca1cbba"
+      "path": "src/features/task/infra/repositories/sqlite/tests/queries.rs",
+      "sha256": "b2dd64321add94a7be90de1216173d888f66f850354afe898369f5b5954886e6"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/saves.rs",
-      "sha256": "a0acecfc072880e221de48ead9208bb6b6727b98d98676663c1c9e87c61f7bd2"
+      "path": "src/features/task/infra/repositories/sqlite/tests/saves.rs",
+      "sha256": "2703f4b61f71146a55918db5024c2fc1ef87fb9b48575710ba59d456af687e63"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/support.rs",
-      "sha256": "bd4464cb1c6a9b28f4bc247e89d68adb0d935c07a96526337c59e99bb1a1b3a0"
+      "path": "src/features/task/infra/repositories/sqlite/tests/support.rs",
+      "sha256": "4ee03625d62104973cb24690a9866a100ebb535de7aeceb370718bce88823860"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/tests/updates.rs",
-      "sha256": "38e06b7369bfd18843b1136449a307b4f868414fa72bee59fe9f994b8896fb3d"
+      "path": "src/features/task/infra/repositories/sqlite/tests/updates.rs",
+      "sha256": "930fd882d7b9cf5e4c0474225c06fb606ab72086282699b580aadf2a9b3e6680"
     },
     {
-      "path": "src/features/task/infra/repositories/turso/turso_task_repository.rs",
-      "sha256": "5f4664957b850a032b3928854fe60d80302e08c76fb91abb897c342ca9dfe677"
-    },
-    {
-      "path": "src/features/task/infra/repositories/turso/update_task.rs",
-      "sha256": "8c08ea5da2c6274d1e258ff22a93c3ee91410386942f4fb9c0a3f97e8fe33f16"
+      "path": "src/features/task/infra/repositories/sqlite/update_task.rs",
+      "sha256": "60e009b96a1ab72efe76036fe1e7c9255ab53466713b16d442a561c09e6b12c3"
     },
     {
       "path": "src/features/task/infra/services.rs",
-      "sha256": "9be10bb62f17aacd51c7d7b891956f10c63b517998c4058dee1e12cacfc384fb"
+      "sha256": "8eec620c9197f6535199b99e01366a639b5a3dbd890f3c41857fa7b586a0d495"
     },
     {
       "path": "src/features/task/mod.rs",
@@ -260,18 +260,18 @@
     },
     {
       "path": "src/infra/database/mod.rs",
-      "sha256": "6410e30e304d0880ba07a7c2fbd2e177b1dfceafc9842838bfd7f1166fcd94ef"
+      "sha256": "44417a5335861c96cfeb3f9c83f9f5bcea318a3886579d93ac4d93f22ed3418b"
     },
     {
-      "path": "src/infra/database/turso/connection.rs",
-      "sha256": "c5c51d0050208715e0eeb94aa17607336d5f2bc13884095ed96bd73abda08a04"
+      "path": "src/infra/database/sqlite/connection.rs",
+      "sha256": "c58e358312804fd3584d53bcff4cbd7c973c868367de06551d821a3413c73ebd"
     },
     {
-      "path": "src/infra/database/turso/mod.rs",
+      "path": "src/infra/database/sqlite/mod.rs",
       "sha256": "d3f93ffa5980682760f700b529c3c757d95b1e4fe50a7e3d509253b661c47854"
     },
     {
-      "path": "src/infra/database/turso/schema.sql",
+      "path": "src/infra/database/sqlite/schema.sql",
       "sha256": "e2a4c6293d9ba09f2b3bf8847e61c698a9bb4e68aad3dd230cb34a6aa39577bf"
     },
     {
@@ -280,7 +280,7 @@
     },
     {
       "path": "src/main.rs",
-      "sha256": "ad3e671b194c69d49dffa695247172be62aa3bcb140e34fbdf08140b962f6268"
+      "sha256": "354c95809c6a116c9e7b864ec25322bd4f18820ed4ae2168860f3e6068df8763"
     }
   ],
   "tests": [
@@ -326,20 +326,20 @@
     "features::task::domain::task::tests::rejects_task_with_invalid_name",
     "features::task::domain::task::tests::trims_name_and_preserves_internal_spaces",
     "features::task::infra::services::tests::creates_and_persists_task_through_services",
-    "features::task::infra::repositories::turso::tests::deletes::deletes_only_requested_task",
-    "features::task::infra::repositories::turso::tests::deletes::missing_task_returns_not_found",
-    "features::task::infra::repositories::turso::tests::deletes::returns_delete_failure",
-    "features::task::infra::repositories::turso::tests::queries::lists_tasks_in_name_and_id_order",
-    "features::task::infra::repositories::turso::tests::queries::rejects_invalid_fields_stored_in_database",
-    "features::task::infra::repositories::turso::tests::queries::returns_empty_when_no_tasks_exist",
-    "features::task::infra::repositories::turso::tests::queries::returns_query_failure",
-    "features::task::infra::repositories::turso::tests::saves::rejects_duplicate_id",
-    "features::task::infra::repositories::turso::tests::saves::saves_task_with_description",
-    "features::task::infra::repositories::turso::tests::saves::saves_task_with_empty_description",
-    "features::task::infra::repositories::turso::tests::saves::saves_task_without_description",
-    "features::task::infra::repositories::turso::tests::updates::missing_task_returns_not_found_without_inserting",
-    "features::task::infra::repositories::turso::tests::updates::removes_previous_description",
-    "features::task::infra::repositories::turso::tests::updates::returns_update_failure",
-    "features::task::infra::repositories::turso::tests::updates::updates_only_requested_task_and_supports_repeated_put"
+    "features::task::infra::repositories::sqlite::tests::deletes::deletes_only_requested_task",
+    "features::task::infra::repositories::sqlite::tests::deletes::missing_task_returns_not_found",
+    "features::task::infra::repositories::sqlite::tests::deletes::returns_delete_failure",
+    "features::task::infra::repositories::sqlite::tests::queries::lists_tasks_in_name_and_id_order",
+    "features::task::infra::repositories::sqlite::tests::queries::rejects_invalid_fields_stored_in_database",
+    "features::task::infra::repositories::sqlite::tests::queries::returns_empty_when_no_tasks_exist",
+    "features::task::infra::repositories::sqlite::tests::queries::returns_query_failure",
+    "features::task::infra::repositories::sqlite::tests::saves::rejects_duplicate_id",
+    "features::task::infra::repositories::sqlite::tests::saves::saves_task_with_description",
+    "features::task::infra::repositories::sqlite::tests::saves::saves_task_with_empty_description",
+    "features::task::infra::repositories::sqlite::tests::saves::saves_task_without_description",
+    "features::task::infra::repositories::sqlite::tests::updates::missing_task_returns_not_found_without_inserting",
+    "features::task::infra::repositories::sqlite::tests::updates::removes_previous_description",
+    "features::task::infra::repositories::sqlite::tests::updates::returns_update_failure",
+    "features::task::infra::repositories::sqlite::tests::updates::updates_only_requested_task_and_supports_repeated_put"
   ]
 }

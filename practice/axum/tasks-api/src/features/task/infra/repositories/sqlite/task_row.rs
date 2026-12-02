@@ -1,9 +1,7 @@
 use crate::features::task::domain::task::Task;
 
-#[derive(Debug, toasty::Model)]
-#[table = "tasks"]
+#[derive(Debug, sqlx::FromRow)]
 pub struct TaskRow {
-    #[key]
     id: String,
     name: String,
     description: Option<String>,

@@ -8,8 +8,8 @@
 
 | Camada | Conhece | Não importa na implementação atual |
 | --- | --- | --- |
-| `domain` | String, Option, Result e regras de Task | Axum, Turso, Serde, serviços, repositórios |
-| `app` | Task, TaskRepository, UUID e tipos de retorno | Axum, Turso, DTOs HTTP e SQL |
+| `domain` | String, Option, Result e regras de Task | Axum, SQLite, Serde, serviços, repositórios |
+| `app` | Task, TaskRepository, UUID e tipos de retorno | Axum, SQLite, DTOs HTTP e SQL |
 | `infra` da feature | Casos de uso, contrato e adaptadores concretos | Regras novas que pertençam ao domínio |
 | `infra` geral | Abertura do banco e esquema inicial | Escolhas de status HTTP ou regras de nome |
 | `app` da raiz | Router e compartilhamento dos serviços | SQL das operações |
@@ -17,20 +17,20 @@
 
 O uso de UUID na aplicação é uma dependência de biblioteca auxiliar, não uma escolha de framework HTTP ou banco. Tokio é usado pela entrada do programa e pelos testes async; os casos de uso não importam o runtime.
 
-Os adaptadores HTTP ficam em `infra/http/axum` e o repositório da feature em `infra/repositories/turso`. Um adaptador de outro framework pode chamar os mesmos casos de uso. Um repositório para outro banco pode implementar a mesma trait `TaskRepository`. A composição escolhe quais implementações a API usa. A abertura do banco e o esquema compartilhado ficam em `src/infra/database/turso`.
+Os adaptadores HTTP ficam em `infra/http/axum` e o repositório da feature em `infra/repositories/sqlite`. Um adaptador de outro framework pode chamar os mesmos casos de uso. Um repositório para outro banco pode implementar a mesma trait `TaskRepository`. A composição escolhe quais implementações a API usa. A abertura do banco e o esquema compartilhado ficam em `src/infra/database/sqlite`.
 
 ## Dependências no código
 
 ```mermaid
 flowchart TD
     Main[main.rs] --> Root[app/router.rs]
-    Main --> Open[infra/database/turso/connection.rs]
+    Main --> Open[infra/database/sqlite/connection.rs]
     Main --> Services[task/infra/services.rs]
     Root --> Routes[task/infra/http/axum/routes.rs]
     Routes --> Handler[Handlers HTTP]
     Handler --> Services
     Services --> Cases[task/app/usecases]
-    Services --> Adapter[TursoTaskRepository]
+    Services --> Adapter[SqliteTaskRepository]
     Cases --> Port[TaskRepository]
     Cases --> Domain[Task e validacoes]
     Adapter --> Port
@@ -38,7 +38,7 @@ flowchart TD
     SQL --> Domain
 ```
 
-A chamada em execução chega ao banco pela implementação concreta. A dependência do caso de uso, entretanto, é a trait declarada na aplicação. Isso permite usar um repositório em memória nos testes sem importar o adaptador Turso.
+A chamada em execução chega ao banco pela implementação concreta. A dependência do caso de uso, entretanto, é a trait declarada na aplicação. Isso permite usar um repositório em memória nos testes sem importar o adaptador SQLite.
 
 ## Mapa dos arquivos
 
@@ -67,15 +67,15 @@ Todos os caminhos são relativos à pasta `tasks-api`.
 | [http/axum/update_task.rs](../src/features/task/infra/http/axum/update_task.rs) | Request de substituição, Path e conversão de None para 404 |
 | [http/axum/delete_task.rs](../src/features/task/infra/http/axum/delete_task.rs) | Path, 204 sem corpo, 404 e 500 |
 | [http/axum/task_response.rs](../src/features/task/infra/http/axum/task_response.rs) | DTO serializável e From<Task> |
-| [repositories/turso/turso_task_repository.rs](../src/features/task/infra/repositories/turso/turso_task_repository.rs) | Guarda `toasty::Db` e implementa a trait delegando às operações |
-| [repositories/turso/task_row.rs](../src/features/task/infra/repositories/turso/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
-| [repositories/turso/save_task.rs](../src/features/task/infra/repositories/turso/save_task.rs) | INSERT gerado por `TaskRow::create()` |
-| [repositories/turso/find_tasks.rs](../src/features/task/infra/repositories/turso/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
-| [repositories/turso/update_task.rs](../src/features/task/infra/repositories/turso/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
-| [repositories/turso/delete_task.rs](../src/features/task/infra/repositories/turso/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
-| [repositories/turso/tests/mod.rs](../src/features/task/infra/repositories/turso/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
-| [infra/database/turso/connection.rs](../src/infra/database/turso/connection.rs) | Abre o banco e executa o SQL inicial |
-| [infra/database/turso/schema.sql](../src/infra/database/turso/schema.sql) | Cria a única tabela |
+| [repositories/sqlite/sqlite_task_repository.rs](../src/features/task/infra/repositories/sqlite/sqlite_task_repository.rs) | Guarda `SqlitePool` e implementa a trait delegando às operações |
+| [repositories/sqlite/task_row.rs](../src/features/task/infra/repositories/sqlite/task_row.rs) | Modelo da tabela tasks e conversão para o domínio |
+| [repositories/sqlite/save_task.rs](../src/features/task/infra/repositories/sqlite/save_task.rs) | INSERT com parâmetros para ID, nome e descrição |
+| [repositories/sqlite/find_tasks.rs](../src/features/task/infra/repositories/sqlite/find_tasks.rs) | Consulta tipada com ordenação e reconstrução das entidades |
+| [repositories/sqlite/update_task.rs](../src/features/task/infra/repositories/sqlite/update_task.rs) | UPDATE parametrizado; testes ficam em tests/updates.rs |
+| [repositories/sqlite/delete_task.rs](../src/features/task/infra/repositories/sqlite/delete_task.rs) | DELETE parametrizado; testes ficam em tests/deletes.rs |
+| [repositories/sqlite/tests/mod.rs](../src/features/task/infra/repositories/sqlite/tests/mod.rs) | Declara saves, queries, updates, deletes e support; 15 testes SQL |
+| [infra/database/sqlite/connection.rs](../src/infra/database/sqlite/connection.rs) | Abre o banco e executa o SQL inicial |
+| [infra/database/sqlite/schema.sql](../src/infra/database/sqlite/schema.sql) | Cria a única tabela |
 
 ## Três representações da tarefa
 
@@ -85,7 +85,7 @@ O domínio não deriva Serialize/Deserialize. A conversão da entidade para a re
 
 ## Montagem e compartilhamento
 
-`TaskServices::new` cria um adaptador e entrega clones a create/list/update, movendo o último para delete. `toasty::Db::clone()` compartilha o pool e o banco.
+`TaskServices::new` cria um adaptador e entrega clones a create/list/update, movendo o último para delete. `SqlitePool::clone()` compartilha o pool e o banco.
 
 No HTTP, Arc compartilha os serviços já montados. Ele resolve o compartilhamento da instância na borda; os casos de uso continuam guardando seus repositórios por valor. Não há blanket impl de TaskRepository para Arc, referências com lifetime no caso de uso, container de injeção ou registro dinâmico.
 
@@ -95,7 +95,7 @@ Pastas de módulo usam `mod.rs`, e arquivos folha podem declarar o conteúdo dir
 
 A API usa um executável, não uma biblioteca. `main.rs` declara `mod app; mod features; mod infra;`. Os módulos públicos internos ficam limitados pelos ancestrais. A montagem `services` e os componentes expostos da feature usam `pub` para simplificar a aula. Os imports internos de `crate` são agrupados num único `use` por escopo quando possível. Isso não é controle de usuário nem de acesso HTTP.
 
-Não crie `src/app.rs` junto de `src/app/mod.rs` para o mesmo módulo. O mesmo vale para `app/tests.rs` e `app/tests/mod.rs`. Os testes SQL usam `features/task/infra/repositories/turso/tests/mod.rs`, com um arquivo por operação e support para preparação do banco.
+Não crie `src/app.rs` junto de `src/app/mod.rs` para o mesmo módulo. O mesmo vale para `app/tests.rs` e `app/tests/mod.rs`. Os testes SQL usam `features/task/infra/repositories/sqlite/tests/mod.rs`, com um arquivo por operação e support para preparação do banco.
 
 ## Limite da arquitetura nesta aula
 

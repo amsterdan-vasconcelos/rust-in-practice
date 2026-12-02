@@ -39,7 +39,7 @@ export default function QualityLesson() {
               <p>Ao longo das aulas, usamos <code>cargo test</code> para conferir cada etapa. Agora execute o comando sem filtro para rodar toda a suíte.</p>
               <Code language="bash">{`cargo test
 `}</Code>
-              <p>O Cargo compila o projeto e executa os testes do domínio, dos casos de uso, do repositório Turso e das rotas HTTP. O resumo deve mostrar <strong>57 testes aprovados</strong> e nenhuma falha.</p>
+              <p>O Cargo compila o projeto e executa os testes do domínio, dos casos de uso, do repositório SQLite e das rotas HTTP. O resumo deve mostrar <strong>57 testes aprovados</strong> e nenhuma falha.</p>
             </Subchapter>
             <Subchapter id="formate-o-codigo" title="Formate o código Rust">
               <p>Os exemplos do curso já seguem a formatação do <code>rustfmt</code>. Use <code>cargo fmt</code> para aplicar esse mesmo padrão aos arquivos na sua cópia do projeto.</p>
@@ -53,7 +53,7 @@ export default function QualityLesson() {
 `}</Code>
               <p>A opção <code>--all-targets</code> inclui os alvos de teste na análise. O projeto desta aula deve passar sem avisos do Clippy. Se você fizer alguma mudança a partir de um aviso, rode <code>cargo fmt</code> e <code>cargo test</code> de novo.</p>
             </Subchapter>
-            <p id="4-confira-sua-arvore-de-arquivos" class="scroll-mt-4">A API 01 está pronta. Você construiu as operações de tarefas do domínio até as rotas Axum, com persistência no Turso e testes em cada camada. Obrigado por acompanhar o curso. Até a próxima!</p>
+            <p id="4-confira-sua-arvore-de-arquivos" class="scroll-mt-4">A API 01 está pronta. Você construiu as operações de tarefas do domínio até as rotas Axum, com persistência no SQLite e testes em cada camada. Obrigado por acompanhar o curso. Até a próxima!</p>
             <Glossary terms={["cargo_commands", "tests", "clippy"]} />
           </Chapter>
           <Chapter {...chapters.review}>

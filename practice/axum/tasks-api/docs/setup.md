@@ -49,4 +49,4 @@ cargo --version
 xh --version
 ```
 
-Use Rust 1.95 ou superior. Se os três comandos mostrarem suas versões, avance para [a criação do projeto](../../../../site/src/pages/axum/api_01/project.tsx).
+Use Rust 1.94 ou superior. Se os três comandos mostrarem suas versões, avance para [a criação do projeto](../../../../site/src/pages/axum/api_01/project.tsx).

@@ -40,13 +40,13 @@ Cada caso de uso guarda `repository: R` e exige `R: TaskRepository`. O construto
 
 ## D08 — Clone e Arc têm funções distintas
 
-TursoTaskRepository deriva Clone porque guarda um `toasty::Db` clonável. A montagem entrega um valor de repositório a cada caso de uso. Os valores compartilham o mesmo banco, não uma cópia de registros.
+SqliteTaskRepository deriva Clone porque guarda um `SqlitePool` clonável. A montagem entrega um valor de repositório a cada caso de uso. Os valores compartilham o mesmo banco, não uma cópia de registros.
 
 O HTTP compartilha TaskServices através de Arc. Não há AppState porque existe um só grupo de serviços. Com duas features, será possível introduzir estado comum e aliases para distinguir módulos de rotas, mas isso ainda não é necessário aqui.
 
-## D09 — Turso local com Toasty
+## D09 — SQLite local com SQLx
 
-O Toasty gerencia as conexões. A abertura aplica o esquema de uma tabela com `CREATE TABLE IF NOT EXISTS`. O modelo da tabela fica na infraestrutura.
+O SQLx gerencia um pool de uma conexão, compartilhado entre os casos de uso. A abertura aplica o esquema de uma tabela com `CREATE TABLE IF NOT EXISTS`. O mapeamento das linhas retornadas pelo banco fica na infraestrutura.
 
 UPDATE e DELETE usam uma instrução filtrada por ID e contagem de linhas afetadas. Não fazem uma consulta anterior de existência. Essa escolha distingue naturalmente ausência de falha sem adicionar uma ida ao banco. Os resultados esperados usam enums: `UpdateTaskOutcome::{Updated, NotFound}` e `DeleteTaskOutcome::{Deleted, NotFound}`. Isso evita atribuir significados diferentes a `true` e `false`; falhas técnicas continuam em `Err(String)`.
 
@@ -67,7 +67,7 @@ A escolha por pub simplifica a exposição dos itens e não é uma exigência da
 | Domínio e contrato | Nenhuma | Regras e interface usam tipos da linguagem/biblioteca padrão |
 | Caso de uso de criação | uuid | Gerar identidade |
 | Testes async da aplicação | tokio como dev | Executar os testes |
-| Persistência | toasty com driver turso | Abrir o banco, mapear a tabela e executar consultas |
+| Persistência | SQLx com driver SQLite | Abrir o banco, mapear a tabela e executar consultas |
 | HTTP | axum, serde e tokio em produção | Servidor, extração e JSON |
 | Testes HTTP | tower e serde_json como dev | oneshot e asserções de corpo |
 
